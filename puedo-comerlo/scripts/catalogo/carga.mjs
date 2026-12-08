@@ -49,12 +49,15 @@ for await (const line of rl) {
   if (!line.trim()) continue;
   const src = JSON.parse(line);
   read++;
+  // Los caracteres de control son basura de la transcripción (y la base de datos no los admite): se quitan
+  // también aquí para comparar lo mismo con lo mismo.
+  const sinControl = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ') : v);
   const product = {
     code: src.code,
-    name: src.name,
-    brand: src.brand,
+    name: sinControl(src.name),
+    brand: sinControl(src.brand),
     image: null,
-    ingredientsText: src.ingredientsText,
+    ingredientsText: sinControl(src.ingredientsText),
     allergens: src.allergens,
     traces: src.traces,
     categories: src.categories,
@@ -66,7 +69,7 @@ for await (const line of rl) {
   if (!fila.codigo || !fila.ingredientes) continue;
   const reduced = filaAResultado(fila, src.code).product;
   // El título sale del nombre, que se guarda hasta 300 letras: en los nombres más largos solo cambia el título.
-  const sinTitulo = String(src.name || '').length > 300;
+  const sinTitulo = String(product.name || '').length > 300;
   const verdict = (p, profile) => {
     const v = classifyProduct({ ...p, ingredientsSource: 'off' }, profile);
     if (sinTitulo) delete v.title;
