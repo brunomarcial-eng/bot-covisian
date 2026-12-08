@@ -245,3 +245,13 @@ Con la clave pública se pueden pedir filtros y ordenaciones arbitrarias. Ordena
 - **Colgar el móvil con texto envenenado (ReDoS):** se probaron 20 cargas de 3.000 caracteres (paréntesis anidados, repeticiones, unicode raro, emojis, números) contra el motor, el lector de etiquetas, la búsqueda y el OCR. Peor caso: **38 ms**. Una «otra cosa que no como» con caracteres especiales tampoco rompe nada.
 - **Inyección en los filtros del catálogo local** (`cargarCambios` construye `or=(…)` con datos de la fila): no es explotable, porque `codigo` está limitado por un `CHECK` a dígitos y `actualizado` es una fecha.
 - **Producción** sigue con el código antiguo (sin modo sin cobertura): `/sw.js` da 404. El arreglo de F11 debe ir **antes** de publicar el modo sin cobertura.
+
+### Verificación de F12/F14 (migración `catalogo_solo_rpc`, rama de entrega `bbcf5f2`)
+
+Comprobado desde fuera con la clave pública, solo en lectura:
+- **Tabla `productos` cerrada:** leer, contar y escribir dan **401**.
+- **`producto(p_codigo)`** devuelve solo esa fila. Un comodín `%` o una inyección SQL devuelven `[]`. Añadir `limit` u `order` a la llamada no saca más filas.
+- **`cambios_desde`:** el cursor de 1970 (volcado completo) se rechaza con **400** («Cursor anterior a la instantánea»), tanto por POST como por GET. Con un cursor reciente o futuro devuelve `[]`, y con un cursor que no es una fecha, error.
+- **`fijar_instantanea` y `exportar_productos`:** sin token o con un token falso dan **401**. Por tanto un atacante **no** puede retrasar el cursor para volver a abrir el volcado. `guardar_productos`, `_clave_valida` y `ajustes_privados` siguen cerrados.
+
+**Riesgo residual (bajo).** Con la lista pública de códigos de Open Food Facts, alguien podría pedir los productos uno a uno: harían falta unos 48.000 peticiones por cada copia (antes bastaban 49) y millones para agotar la cuota mensual. Basta con vigilar el tráfico de salida en el panel de Supabase.
