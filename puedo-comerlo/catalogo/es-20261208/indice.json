@@ -1,0 +1,25 @@
+{
+ "nombre": "catalogo/es-20261208",
+ "total": 48360,
+ "partes": 13,
+ "columnas": [
+  "codigo",
+  "nombre",
+  "marca",
+  "cantidad",
+  "ingredientes",
+  "idioma",
+  "alergenos",
+  "trazas",
+  "categorias",
+  "etiquetas",
+  "fuente",
+  "fuente_nombre",
+  "fuente_url",
+  "confianza"
+ ],
+ "cursor": {
+  "a": "2026-12-08T20:53:11.647565+00:00",
+  "c": "9407401038358"
+ }
+}
