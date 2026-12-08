@@ -1,0 +1,6 @@
+// Configuración pública de la app. Nada de aquí es secreto.
+//
+// Catálogo compartido de productos (Supabase): solo lectura con la clave publicable. La tabla solo tiene datos
+// de productos (código, nombre, ingredientes); escribir exige la clave del servidor (APORTE_TOKEN).
+export const SUPABASE_URL = 'https://ddnutpbjwlsmnpqjxpat.supabase.co';
+export const SUPABASE_KEY = 'sb_publishable_lFe3gk4T4bLCRfAuh4FswA_5roFW6FS';
