@@ -504,7 +504,9 @@ export function createHandler({ client, model, log = defaultLog, rateLimit = RAT
       cache.set(key, result.value, result.ttl);
       // Solo se comparte lo seguro: la página muestra el código de barras y la búsqueda devolvió esa página.
       const v = result.value;
-      if (catalog && v?.found && v.confidence === 'alta' && v.product?.ingredientsText) {
+      // Y nunca si la búsqueda llevó una pista (name/brand): la manda quien llama, entra en las instrucciones del
+      // modelo y podría colar ingredientes inventados en el catálogo que ven todas (se lee solo por código).
+      if (catalog && !hint && v?.found && v.confidence === 'alta' && v.product?.ingredientsText) {
         await catalog.guardar(v.product, { fuente: 'web', fuenteNombre: v.sourceName, fuenteUrl: v.sourceUrl, confianza: 'alta' });
       }
       send(res, 200, result.value);
