@@ -619,4 +619,12 @@ funcionar. Bruno aprobó un plan en cuatro capas y pidió que todo lo que cambia
 Una foto de una etiqueta falsa podría cambiar la respuesta de otras; hace falta moderación (o varias fotos
 que coincidan) antes de abrirlo.
 
+**Supabase cerrado a la lectura masiva** (informe de seguridad, F12/F14): la clave pública ya no puede leer la
+tabla. Solo hay tres funciones: `producto(codigo)` (una fila, la usa el servidor), `cambios_desde(a, c)` (hasta
+1000 cambios **posteriores a la instantánea publicada**; rechaza cursores anteriores) y, con `APORTE_TOKEN`,
+`exportar_productos` y `fijar_instantanea` (las usa `instantanea.mjs`). El catálogo entero solo sale de nuestra web.
+
+**Lo encontrado en internet solo se comparte si la búsqueda no llevó pista** (F11): la pista (nombre y marca)
+la manda quien llama y entra en las instrucciones del modelo.
+
 **Refresco cada ~6 meses:** ver DESPLIEGUE, apartado 7.

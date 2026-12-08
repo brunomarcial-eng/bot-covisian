@@ -1,9 +1,10 @@
 // Saca del catálogo compartido (Supabase) la «instantánea» que los móviles se descargan una vez para consultar
 // códigos de barras sin cobertura, y apunta su carpeta en src/config.js.
 //
-// Uso:  node scripts/catalogo/instantanea.mjs            → catalogo/es-AAAAMMDD/{indice.json, 000.json.gz, …}
+// Uso:  APORTE_TOKEN=… node scripts/catalogo/instantanea.mjs            → catalogo/es-AAAAMMDD/{indice.json, 000.json.gz, …}
 //
-// Se ejecuta después de carga.mjs (cada ~6 meses). Solo lee, con la clave publicable. Borra las instantáneas
+// Se ejecuta después de carga.mjs (cada ~6 meses). Lee con exportar_productos y fija el cursor mínimo de
+// cambios_desde (las dos exigen APORTE_TOKEN). Borra las instantáneas
 // anteriores de catalogo/.
 
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -21,21 +22,26 @@ const hoy = new Date().toISOString().slice(0, 10).replace(/-/g, '');
 const nombre = `catalogo/es-${hoy}`;
 const dir = path.join(ROOT, nombre);
 
-async function pagina(cursor) {
-  const q = new URLSearchParams({
-    select: [...COLUMNAS, 'actualizado'].join(','),
-    borrado: 'is.false',
-    order: 'actualizado.asc,codigo.asc',
-    limit: String(PAGINA),
-  });
-  if (cursor) q.set('or', `(actualizado.gt."${cursor.a}",and(actualizado.eq."${cursor.a}",codigo.gt."${cursor.c}"))`);
+const token = process.env.APORTE_TOKEN || '';
+if (!token) {
+  console.error('Falta APORTE_TOKEN (el catálogo entero solo se puede exportar con la clave del servidor).');
+  process.exit(2);
+}
+
+async function rpc(name, body) {
   for (let intento = 1; ; intento++) {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/productos?${q}`, { headers: { apikey: SUPABASE_KEY } });
-    if (res.ok) return res.json();
-    if (intento >= 5 || res.status < 500) throw new Error(`Supabase ${res.status}: ${await res.text()}`);
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_token: token, ...body }),
+    });
+    if (res.ok) return res.status === 204 ? null : res.json();
+    if (intento >= 5 || res.status < 500) throw new Error(`Supabase ${name} ${res.status}: ${(await res.text()).slice(0, 200)}`);
     await new Promise((r) => setTimeout(r, 1000 * intento));
   }
 }
+
+const pagina = (cursor) => rpc('exportar_productos', cursor ? { p_a: cursor.a, p_c: cursor.c } : {});
 
 const filas = [];
 let cursor = null;
@@ -66,6 +72,10 @@ await writeFile(
   path.join(dir, 'indice.json'),
   JSON.stringify({ nombre, total: filas.length, partes, columnas: COLUMNAS, cursor }, null, 1) + '\n',
 );
+
+// Desde ahora Supabase solo da cambios posteriores a esta instantánea.
+// Ojo: los móviles con la instantánea anterior dejan de recibir cambios hasta que se actualiza la app (lo hace sola).
+await rpc('fijar_instantanea', { p_desde: cursor.a });
 
 const cfgPath = path.join(ROOT, 'src/config.js');
 const cfg = await readFile(cfgPath, 'utf8');

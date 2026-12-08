@@ -259,3 +259,13 @@ Con la clave pública se pueden pedir filtros y ordenaciones arbitrarias. Ordena
 - **Colgar el móvil con texto envenenado (ReDoS):** se probaron 20 cargas de 3.000 caracteres (paréntesis anidados, repeticiones, unicode raro, emojis, números) contra el motor, el lector de etiquetas, la búsqueda y el OCR. Peor caso: **38 ms**. Una «otra cosa que no como» con caracteres especiales tampoco rompe nada.
 - **Inyección en los filtros del catálogo local** (`cargarCambios` construye `or=(…)` con datos de la fila): no es explotable, porque `codigo` está limitado por un `CHECK` a dígitos y `actualizado` es una fecha.
 - **Producción** sigue con el código antiguo (sin modo sin cobertura): `/sw.js` da 404. El arreglo de F11 debe ir **antes** de publicar el modo sin cobertura.
+
+
+### Respuesta del equipo a la tercera tanda (8 de diciembre de 2026)
+
+| Hallazgo | Estado | Qué se ha hecho |
+|---|---|---|
+| F11 | Arreglado | Integrado (1ff544e): no se guarda en el catálogo compartido nada buscado con pista. |
+| F12 | Arreglado | Migración `catalogo_solo_rpc`: `revoke all` de `productos` a `anon`/`authenticated` (tenían hasta `TRUNCATE`), fuera la política de lectura. Solo quedan `producto(codigo)` y `cambios_desde(a, c)` (rechaza cursores anteriores a la instantánea, 1000 filas como mucho); exportar y fijar la instantánea exigen `APORTE_TOKEN`. Comprobado desde fuera con la clave pública: `select` → 401; `cambios_desde` con cursor de 2020 → 400; `exportar_productos` sin token → 401; `ajustes_catalogo` → 401. La app sin instantánea ya no pide nada a Supabase (con prueba). |
+| F13 | Pendiente de Bruno | Desactivar «Allow new users to sign up» en Supabase → Authentication (no se puede desde aquí). |
+| F14 | Arreglado | Con F12 ya no hay consultas libres sobre la tabla. |

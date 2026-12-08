@@ -111,10 +111,11 @@ function redFalsa({ partes = [], cambios = [], indiceStatus = 200 } = {}) {
       const filas = partes[Number(m[1])].map((f) => COLUMNAS.map((c) => f[c] ?? null));
       return new Response(gzipSync(JSON.stringify(filas)), { status: 200 });
     }
-    if (u.pathname === '/rest/v1/productos') {
+    if (u.pathname === '/rest/v1/rpc/cambios_desde') {
       assert.equal(opts.headers.apikey, 'clave');
-      const or = u.searchParams.get('or') || '';
-      const desde = (or.match(/actualizado\.gt\."([^"]+)"/) || [])[1] || '';
+      assert.equal(opts.method, 'POST');
+      const desde = JSON.parse(opts.body).p_a;
+      assert.ok(desde, 'nunca se piden cambios sin cursor');
       const page = cambios.filter((f) => f.actualizado > desde).slice(0, PAGINA);
       return new Response(JSON.stringify(page), { status: 200 });
     }
@@ -157,7 +158,7 @@ describe('Catálogo del móvil', () => {
     assert.equal(await cat.toca(), false);
     // Las partes vienen de nuestra web; los cambios, de Supabase, con el cursor entre comillas.
     assert.ok(red.llamadas.some((u) => u === 'https://app.test/catalogo/es-20261201/001.json.gz'));
-    assert.ok(red.llamadas.some((u) => u.startsWith('https://sb.test/rest/v1/productos?')));
+    assert.ok(red.llamadas.some((u) => u === 'https://sb.test/rest/v1/rpc/cambios_desde'));
   });
 
   test('al día siguiente solo pide los cambios', async () => {
@@ -293,4 +294,20 @@ test('imágenes de producto: solo de Open Food Facts', async () => {
   const img = (url) => { const r = normalizeProduct({ ...base, product: { ...base.product, image_front_small_url: url } }); return (r.product || r).image ?? null; };
   assert.equal(img('https://images.openfoodfacts.org/images/products/1.jpg'), 'https://images.openfoodfacts.org/images/products/1.jpg');
   assert.equal(img('https://rastreador.example/pixel.jpg'), null);
+});
+
+test('sin instantánea no se descarga nada de Supabase (el catálogo entero solo sale de nuestra web)', async () => {
+  const llamadas = [];
+  const cat = crearCatalogo({
+    almacen: almacenMemoria(),
+    instantanea: null,
+    supabaseUrl: 'https://sb.test',
+    supabaseKey: 'clave',
+    fetchImpl: async (url) => {
+      llamadas.push(String(url));
+      return new Response('[]', { status: 200 });
+    },
+  });
+  await cat.sincronizar();
+  assert.deepEqual(llamadas, []);
 });
