@@ -51,7 +51,7 @@ for await (const line of rl) {
   read++;
   // Los caracteres de control son basura de la transcripción (y la base de datos no los admite): se quitan
   // también aquí para comparar lo mismo con lo mismo.
-  const sinControl = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ') : v);
+  const sinControl = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\s]+/g, ' ') : v);
   const product = {
     code: src.code,
     name: sinControl(src.name),
