@@ -14,7 +14,8 @@ export function claveCodigo(code) {
   return s.length >= 1 && s.length <= 14 ? s : '';
 }
 
-const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+// Sin caracteres de control (un \u0000 no cabe en la base de datos).
+const str = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, max) : '');
 const list = (v) => (Array.isArray(v) ? v.filter((t) => typeof t === 'string' && t) : []);
 const stripLang = (tag) => tag.replace(/^[a-z]{2,3}:/, '');
 
