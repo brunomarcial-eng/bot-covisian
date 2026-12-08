@@ -51,7 +51,7 @@ describe('Filas del catálogo', () => {
       code: '08410000000001',
       name: 'Queso fresco de cabra',
       brand: 'Marca',
-      image: 'https://x/y.jpg',
+      image: 'https://images.openfoodfacts.org/y.jpg',
       ingredientsText: 'Leche cruda de cabra, sal, cuajo.',
       ingredientsLang: 'es',
       allergens: ['en:milk', 'en:inventado'],
@@ -285,4 +285,12 @@ test('sw.js está al día (si falla: node scripts/sw.mjs)', async () => {
   assert.ok(files.includes('src/app.js'));
   assert.ok(files.includes('vendor/zxing-0.21.3/zxing.min.js'));
   assert.ok(!files.some((f) => f.startsWith('api/')));
+});
+
+test('imágenes de producto: solo de Open Food Facts', async () => {
+  const { normalizeProduct } = await import('../src/capture/off.js');
+  const base = { status: 1, code: '8410000000016', product: { product_name: 'X', ingredients_text_es: 'agua' } };
+  const img = (url) => { const r = normalizeProduct({ ...base, product: { ...base.product, image_front_small_url: url } }); return (r.product || r).image ?? null; };
+  assert.equal(img('https://images.openfoodfacts.org/images/products/1.jpg'), 'https://images.openfoodfacts.org/images/products/1.jpg');
+  assert.equal(img('https://rastreador.example/pixel.jpg'), null);
 });

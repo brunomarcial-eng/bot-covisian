@@ -52,7 +52,8 @@ function firstBrand(brands) {
 
 function safeImage(url) {
   const s = str(url);
-  return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : null;
+  // Solo las imágenes de Open Food Facts: una ficha manipulada no puede llevar la IP a otro sitio.
+  return /^https:\/\/(?:images|static)\.openfoodfacts\.org\/[^\s"'<>]+$/i.test(s) ? s : null;
 }
 
 function cap(text) {

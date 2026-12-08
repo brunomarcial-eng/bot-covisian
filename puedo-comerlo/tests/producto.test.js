@@ -290,6 +290,16 @@ describe('api/producto', () => {
     assert.equal(guardados.length, 0);
   });
 
+  test('catálogo compartido: las lecturas tienen su propio tope por IP', async () => {
+    let lecturas = 0;
+    const catalog = { leer: async () => (lecturas++, null), guardar: async () => true };
+    const { handler } = handlerWith(ok(), { catalog, rateLimit: { perIp: 1000, perDay: 100000 } });
+    for (let i = 0; i < 130; i++) {
+      await run(handler, jsonReq({ code: ean13(String(841000100000 + i)) }));
+    }
+    assert.equal(lecturas, 120);
+  });
+
   test('catálogo compartido: solo se guarda lo de confianza alta, y las filas de OFF no se sirven como web', async () => {
     const guardados = [];
     const catalog = {

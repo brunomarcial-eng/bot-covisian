@@ -197,3 +197,19 @@ En `sw.js`, al activar una versión nueva se borran las cachés `pc-app-*` antig
 - F10: token de aporte largo/aleatorio y rotable; opcional, límite de intentos en la RPC.
 
 Si quieres, implemento F3 y F4 (con verificación en _preview_) en una segunda tanda.
+
+---
+
+## Respuesta del equipo (8 de diciembre de 2026)
+
+| Hallazgo | Estado | Qué se ha hecho |
+|---|---|---|
+| F1 | Arreglado | Integrado tal cual (rama `seguridad-y-carga` fusionada en la de entrega). |
+| F2 | Mitigado, abierto | Se mantiene: solo se guarda confianza «alta» e internet nunca da «Sí» sin etiqueta. Si apareciera una fila «web» falsa, se purga con SQL (`update productos set borrado = true where codigo = '…'`): los móviles la borran en su siguiente puesta al día. Segunda señal o cuarentena: pendiente de decidir con Bruno. |
+| F3a | Arreglado | `/api/producto` tiene un tope propio para leer el catálogo compartido (120 lecturas por IP cada 10 min, 20 000 al día por instancia). Pasado el tope no se lee y sigue el camino normal con su límite. Con prueba. |
+| F3b | En curso | La instantánea se genera en cuanto termine la carga del catálogo y se publica junto con el modo sin cobertura: nunca se abre con `CATALOGO_INSTANTANEA = null`. |
+| F4 | En prueba | CSP añadida como `Content-Security-Policy-Report-Only` en `vercel.json` (la lista propuesta más `blob:` en imágenes y vídeo para la cámara y las fotos). Se activa de verdad tras recorrer todos los flujos en producción sin avisos. |
+| F5 | Resuelto | Comprobación de hashes de `vendor/` en CI: pendiente (no hay CI todavía). |
+| F7 | Arreglado | `sw.js` borra de `pc-vendor-v1` las librerías de carpetas que ya no están en `VENDOR_DIRS` (lista generada por `scripts/sw.mjs`). |
+| F9 | Arreglado | Las imágenes de producto solo se aceptan de `images.openfoodfacts.org` y `static.openfoodfacts.org`. Con prueba. |
+| F6, F8, F10 | Sin cambios | Informativos o de rendimiento; de acuerdo con el análisis. |
