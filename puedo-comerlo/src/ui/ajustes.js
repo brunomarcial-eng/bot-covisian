@@ -7,6 +7,8 @@ import { navigate } from './router.js';
 import { isStandalone } from './instalar.js';
 import { hayFirma, hechoPorAnio } from './firma.js';
 import { APP_VERSION } from '../app.js';
+import { catalogo } from '../capture/catalogo.js';
+import { ocrListo, prepararTodo } from '../sinconexion.js';
 import { alergiasFieldset, otraField, dietaFieldset, checkedValues } from './profile-fields.js';
 
 export function render({ main }) {
@@ -93,6 +95,7 @@ export function render({ main }) {
         : h('p', null, 'Ponla junto a tus apps y ábrela sin pasar por el navegador.'),
       ...(standalone ? [] : [h('a', { class: 'btn btn--secondary', href: '#/instalar' }, 'Instalar en el móvil')]),
     ),
+    offlineSection(standalone),
     h(
       'section',
       { class: 'section section--settings', 'aria-labelledby': 'aj-aviso' },
@@ -114,5 +117,53 @@ export function render({ main }) {
       hayFirma() ? h('p', { class: 'firma-autor' }, hechoPorAnio()) : null,
       h('p', { class: 'firma-version' }, `¿Puedo comerlo? · versión ${APP_VERSION}`),
     ),
+  );
+}
+
+const fecha = (ms) => new Date(ms).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+
+// Sin cobertura: cuántos productos hay guardados y si el lector de fotos está listo.
+function offlineSection(standalone) {
+  const status = h('p', { class: 'meta', role: 'status', 'aria-live': 'polite' }, 'Mirando…');
+  const btn = h('button', { type: 'button', class: 'btn btn--secondary' }, 'Preparar ahora');
+  const show = async () => {
+    const [e, ocr] = await Promise.all([catalogo().estado(), ocrListo()]);
+    if (!e.disponible) {
+      status.textContent = 'Este navegador no deja guardar el catálogo. El código de barras necesitará cobertura.';
+      btn.hidden = true;
+      return;
+    }
+    const productos = e.productos
+      ? `${e.productos.toLocaleString('es-ES')} productos guardados${e.completo && e.ultima ? `, al día el ${fecha(e.ultima)}` : ''}.`
+      : 'Aún no hay productos guardados.';
+    status.textContent = `${productos} ${ocr ? 'Lector de fotos listo.' : 'Lector de fotos sin preparar.'}`;
+  };
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      await prepararTodo({ onProgress: (t) => (status.textContent = t) });
+      await show();
+    } catch (err) {
+      console.warn('Preparar sin cobertura:', err);
+      status.textContent = 'No he podido terminar. Vuelve a probar con wifi o buena cobertura.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  show();
+  return h(
+    'section',
+    { class: 'section section--settings', 'aria-labelledby': 'aj-offline' },
+    h('h2', { id: 'aj-offline' }, 'Sin cobertura'),
+    h(
+      'p',
+      null,
+      'La guía, el motor y los productos de España con ingredientes se guardan en este móvil para usarlos dentro del súper sin cobertura. Se ponen al día solos.',
+    ),
+    standalone
+      ? null
+      : h('p', null, 'En iPhone, instálala en la pantalla de inicio: si no, Safari puede borrar lo guardado si pasas semanas sin abrirla.'),
+    status,
+    h('div', { class: 'actions' }, btn),
   );
 }

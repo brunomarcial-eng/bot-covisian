@@ -133,8 +133,14 @@ class Scenario {
     page.on('dialog', (d) => { this.info(`Diálogo ${d.type()}`, d.message()); d.accept().catch(() => {}); });
   }
   async newPage(browser, opts = {}) {
-    const ctx = await browser.newContext({ ...MOBILE, ...opts });
+    const { catalogoReal, ...ctxOpts } = opts;
+    const ctx = await browser.newContext({ ...MOBILE, ...ctxOpts });
     this.contexts.push(ctx);
+    // El catálogo sin cobertura no se descarga en las pruebas: instantánea vacía y sin cambios en Supabase.
+    if (!catalogoReal) {
+      await ctx.route('**/catalogo/*/indice.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"partes":0,"cursor":{"a":"1970-01-01T00:00:00Z","c":""}}' }));
+      await ctx.route(/supabase\.co\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    }
     ctx.on('page', (p) => this.attach(p));
     const page = await ctx.newPage();
     page.setDefaultTimeout(10000);
@@ -2907,6 +2913,7 @@ function s11(t, list) {
     for (const e of s.events) {
       const tag = `[${s.id}] ${e.type}`;
       if (s.id === 16 && /\/api\/producto/.test(e.url || '')) continue; // el humo real lo valora su propio escenario
+      if (s.id === 19 && /ERR_INTERNET_DISCONNECTED/.test(e.text || '')) continue; // sin red a propósito
       const line = `${tag}: ${short(e.text, 200)}${e.url ? ' @ ' + short(e.url, 120) : ''}`;
       if (e.type === 'pageerror') { problems.push(line); continue; }
       const url = e.url || '';
@@ -3003,6 +3010,58 @@ async function networkProbe(browser) {
   return res;
 }
 
+// ---------- 19. Sin cobertura ----------
+async function s19(t, browser) {
+  const IN_CAT = '8410000000016';
+  const LATER = '8410000000023';
+  const { ctx, page } = await t.newPage(browser);
+  await seed(page, t);
+  // El service worker toma el control (la primera carga lo instala).
+  const sw = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return 'sin soporte';
+    await navigator.serviceWorker.ready;
+    for (let i = 0; i < 50 && !navigator.serviceWorker.controller; i++) await new Promise((r) => setTimeout(r, 200));
+    return navigator.serviceWorker.controller ? 'controla' : 'no controla';
+  });
+  await t.check(sw === 'controla', 'Service worker instalado y controlando la página', sw);
+  // Un producto en el catálogo del móvil (como si viniera de la instantánea).
+  await page.evaluate(async (code) => {
+    const m = await import('/src/capture/catalogo.js');
+    await m.almacenIDB().putMany([{ codigo: code, nombre: 'Queso fresco de prueba', ingredientes: 'Leche pasteurizada de vaca, sal, cuajo.', fuente: 'off' }]);
+  }, IN_CAT);
+
+  await ctx.setOffline(true);
+  await page.reload({ waitUntil: 'load' });
+  await appReady(page);
+  const h1 = await page.locator('h1').first().textContent().catch(() => '');
+  await t.check(/Qué vas a comer/.test(h1 || ''), 'Sin red: la app abre (Inicio)', h1);
+  await t.shot('sin-red-inicio');
+
+  await go(page, '#/super');
+  await codeSubmit(page, IN_CAT);
+  await waitHash(page, /resultado/, 6000).catch(() => {});
+  const name = await page.locator('.answer-name').first().textContent().catch(() => '');
+  await t.check(/Queso fresco de prueba/.test(name || ''), 'Sin red: código del catálogo del móvil → respuesta al momento', name);
+  await t.shot('sin-red-catalogo');
+
+  await go(page, '#/super');
+  await codeSubmit(page, LATER);
+  await page.waitForFunction(() => /Lo he apuntado/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+  const apuntado = await bodyText(page);
+  await t.check(/Lo he apuntado/.test(apuntado), 'Sin red: código desconocido → «Sin cobertura. Lo he apuntado»', short(apuntado, 300));
+  await t.shot('sin-red-apuntado');
+
+  await ctx.route(`**/world.openfoodfacts.org/api/v2/product/${LATER}*`, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 1, code: LATER, product: { code: LATER, product_name: 'Galletas de prueba', brands: 'Marca', ingredients_text_es: 'Harina de trigo, azúcar, aceite de girasol.', lang: 'es' } }) }),
+  );
+  await go(page, '#/');
+  await ctx.setOffline(false);
+  await page.waitForFunction(() => /Galletas de prueba/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+  const home = await bodyText(page);
+  await t.check(/Apuntado sin cobertura/i.test(home) && /Galletas de prueba/.test(home), 'Al volver la red: el código apuntado se mira solo y sale en Inicio', short(home, 400));
+  await t.shot('vuelve-red');
+}
+
 const SCENARIOS = [
   [1, 'Arranque completo sin datos clínicos', s1],
   [2, 'Pie y navegación en cada pantalla', s2],
@@ -3021,6 +3080,7 @@ const SCENARIOS = [
   [16, 'Prueba de humo de /api/producto (una llamada real)', s16],
   [17, '«Ojo con esto», «Pregunta», categorías y carta realista', s17],
   [18, 'Animación e ilustración (con y sin reduced-motion)', s18],
+  [19, 'Sin cobertura: abrir, catálogo del móvil y códigos apuntados', s19],
 ];
 
 async function main() {

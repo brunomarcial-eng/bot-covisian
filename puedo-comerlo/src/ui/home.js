@@ -1,8 +1,8 @@
 // Inicio: «¿Qué vas a comer?»
 
-import { getHistory } from '../store.js';
+import { getHistory, getPending, clearPendingDone } from '../store.js';
 import { h, icon } from './dom.js';
-import { entries, sectionHead } from './components.js';
+import { entries, entryLink, sectionHead } from './components.js';
 import { entryRow } from './entries.js';
 import { recordSearch } from './buscar.js';
 import { buildHash, navigate } from './router.js';
@@ -64,6 +64,9 @@ export function render({ main, profile }) {
     form,
   );
 
+  const apuntados = pendingSection(profile);
+  if (apuntados) main.append(apuntados);
+
   const history = getHistory().slice(0, 3);
   if (!history.length) {
     main.append(
@@ -99,4 +102,56 @@ export function render({ main, profile }) {
   // Una línea discreta, solo si no está instalada y no la ha cerrado.
   const hint = installHint();
   if (hint) main.append(hint);
+}
+
+// Códigos escaneados sin cobertura: los que esperan y los que ya se han mirado solos.
+function pendingSection(profile) {
+  const list = getPending();
+  if (!list.length) return null;
+  const waiting = list.filter((e) => e.estado === 'pendiente');
+  const done = list.filter((e) => e.estado !== 'pendiente');
+  const history = getHistory();
+  const rows = done.map((p) => {
+    const entry = p.entryId && history.find((e) => e.id === p.entryId);
+    if (entry) return entryRow(entry, profile, { headingLevel: 3 });
+    return entryLink({
+      href: '#/super',
+      level: 'duda',
+      title: `Código ${p.code}`,
+      phrase: 'No lo encuentro. Fotografía los ingredientes.',
+      headingLevel: 3,
+    });
+  });
+  const seen = done.length
+    ? h(
+        'button',
+        {
+          type: 'button',
+          class: 'text-link text-link--small',
+          onclick: () => {
+            clearPendingDone();
+            const again = pendingSection(profile);
+            if (again) section.replaceWith(again);
+            else section.remove();
+          },
+        },
+        'Visto',
+      )
+    : null;
+  const section = h(
+    'section',
+    { class: 'section', 'aria-labelledby': 'apuntados' },
+    sectionHead('Apuntado sin cobertura', 'apuntados', seen),
+    waiting.length
+      ? h(
+          'p',
+          { class: 'meta' },
+          waiting.length === 1
+            ? 'Tienes 1 código esperando. Lo miro en cuanto vuelva la conexión.'
+            : `Tienes ${waiting.length} códigos esperando. Los miro en cuanto vuelva la conexión.`,
+        )
+      : null,
+    rows.length ? entries(rows) : null,
+  );
+  return section;
 }

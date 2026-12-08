@@ -4,6 +4,7 @@
 //     { found, product?, source: 'off'|'web'|null, productSource, ingredientsSource,
 //       sourceName?, sourceUrl?, confidence?, incomplete, webTried, offFailed? }
 //
+// 0. El catálogo guardado en el móvil (src/capture/catalogo.js): si lo tiene con ingredientes → fin, sin red.
 // 1. Open Food Facts (directo desde el navegador). Si está y trae ingredientes → fin, no se llama a la web.
 // 2. Si no está, falló o no trae ingredientes → POST /api/producto (búsqueda web en nuestro servidor).
 // 3. Se combinan: nombre y marca de OFF si existen; ingredientes de la web.
@@ -141,10 +142,27 @@ function fromWebOnly(code, web) {
   };
 }
 
-export async function lookupProduct(code, { signal, onStatus, offOptions, webTimeoutMs } = {}) {
+// Busca en el catálogo del móvil. Si no se puede (navegador sin IndexedDB, Node…) → null.
+async function buscarLocal(code) {
+  try {
+    const { catalogo } = await import('./catalogo.js');
+    return await catalogo().buscar(code);
+  } catch {
+    return null;
+  }
+}
+
+export async function lookupProduct(code, { signal, onStatus, offOptions, webTimeoutMs, local = buscarLocal } = {}) {
   const clean = cleanCode(code);
   if (!isValidCode(clean)) return { found: false, product: null, source: null, incomplete: false, webTried: false };
   if (signal?.aborted) throw abortError();
+
+  // 0. Catálogo del móvil
+  if (local) {
+    const hit = await local(clean);
+    if (signal?.aborted) throw abortError();
+    if (hit?.found && !hit.incomplete) return hit;
+  }
 
   // 1. Open Food Facts
   say(onStatus, STATUS_OFF);

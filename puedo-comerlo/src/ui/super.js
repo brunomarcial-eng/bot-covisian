@@ -1,7 +1,7 @@
 // En el súper: código de barras (Open Food Facts) o foto de la etiqueta.
 
 import { classifyProduct } from '../engine/index.js';
-import { addHistory, setResult, getResult } from '../store.js';
+import { addHistory, setResult, getResult, addPending, removePending } from '../store.js';
 import { h, fill } from './dom.js';
 import { classifyItem, NOTICE_ETIQUETA_OCR } from './recalc.js';
 import { galleryInput, photoFlow, readingView } from './photo.js';
@@ -24,6 +24,9 @@ export const ATAJOS_SUPER = [
 const MSG_NO_ESTA = 'No lo encuentro. Fotografía los ingredientes y lo miro por ti.';
 const MSG_INGREDIENTES = 'No he podido leer los ingredientes. Acércala, con buena luz.';
 const MSG_RED = 'No he podido consultar Open Food Facts. Revisa la conexión o fotografía los ingredientes.';
+export const MSG_APUNTADO =
+  'Sin cobertura. Lo he apuntado: en cuanto vuelva la conexión lo miro y te sale en Inicio. Si lo necesitas ya, fotografía los ingredientes.';
+const APUNTAR_TRAS_MS = 5000;
 const MSG_ETIQUETA = 'No he podido leer la etiqueta. Acércala, con buena luz.';
 
 function messageBox(text, kind = 'problem') {
@@ -215,7 +218,25 @@ export function render(ctx) {
       },
       'Cancelar',
     );
-    fill(body, status, h('p', { class: 'meta mt-sm' }, `Código ${code}`), h('div', { class: 'actions' }, cancel));
+    // Con poca cobertura la consulta puede tardar mucho: a los pocos segundos se ofrece dejarla para luego.
+    const later = h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn btn--secondary',
+        hidden: true,
+        onclick: () => {
+          ctl.abort();
+          apuntar(code);
+        },
+      },
+      'Apuntar para luego',
+    );
+    const laterTimer = setTimeout(() => {
+      later.hidden = false;
+    }, APUNTAR_TRAS_MS);
+    signal.addEventListener('abort', () => clearTimeout(laterTimer), { once: true });
+    fill(body, status, h('p', { class: 'meta mt-sm' }, `Código ${code}`), h('div', { class: 'actions' }, later, cancel));
 
     let res = null;
     try {
@@ -229,9 +250,11 @@ export function render(ctx) {
     } catch (err) {
       if (signal.aborted || ctl.signal.aborted || (err && err.name === 'AbortError')) return;
       console.warn('Consulta del producto:', err);
-      showHome({ message: messageBox(MSG_RED), labelFirst: true });
+      if (err && err.code === 'network') apuntar(code);
+      else showHome({ message: messageBox(MSG_RED), labelFirst: true });
       return;
     } finally {
+      clearTimeout(laterTimer);
       signal.removeEventListener('abort', onAbort);
     }
     if (signal.aborted || ctl.signal.aborted) return;
@@ -255,6 +278,13 @@ export function render(ctx) {
     setResult({ title, via: 'codigo', items: [verdict], notice: null, payload });
     addHistory({ via: 'codigo', title, level: verdict.level, phrase: verdict.phrase, foodId: verdict.foodId || null, payload });
     navigate('#/resultado');
+  }
+
+  // Sin cobertura: se apunta el código y se mira solo cuando vuelva (src/pendientes.js).
+  function apuntar(code) {
+    addPending(code);
+    labelCtx = { product: null, code, topics: DEFAULT_TOPICS };
+    showHome({ message: messageBox(MSG_APUNTADO, 'info'), labelFirst: true, ingredients: true });
   }
 
   // ---------- Foto de la etiqueta (suelta o de los ingredientes de un producto) ----------
@@ -341,6 +371,8 @@ export function render(ctx) {
     const title = product.name;
     const payload = { kind: 'producto', product, web: null, label: { topics: ctx.topics || [] } };
     const via = product.code ? 'codigo' : 'foto';
+    // Si el código estaba apuntado para luego, ya no hace falta.
+    if (product.code) removePending(String(product.code));
     setResult({ title, via, items: [verdict], notice: res.via === 'ocr' ? NOTICE_ETIQUETA_OCR : null, payload });
     addHistory({ via, title, level: verdict.level, phrase: verdict.phrase, foodId: verdict.foodId || null, payload });
     navigate('#/resultado');

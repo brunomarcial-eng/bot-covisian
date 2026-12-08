@@ -1,14 +1,36 @@
 // OCR local de respaldo (tesseract.js, español) para cuando la lectura por visión no está disponible.
-// La librería se carga por CDN, con versiones exactas, solo cuando hace falta. La imagen no sale del
-// navegador. Todo lo que devuelve va marcado como incierto. Si la librería no carga, devuelve [] sin lanzar.
+// La librería se sirve desde la propia app (vendor/), con versiones exactas, para que funcione sin cobertura,
+// y se carga solo cuando hace falta. La imagen no sale del navegador. Todo lo que devuelve va marcado como
+// incierto. Si la librería no carga, devuelve [] sin lanzar.
+
+const vendor = (rel) => new URL(`../../vendor/${rel}`, import.meta.url).href;
 
 export const TESSERACT = Object.freeze({
-  script: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.esm.min.js',
-  workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
+  script: vendor('tesseract-6.0.1/tesseract.esm.min.js'),
+  workerPath: vendor('tesseract-6.0.1/worker.min.js'),
   // Carpeta: tesseract elige tesseract-core-simd-lstm.wasm.js o tesseract-core-lstm.wasm.js según el móvil.
-  corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',
-  langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/spa@1.0.0/4.0.0_best_int',
+  corePath: vendor('tesseract-core-6.0.0'),
+  langPath: vendor('tesseract-spa-1.0.0'),
 });
+
+// Lo que hay que tener guardado para leer fotos sin cobertura en ESTE móvil (el motor con o sin SIMD).
+export function ocrFiles() {
+  let simd = false;
+  try {
+    // Módulo mínimo con una instrucción SIMD (la misma prueba que usa tesseract.js).
+    simd = WebAssembly.validate(
+      new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]),
+    );
+  } catch {
+    simd = false;
+  }
+  return [
+    TESSERACT.script,
+    TESSERACT.workerPath,
+    `${TESSERACT.corePath}/${simd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'}`,
+    `${TESSERACT.langPath}/spa.traineddata.gz`,
+  ];
+}
 
 const OEM_LSTM_ONLY = 1;
 const OCR_TIMEOUT_MS = 90_000;
@@ -207,6 +229,8 @@ export async function ocrImage(blobOrFile, mode = 'carta', { onStatus } = {}) {
       workerPath: TESSERACT.workerPath,
       corePath: TESSERACT.corePath,
       langPath: TESSERACT.langPath,
+      // El worker se carga desde su URL (no desde un blob) para que el service worker lo sirva sin cobertura.
+      workerBlobURL: false,
       logger: (msg) => {
         if (finished || typeof onStatus !== 'function') return;
         if (msg?.status === 'recognizing text' && msg.progress > 0.05 && msg.progress < 1) {

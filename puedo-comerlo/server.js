@@ -18,9 +18,9 @@ import productoHandler from './api/producto.js';
 
 export const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
-const ROOT_FILES = new Set(['index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg']);
+const ROOT_FILES = new Set(['index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'sw.js']);
 const ROOT_ICON = /^(?:icon|apple-touch-icon|favicon)[a-z0-9-]*\.(?:png|svg|ico)$/;
-const STATIC_DIRS = new Set(['src', 'fonts']);
+const STATIC_DIRS = new Set(['src', 'fonts', 'vendor', 'catalogo']);
 
 export const MIME = Object.freeze({
   '.html': 'text/html; charset=utf-8',
@@ -37,6 +37,7 @@ export const MIME = Object.freeze({
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
+  '.gz': 'application/gzip',
 });
 
 export const SECURITY_HEADERS = Object.freeze({
@@ -44,6 +45,11 @@ export const SECURITY_HEADERS = Object.freeze({
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
 });
+
+function isImmutable(abs) {
+  const rel = path.relative(ROOT, abs).split(path.sep);
+  return path.extname(abs).toLowerCase() === '.woff2' || (rel[0] === 'vendor' && rel.length > 2);
+}
 
 // Traduce la ruta de la URL a un archivo permitido dentro de `root`, o null si no se debe servir.
 export function resolveStatic(pathname, root = ROOT) {
@@ -107,8 +113,8 @@ async function serveStatic(req, res, pathname, root) {
     ...SECURITY_HEADERS,
     'Content-Type': MIME[path.extname(real).toLowerCase()] ?? 'application/octet-stream',
     'Content-Length': info.size,
-    // Las fuentes no cambian: caché larga (si se sustituye una, hay que cambiarle el nombre). Lo demás, revalidado.
-    'Cache-Control': path.extname(real).toLowerCase() === '.woff2' ? 'public, max-age=31536000, immutable' : 'no-cache',
+    // Las fuentes y las librerías (vendor/, con la versión en la carpeta) no cambian: caché larga. Lo demás, revalidado.
+    'Cache-Control': isImmutable(real) ? 'public, max-age=31536000, immutable' : 'no-cache',
   });
   if (req.method === 'HEAD') {
     res.end();

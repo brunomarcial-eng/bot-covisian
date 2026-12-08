@@ -21,6 +21,7 @@
 // Formato Vercel (`export default handler(req, res)`); también lo usa server.js.
 
 import Anthropic from '@anthropic-ai/sdk';
+import { catalogoServidor } from '../lib/catalogo.js';
 import {
   MODEL,
   MODELS,
@@ -421,7 +422,25 @@ function clientFromEnv() {
   return cachedClient;
 }
 
-export function createHandler({ client, model, log = defaultLog, rateLimit = RATE_LIMIT, now = Date.now, deadlineMs = API_DEADLINE_MS } = {}) {
+// Respuesta a partir de una fila del catálogo compartido encontrada antes en internet.
+export function fromShared(row, code) {
+  const name = cleanText(row?.nombre, LIMITS.name);
+  const ingredientsText = cleanText(row?.ingredientes, LIMITS.ingredients);
+  if (row?.fuente !== 'web' || !name || !ingredientsText) return null;
+  return {
+    found: true,
+    product: { code, name, brand: cleanText(row.marca, LIMITS.brand), ingredientsText, allergens: [], traces: [], categories: [], labels: [], image: null },
+    source: 'web',
+    sourceName: cleanText(row.fuente_nombre, LIMITS.sourceName),
+    sourceUrl: cleanUrl(row.fuente_url),
+    confidence: CONFIDENCES.includes(row.confianza) ? row.confianza : 'media',
+    incomplete: false,
+    allergensText: [],
+    shared: true,
+  };
+}
+
+export function createHandler({ client, model, log = defaultLog, rateLimit = RATE_LIMIT, now = Date.now, deadlineMs = API_DEADLINE_MS, catalog = null } = {}) {
   const limiter = rateLimit ? createRateLimiter({ ...RATE_LIMIT, ...rateLimit }, now) : null;
   const cache = createCache(now);
   const inflight = new Map(); // code → Promise<{ value, ttl }>
@@ -460,6 +479,14 @@ export function createHandler({ client, model, log = defaultLog, rateLimit = RAT
         return;
       }
 
+      // Si otra persona ya lo encontró en internet, está en el catálogo compartido: sin búsqueda ni gasto.
+      const shared = catalog ? fromShared(await catalog.leer(code), code) : null;
+      if (shared) {
+        cache.set(key, shared, CACHE_TTL.found);
+        send(res, 200, shared);
+        return;
+      }
+
       const wait = limiter?.take(clientIp(req)) ?? null;
       if (wait !== null) throw limited(wait);
 
@@ -475,6 +502,11 @@ export function createHandler({ client, model, log = defaultLog, rateLimit = RAT
         inflight.delete(key);
       }
       cache.set(key, result.value, result.ttl);
+      // Solo se comparte lo seguro: la página muestra el código de barras y la búsqueda devolvió esa página.
+      const v = result.value;
+      if (catalog && v?.found && v.confidence === 'alta' && v.product?.ingredientsText) {
+        await catalog.guardar(v.product, { fuente: 'web', fuenteNombre: v.sourceName, fuenteUrl: v.sourceUrl, confianza: 'alta' });
+      }
       send(res, 200, result.value);
     } catch (err) {
       if (err instanceof HttpError) {
@@ -491,7 +523,7 @@ function defaultLog(...args) {
   console.error(...args);
 }
 
-const defaultHandler = createHandler();
+const defaultHandler = createHandler({ catalog: catalogoServidor() });
 
 export default async function handler(req, res) {
   return defaultHandler(req, res);

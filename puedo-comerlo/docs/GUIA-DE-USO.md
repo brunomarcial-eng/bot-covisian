@@ -415,7 +415,7 @@ En algunos Android la pantalla de Instalar muestra directamente un botón **Inst
 
 ![Pantalla Instalar en el móvil en un Android: los pasos de Chrome y la etiqueta «Tu móvil»](capturas/28-instalar.png)
 
-Una vez instalada, **sigue necesitando internet** para abrirse, igual que en el navegador.
+Una vez abierta con internet, **funciona también sin cobertura** (ver «¿Se puede usar sin conexión?» en las preguntas frecuentes).
 
 ---
 
@@ -537,9 +537,17 @@ móvil, que es más lento y menos fino (verás el aviso de lectura aproximada). 
 código o abrir una ficha no cuenta. La búsqueda de un producto en internet tiene su propio límite: 6 cada 10
 minutos.
 
-**¿Se puede usar sin conexión?**
-No. Necesita internet para abrirse, para leer fotos y para consultar códigos de barras, también si la tienes
-instalada en la pantalla de inicio.
+**¿Se puede usar sin conexión (dentro del súper sin cobertura)?**
+Sí, en casi todo, siempre que la hayas abierto antes con internet (la primera vez descarga lo que necesita):
+- **Se abre** y funcionan la guía, el buscador de platos, las fichas, las claves, la lista y el historial.
+- **El código de barras** responde al momento si el producto está entre los ~48 000 productos de España con
+  ingredientes que la app guarda en el móvil. Si no está, lo **apunta** («Sin cobertura. Lo he apuntado») y
+  lo mira sola en cuanto vuelva la conexión: el resultado sale en Inicio, en «Apuntado sin cobertura».
+- **La foto de la etiqueta** se lee con el lector del propio móvil (más sencillo, con el aviso de lectura
+  aproximada). Con internet se usa el lector bueno.
+- En **Ajustes → Sin cobertura** ves cuántos productos hay guardados y puedes ponerlo al día a mano.
+- En **iPhone**, mejor instalada en la pantalla de inicio: si no, Safari puede borrar lo guardado si pasan
+  semanas sin abrirla.
 
 **¿Por qué una pizza de jamón york sale «Sí» y el jamón york solo, «Mejor no»?**
 Porque el fiambre de bandeja en frío puede llevar listeria, y el horno la elimina cuando va cocinado
