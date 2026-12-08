@@ -1,19 +1,20 @@
 # Informe de seguridad y carga — «¿Puedo comerlo?»
 
 _Prueba de intrusión y de carga autorizada por Bruno Marcial (dueño de la app). Fecha: 8 de diciembre de 2026._
-_Alcance: la app publicada (https://puedo-comerlo.vercel.app), su proyecto de Supabase y el código del repositorio. Nada fuera de eso._
+_Revisión hecha en los papeles de **Beto** (Lead Developer / infraestructura) y **Alfred** (QA)._
+_Alcance: la app publicada (https://puedo-comerlo.vercel.app), su proyecto de Supabase y el código del repositorio (rama `seguridad-y-carga`, que incluye el modo sin cobertura del commit `aaf4a9a`). Nada fuera de eso._
 
 ---
 
 ## Resumen para Bruno (5 líneas)
 
-1. **La app está bien hecha en seguridad.** No he encontrado ningún agujero grave: nadie puede escribir ni borrar tu catálogo sin la clave de servidor, ni colar texto malicioso en la pantalla.
-2. El límite de fotos y búsquedas por persona **funciona** (lo he comprobado), pero en Vercel se podía esquivar falseando la IP; **lo he arreglado** para que use la IP de verdad.
-3. **No se puede leer tu tabla de ajustes privados** (donde vive el token) con la clave pública: está bien cerrada.
-4. La **prueba de carga** fue de sobra: con 50 personas a la vez durante 2 minutos, **cero errores** y respuestas rápidas; nada se cayó.
-5. Quedan dos mejoras recomendadas que **no he aplicado** por prudencia (podrían romper la app en producción si se ponen mal): una cabecera de seguridad extra (CSP) y dejar de cargar el lector de texto desde un servidor ajeno. Las dejo propuestas con el cómo exacto, para que decidas.
+1. **La app está bien hecha en seguridad.** No hay ningún agujero grave: nadie puede escribir ni borrar tu catálogo sin la clave de servidor, ni colar texto malicioso en la pantalla, ni leer tus ajustes privados.
+2. El riesgo más serio es inherente al diseño: que una **página web manipulada** engañe al modelo y meta ingredientes falsos en el catálogo compartido. Es **difícil de explotar** (hacen falta varias condiciones) y la app nunca da «Sí» con datos de internet sin confirmar con la etiqueta; aun así lo explico y propongo refuerzos.
+3. **Arreglado:** el límite por IP se podía esquivar falseando la IP en Vercel; ahora usa la IP real. Eso es lo que más protege tu gasto.
+4. **Lo nuevo (modo sin cobertura) está bien:** el service worker nunca cachea `/api`, se puede anular una versión mala, el lector de fotos ya no se baja de un servidor ajeno (ahora va en `vendor/`), y lo que se guarda en el móvil son solo productos, nada tuyo.
+5. **Atención al coste gratuito de Supabase:** hay dos caminos por los que se podría descargar mucho del catálogo (una lectura por código antes del límite, y la descarga completa mientras no exista la «instantánea» en el CDN). No es robo de datos (el catálogo es público), pero conviene cerrarlo antes de abrir el modo sin cobertura a mucha gente.
 
-> **Gasto controlado:** no he gastado **ninguna** de las 15 llamadas al modelo de pago. Todas las pruebas se hicieron con peticiones que se rechazan antes de llamar al modelo o verificando el código directamente. No he escrito, borrado ni ensuciado ningún dato real.
+> **Gasto controlado:** no he gastado **ninguna** de las 15 llamadas al modelo de pago. Todo se probó con peticiones que se rechazan antes del modelo o revisando el código y Supabase **solo en lectura**. No se ha escrito, borrado ni ensuciado ningún dato real del catálogo. No se ha tocado producción ni la configuración. Pruebas: **277/277 en verde**, `npm audit` **sin vulnerabilidades**.
 
 ---
 
@@ -22,11 +23,15 @@ _Alcance: la app publicada (https://puedo-comerlo.vercel.app), su proyecto de Su
 | # | Gravedad | Hallazgo | Estado |
 |---|----------|----------|--------|
 | F1 | **Media** | El límite por IP se podía esquivar falseando `X-Forwarded-For` en Vercel | ✅ **Arreglado** (con pruebas) |
-| F2 | **Media** | Falta la cabecera `Content-Security-Policy` (defensa extra contra XSS) | 📌 Propuesto (no aplicado) |
-| F3 | **Baja** | El OCR de respaldo carga tesseract.js desde un CDN de terceros sin verificación de integridad | 📌 Propuesto (no aplicado) |
-| F4 | **Baja** | Los archivos estáticos se sirven sin caché de navegador (`max-age=0`) — rendimiento | 📌 Propuesto (no aplicado) |
-| F5 | **Baja / informativo** | El tope de tamaño de cuerpo por endpoint no se aplica en Vercel (lo cubre el límite de plataforma) | 📌 Informativo |
-| F6 | **Informativo** | Avisos del panel de Supabase que son correctos por diseño | ℹ️ Explicado |
+| F2 | **Media** | Envenenamiento del catálogo compartido vía página web manipulada (riesgo de diseño) | 📌 Mitigado por diseño + propuestas |
+| F3 | **Media** | Coste de Supabase (plan gratuito): lecturas antes del límite y descarga completa sin «instantánea» | 📌 Propuesto |
+| F4 | **Media** | Falta la cabecera `Content-Security-Policy` (defensa extra contra XSS) | 📌 Propuesto (no aplicado) |
+| F5 | **Baja** | ~~OCR desde CDN de terceros sin integridad~~ → ya **autoalojado** en `vendor/` | ✅ Resuelto (por el equipo) |
+| F6 | **Baja** | Estáticos sin caché de navegador (`vendor/` ya cacheado; resto `no-cache`) — rendimiento | 📌 Parcial / propuesto |
+| F7 | **Baja** | El service worker no limpia `vendor/` de versiones viejas (crece el almacenamiento) | 📌 Propuesto |
+| F8 | **Baja / informativo** | Tope de tamaño de cuerpo por endpoint no se aplica en Vercel (lo cubre la plataforma) | 📌 Informativo |
+| F9 | **Baja** | Las imágenes de Open Food Facts pueden apuntar a cualquier host https (fuga de IP a terceros) | 📌 Propuesto |
+| F10 | **Informativo** | Avisos del panel de Supabase que son correctos por diseño | ℹ️ Explicado |
 
 No hay hallazgos **críticos** ni **altos**.
 
@@ -36,90 +41,127 @@ No hay hallazgos **críticos** ni **altos**.
 
 ### F1 — Límite por IP evitable falseando la IP (Media) — ARREGLADO
 
-**Qué pasaba.** El límite de uso (20 fotos y 6 búsquedas por IP cada 10 minutos) identificaba a cada persona por el **primer** valor de la cabecera `X-Forwarded-For`. En Vercel, un atacante puede enviar esa cabecera con un valor inventado y distinto en cada petición, de modo que cada una parece venir de una IP nueva y **nunca llega al límite**. Eso permitiría a una sola persona disparar el gasto del modelo de pago hasta agotar el tope diario (que es el único freno que quedaba: 300 fotos / 60 búsquedas al día por instancia).
+**Qué pasaba.** El límite de uso (20 fotos y 6 búsquedas por IP cada 10 minutos) identificaba a cada persona por el **primer** valor de `X-Forwarded-For`. En Vercel, quien llama puede mandar esa cabecera con un valor distinto en cada petición y así parecer una IP nueva cada vez, sin tocar nunca el límite. Permitiría a una sola persona disparar el gasto del modelo de pago hasta el tope diario (300 fotos / 60 búsquedas al día por instancia, el único freno restante).
 
-**Cómo reproducirlo (concepto).** Enviar varias peticiones válidas a `/api/leer` cambiando en cada una `X-Forwarded-For: <IP-al-azar>`. Con el código anterior, cada una abría un contador nuevo. _(No lo he ejecutado en vivo porque exigiría muchas llamadas reales al modelo; se ve claramente en el código de `clientIp`.)_
+**Reproducción (concepto).** Enviar varias peticiones válidas cambiando `X-Forwarded-For: <IP-al-azar>` en cada una. _(No ejecutado en vivo: exigiría muchas llamadas reales al modelo; se ve en el código de `clientIp`.)_
 
-**Solución aplicada.** En `api/leer.js`, la función `clientIp` ahora prefiere las cabeceras que **pone Vercel y no se pueden falsear** (`x-vercel-forwarded-for` y, en su defecto, `x-real-ip`; Vercel descarta las `x-vercel-*` que mande el cliente). Solo si no existen (por ejemplo, en el servidor local de desarrollo) se recurre a `x-forwarded-for` o a la dirección del socket, como antes. Esto cierra la evasión en producción sin cambiar el comportamiento en local ni en los tests existentes.
-
-Verificado con la batería de pruebas (259/259 en verde) y dos pruebas nuevas que comprueban la prioridad de las cabeceras de confianza. La lógica del limitador en sí también se verificó aparte (20/IP, reinicio a los 10 min, 300/día global, 6/IP en búsquedas): funciona.
+**Solución aplicada.** En `api/leer.js`, `clientIp` ahora prefiere las cabeceras que **pone Vercel y no se pueden falsear** (`x-vercel-forwarded-for` y, si no, `x-real-ip`; Vercel descarta las `x-vercel-*` que mande el cliente). Solo si no existen (servidor local) se usa `x-forwarded-for` o la dirección del socket. Cierra la evasión en producción sin cambiar el comportamiento local ni los tests existentes. Verificado: 277/277 y dos pruebas nuevas de prioridad de cabeceras. La lógica del limitador se verificó aparte (20/IP, reinicio a 10 min, 300/día, 6/IP en búsquedas, y que `check()` no consume): correcta.
 
 ---
 
-### F2 — Falta la cabecera Content-Security-Policy (Media) — PROPUESTO
+### F2 — Envenenamiento del catálogo compartido vía web manipulada (Media) — riesgo de diseño
 
-**Qué pasa.** La app ya envía buenas cabeceras (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` y HSTS), pero **no** una `Content-Security-Policy`. El riesgo real de XSS ya es muy bajo porque **todo** el texto que viene de fuera (la carta, la etiqueta, Open Food Facts, la búsqueda web) entra en la pantalla como texto, nunca como HTML (revisado: `src/ui/dom.js` usa `createTextNode`; no hay `innerHTML` con datos externos; los enlaces externos solo admiten `http/https` y llevan `rel="noopener noreferrer"`). Una CSP es una **segunda muralla** por si algún día se cuela un `innerHTML` nuevo.
+**Qué pasa.** Cuando Open Food Facts no tiene ingredientes, `/api/producto` pide al modelo que **copie** nombre e ingredientes de una página web, y si la confianza es «alta» los **guarda en el catálogo compartido de Supabase**, que ven todas las usuarias. Un atacante que logre que una página que él controla (a) salga en la búsqueda para un código de barras y (b) muestre ese mismo código, podría colar ingredientes falsos (por ejemplo, ocultar un alérgeno) para ese producto, afectando a todas.
 
-**Cómo reproducirlo.** `curl -sI https://puedo-comerlo.vercel.app/ | grep -i content-security-policy` → no aparece.
+**Por qué es difícil y qué lo frena (ya implementado y probado).**
+- Solo se guarda con **confianza «alta»**, y «alta» exige que la URL citada **esté entre los resultados** de la búsqueda **y** que la página **muestre el mismo código de barras** (`code_on_page`). Sin código en la página baja a «media/baja» y **no se guarda** (`api/producto.js`, `sanitizeProduct` + la condición de guardado).
+- Una **pista inventada** (name/brand) por quien llama **no envenena** a nadie: la clave de caché incluye la pista y las escrituras al catálogo exigen el token de servidor. (Probado: tests «la caché distingue la pista…» y «solo se guarda lo de confianza alta».)
+- El **veredicto lo calcula siempre el motor local** de reglas, y la app **nunca da «Sí» con datos de internet** sin confirmar con la foto de la etiqueta. Los aportes por foto de etiqueta **no** están abiertos a propósito.
+- Las escrituras directas a la tabla con la clave pública están **bloqueadas** por RLS (ver F10). Solo el servidor, con el token, escribe.
 
-**Solución propuesta (no aplicada).** Añadir en `vercel.json`, dentro del bloque de cabeceras comunes, una CSP. Hay que probarla antes en un _preview_ de Vercel porque toca el OCR (que carga de `cdn.jsdelivr.net`), las imágenes y las llamadas a Open Food Facts y Supabase; si se pone demasiado estricta, rompería esas funciones para las usuarias. Política recomendada de partida:
+**Reproducción (conceptual, no ejecutada).** Publicar/posicionar una página que muestre un EAN concreto con una lista de ingredientes manipulada, forzar a `/api/producto` a buscar ese código y comprobar si se guarda. No lo he intentado en vivo porque (1) gastaría llamadas al modelo y (2) implicaría manipular resultados de terceros (fuera de alcance).
+
+**Propuestas.**
+- Guardar en el catálogo compartido solo tras una **segunda señal** (p. ej. coincidencia del nombre con la pista de OFF, o dos fuentes), o dejar las entradas «web» en **cuarentena** hasta revisión.
+- Tener a mano una forma sencilla de **auditar y purgar** filas con `fuente = 'web'` (ya existe `retirar_productos_off`; convendría el equivalente para «web» sospechosas).
+- Mantener la regla de oro actual: **internet nunca da «Sí»** sin etiqueta. Es la mejor red de seguridad y conviene no relajarla.
+
+---
+
+### F3 — Coste del plan gratuito de Supabase (Media) — PROPUESTO
+
+Dos caminos permiten descargar mucho del catálogo (público) y consumir la cuota de tráfico gratuita. **No es exposición de datos** (el catálogo es de lectura pública), es **coste/disponibilidad**.
+
+**F3a — Lectura a Supabase antes del limitador.** En `api/producto.js`, la lectura del catálogo compartido (`catalog.leer(code)`) ocurre **antes** de `limiter.take()`. La caché en memoria absorbe el mismo código repetido, pero con **códigos EAN distintos** cada petición dispara una lectura a Supabase aunque la IP ya esté limitada para el modelo (el 429 llega después de la lectura). Un atacante podría forzar muchas lecturas con poco esfuerzo.
+- _Reproducción:_ enviar a `/api/producto` muchos EAN válidos distintos (con dígito de control correcto); cada uno provoca una consulta a Supabase. (No ejecutado para no consumir la cuota ni interferir con la carga del catálogo en curso.)
+- _Propuesta:_ aplicar un chequeo de límite **antes** de la lectura (como hace `/api/leer` con `limiter.check`, que no consume), o un límite propio y generoso para las lecturas del catálogo, de modo que una IP ya abusona no pueda forzar lecturas sin fin. **No lo he aplicado** porque tocar ese orden podría dejar sin «respuesta barata del catálogo» a una usuaria que escanea muchos productos seguidos en el súper; conviene decidir el límite contigo.
+
+**F3b — Descarga completa sin «instantánea».** Con `CATALOGO_INSTANTANEA = null` (estado actual), la primera sincronización del modo sin cobertura (`src/capture/catalogo.js → cargarCambios`) descarga **todo** el catálogo **directamente de Supabase** por REST, página a página, en vez de desde la «instantánea» servida por el CDN. Con muchas usuarias (o en bucle) eso es mucho tráfico del plan gratuito.
+- _Propuesta:_ **generar y publicar la instantánea** (`scripts/catalogo/instantanea.mjs`) y fijar `CATALOGO_INSTANTANEA` **antes** de abrir el modo sin cobertura a mucha gente. Así el grueso sale del CDN y a Supabase solo le llegan los cambios incrementales. El código ya está preparado para ello; es cuestión de orden de despliegue.
+
+---
+
+### F4 — Falta Content-Security-Policy (Media) — PROPUESTO
+
+**Qué pasa.** La app ya envía buenas cabeceras (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, HSTS), pero **no** una `Content-Security-Policy`. El riesgo de XSS ya es muy bajo porque **todo** el texto externo (carta, etiqueta, OFF, web, catálogo) entra como texto, nunca como HTML (`src/ui/dom.js` usa `createTextNode`; sin `innerHTML` con datos externos; enlaces solo `http/https` con `rel="noopener noreferrer"`; `index.html` sin scripts en línea). La CSP es una **segunda muralla**.
+
+**Reproducción.** `curl -sI https://puedo-comerlo.vercel.app/ | grep -i content-security-policy` → no aparece.
+
+**Solución propuesta (no aplicada).** Añadir en `vercel.json`. Ahora que las librerías van en `vendor/` (mismo origen), la política es **más simple** (ya no hace falta `cdn.jsdelivr.net`). Punto de partida:
 
 ```
 Content-Security-Policy:
   default-src 'self';
-  script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net;
-  worker-src 'self' blob: https://cdn.jsdelivr.net;
-  connect-src 'self' https://world.openfoodfacts.org https://cdn.jsdelivr.net https://ddnutpbjwlsmnpqjxpat.supabase.co;
+  script-src 'self' 'wasm-unsafe-eval';
+  worker-src 'self' blob:;
+  connect-src 'self' https://world.openfoodfacts.org https://ddnutpbjwlsmnpqjxpat.supabase.co;
   img-src 'self' data: https://images.openfoodfacts.org https://static.openfoodfacts.org;
   style-src 'self' 'unsafe-inline';
   font-src 'self';
   base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
 ```
 
-Recomendación: desplegarla primero como `Content-Security-Policy-Report-Only` (no bloquea nada, solo avisa), comprobar que no hay violaciones al usar cámara/OCR/búsqueda, y luego pasarla a modo real. **No la he aplicado** porque no puedo verificar desde aquí todos los flujos (cámara, OCR sin conexión, imágenes de OFF) y un error dejaría a embarazadas sin poder leer una etiqueta. Puedo implementarla y verificarla si me lo pides.
+(`'wasm-unsafe-eval'` es necesario para el núcleo WebAssembly de tesseract; `worker-src 'self' blob:` para su worker.) **No la he aplicado** porque toca OCR, cámara, imágenes de OFF y lecturas de Supabase, y un error dejaría a embarazadas sin poder leer una etiqueta. Recomendación: desplegarla primero como `Content-Security-Policy-Report-Only`, comprobar que no hay violaciones al usar todos los flujos, y luego activarla. Puedo implementarla y verificarla si me lo pides.
 
 ---
 
-### F3 — El OCR carga tesseract.js desde un CDN de terceros sin integridad (Baja) — PROPUESTO
+### F5 — OCR desde CDN de terceros (Baja) — RESUELTO por el equipo
 
-**Qué pasa.** Cuando la lectura por visión no está disponible, la app lee la foto en el propio móvil con `tesseract.js`, que se descarga de `cdn.jsdelivr.net` (script, worker, núcleo WebAssembly y datos del idioma), con versiones fijadas pero **sin comprobación de integridad (SRI)**. Si ese CDN se viera comprometido o sirviera otro archivo, se ejecutaría código ajeno en la app justo en el momento en que maneja la foto de la usuaria. La foto **no sale del navegador** (el OCR es local), así que la privacidad se mantiene; el riesgo es de cadena de suministro.
-
-**Cómo reproducirlo.** Ver `src/capture/ocr.js`, constante `TESSERACT`: cuatro URLs a `cdn.jsdelivr.net`. Un `import()` dinámico de un módulo no admite el atributo `integrity`, por lo que hoy no hay verificación.
-
-**Solución propuesta.** Dos opciones: (a) **autoalojar** los archivos de tesseract.js en el propio dominio (mejor opción: elimina el tercero, y la CSP de F2 queda más simple); o (b) mantener el CDN pero acotarlo con la CSP de F2 y documentar la dependencia. Como solo se usa de respaldo, el riesgo es limitado; aun así, autoalojarlo es lo más limpio.
+En la versión anterior, el OCR (tesseract.js) se cargaba de `cdn.jsdelivr.net`. En el modo sin cobertura, el equipo lo ha **autoalojado** en `vendor/tesseract-*` y `vendor/zxing-*`, cargándolo con `import.meta.url` (mismo origen). Esto elimina la dependencia de un tercero en tiempo de ejecución y simplifica la CSP de F4. Revisé los archivos de `vendor/`: **no contienen patrones sospechosos** (ni dominios de exfiltración, ni `eval`, ni acceso a cookies o `sendBeacon`). **Recomendación:** añadir una comprobación en CI que vuelva a descargar las versiones fijadas y compare el hash (SHA-256) con lo que hay en `vendor/`, como garantía de integridad frente a cambios no deseados.
 
 ---
 
-### F4 — Estáticos sin caché de navegador (Baja, rendimiento) — PROPUESTO
+### F6 — Caché de estáticos (Baja, rendimiento) — PARCIAL
 
-**Qué pasa.** `index.html`, `styles.css` (67 KB) y los módulos de `src/` se sirven con `Cache-Control: public, max-age=0, must-revalidate`: el navegador revalida en cada carga. Solo las fuentes `.woff2` tienen caché larga. No es un problema de seguridad, pero cada visita repetida pide de nuevo todos los archivos (con 304, baratos, pero aun así ida y vuelta).
-
-**Solución propuesta.** Para una app sin paso de build conviene mantener `index.html` revalidado (es el que enlaza el resto), pero se podría dar caché más larga a los módulos de `src/` y a `styles.css` usando nombres con versión al desplegar. Mejora opcional de rendimiento.
+`vendor/<versión>/…` y las fuentes `.woff2` ya se sirven con caché larga inmutable (bien). El resto (`index.html`, `styles.css`, módulos de `src/`) sigue con `no-cache` (revalida en cada carga). No es seguridad. Para `index.html` es lo correcto; para `styles.css` y `src/` se podría dar caché larga con nombres versionados si se quiere optimizar. Opcional.
 
 ---
 
-### F5 — El tope de tamaño de cuerpo por endpoint no se aplica en Vercel (Baja / informativo)
+### F7 — El service worker no limpia `vendor/` viejo (Baja) — PROPUESTO
 
-**Qué pasa.** `api/producto.js` define un tope de 4 KB de cuerpo, y `api/leer.js` ~4 MB. En Vercel, cuando la petición llega ya parseada como objeto, el chequeo propio de tamaño no se ejecuta y manda el límite de la plataforma (~4,5 MB). Lo comprobé: un cuerpo de 200 KB en `/api/producto` no da «413» sino «400 código» (lo rechaza la validación del código). **No es explotable**: todos los campos se validan y se recortan (`validateCode`, `cleanText`), así que un cuerpo grande no causa daño más allá del coste de parsear, que la plataforma ya acota. Lo anoto como defensa en profundidad: si algún día se despliega fuera de Vercel con el servidor propio, ahí el tope sí se aplica (lo verifiqué con el envío de 5 MB → 413).
+En `sw.js`, al activar una versión nueva se borran las cachés `pc-app-*` antiguas, pero `VENDOR_CACHE = 'pc-vendor-v1'` no se limpia. Como las librerías llevan la versión en la carpeta, una versión nueva crea entradas nuevas y las viejas (tesseract ocupa ~6 MB) quedan ocupando espacio en el móvil. No es seguridad. _Propuesta:_ al cambiar de versión, borrar del `VENDOR_CACHE` las entradas que ya no estén en la lista esperada, o versionar también ese nombre de caché.
 
 ---
 
-### F6 — Avisos del panel de Supabase que son correctos por diseño (Informativo)
+### F8 — Tope de cuerpo por endpoint no se aplica en Vercel (Baja / informativo)
 
-El linter de Supabase marca dos cosas que **no son fallos** en este caso:
+`api/producto.js` define un tope de 4 KB y `api/leer.js` ~4 MB. En Vercel, cuando el cuerpo llega ya parseado como objeto, ese chequeo no se ejecuta y manda el límite de plataforma (~4,5 MB). Comprobado: 200 KB en `/api/producto` da «400 código» (lo rechaza la validación), no «413». **No explotable**: todos los campos se validan y recortan. En el servidor propio sí se aplica (verificado: 5 MB → 413). Defensa en profundidad.
 
-- **«Public Can Execute SECURITY DEFINER Function»** en `guardar_productos` y `retirar_productos_off`: es intencional. Esas funciones son ejecutables por el rol anónimo, pero **lo primero que hacen es comprobar el token** (`_clave_valida`), que compara el SHA-256 del token recibido con el valor guardado en `ajustes_privados`. Sin el token correcto, lanzan «clave no válida» y no tocan nada (lo probé por REST con un token falso → 401, 0 escrituras). La función `_clave_valida` **no** es ejecutable por el rol anónimo, y las funciones usan `search_path = ''` (protegidas contra ataques de ruta de búsqueda). Diseño correcto.
-- **«RLS Enabled No Policy»** en `ajustes_privados`: también correcto. Al tener RLS activado y ninguna política, nadie con la clave pública puede leerla (lo probé: 401 «permission denied»). El token solo lo leen las funciones internas. Así debe estar.
+---
 
-**Recomendaciones (opcionales):** que el `APORTE_TOKEN` sea largo y aleatorio y se rote si alguna vez se expone; y, como la RPC no tiene límite de intentos propio, se podría añadir uno para desalentar la fuerza bruta (aunque con SHA-256 y un token largo la fuerza bruta por red es inviable en la práctica).
+### F9 — Imágenes de OFF a cualquier host https (Baja, privacidad) — PROPUESTO
+
+`src/capture/off.js → safeImage` admite cualquier URL `https://…` como imagen del producto. Al cargarla, el navegador revela la IP de la usuaria a ese host. Normalmente es el CDN de Open Food Facts, pero una ficha manipulada podría apuntar a un rastreador. _Propuesta:_ restringir a los dominios de imagen de OFF (`images.openfoodfacts.org`, `static.openfoodfacts.org`) — además, la CSP `img-src` de F4 ya lo acota.
+
+---
+
+### F10 — Avisos del panel de Supabase, correctos por diseño (Informativo)
+
+- **«SECURITY DEFINER ejecutable por anon»** en `guardar_productos` y `retirar_productos_off`: intencional. Lo primero que hacen es comprobar el token (`_clave_valida`, que compara el **SHA-256** del token con el valor de `ajustes_privados`); sin token correcto lanzan «clave no válida» y no tocan nada. Probado por REST con token falso → **401**, 0 escrituras. `_clave_valida` **no** es ejecutable por `anon`, y las funciones usan `search_path = ''`. Correcto.
+- **«RLS activado sin política»** en `ajustes_privados`: correcto. Con la clave pública da **401 «permission denied»** (probado). El token solo lo leen las funciones internas.
+
+**Recomendaciones (opcionales):** `APORTE_TOKEN` largo y aleatorio, rotable si se expone; como la RPC no tiene límite de intentos propio, se podría añadir uno (aunque con SHA-256 y token largo la fuerza bruta por red es inviable).
 
 ---
 
 ## Lo que está bien (verificado)
 
-- **Escritura del catálogo protegida.** Con la clave pública: lectura de `productos` → OK (200); INSERT directo → **401 (viola RLS)**; UPDATE/DELETE → 0 filas (sin política de escritura); RPC con token falso → **401 «clave no válida»**, sin escribir. La tabla `ajustes_privados` (token) → **401**. Comprobado el conteo final: **no se escribió nada**.
-- **Validación de entradas sólida** en `/api/leer` y `/api/producto`: método (405), tipo de contenido (415), mismo origen / `sec-fetch-site` (403), JSON inválido (400), imagen/tipo/modo inválidos (400), base64 y firma de imagen (400), código de barras inválido o con dígito de control erróneo (400). Todo responde como debe.
-- **Prevención de XSS consistente:** todo el texto externo entra como nodo de texto; enlaces externos solo `http/https`, con `rel="noopener noreferrer"`; `index.html` sin scripts en línea.
-- **Sin secretos en el repositorio ni en el historial de git.** Lo único público es la clave publicable de Supabase (pública por diseño). Las claves de servidor solo viven en variables de entorno.
-- **Dependencias:** una sola (`@anthropic-ai/sdk@1.3.0`). `npm audit` → **0 vulnerabilidades**.
-- **Buenas prácticas del backend:** salida estructurada + saneado de la respuesta del modelo, instrucciones anti «inyección de prompt» en los prompts, plazos (deadlines) y topes de reintentos para controlar el gasto, caché por código de barras, y respuestas de error sin filtrar contenido.
-- **Pruebas:** 259/259 en verde, incluidas las nuevas de F1.
+- **Escritura del catálogo protegida.** Con la clave pública: lectura de `productos` → 200; INSERT directo → **401 (viola RLS)**; UPDATE/DELETE → 0 filas; RPC con token falso → **401 «clave no válida»**; `ajustes_privados` → **401**. Conteo final: no se escribió nada. Única política en `productos`: `SELECT` pública (`qual = true`); sin políticas de escritura para `anon`.
+- **Validación de entradas sólida** en `/api/leer` y `/api/producto`: método (405), tipo de contenido (415), mismo origen / `sec-fetch-site` (403), JSON inválido (400), imagen/tipo/modo (400), base64 y firma de imagen (400), código de barras con dígito de control (400). Todo responde como debe.
+- **Modo sin cobertura (service worker):** `/api/*` y `/catalogo/*` **nunca** se cachean (van siempre a la red); solo se cachea `GET` del mismo origen; al subir `VERSION` se borran las cachés viejas y el nuevo SW toma el control (kill-switch); no hay vía de contaminación de la caché. `vercel.json` sirve `sw.js` con `no-cache` y `Service-Worker-Allowed: /`.
+- **Catálogo local (IndexedDB):** lee la instantánea del **mismo origen** y los cambios de Supabase **solo en lectura**; acota a columnas conocidas; los datos vienen limitados por los `CHECK` de la tabla y se pintan como texto. **Nada de la persona sale del móvil.**
+- **Prevención de XSS consistente** (también para datos del catálogo, web y OFF): todo como nodo de texto; enlaces solo `http/https`.
+- **Privacidad:** el perfil (alergias, dietas) vive solo en `localStorage`; a OFF y Supabase solo les llegan el código de barras y la IP; las lecturas del catálogo usan `no-referrer`.
+- **Rutas de `vercel.json`:** lista blanca estricta (sin recorrido de directorios); `catalogo/` acotado a `es-AAAAMMDD/{indice.json,NNN.json.gz}` y `vendor/` a `js/gz/LICENSE`.
+- **Sin secretos** en el repositorio ni en el historial de git. Lo único público es la clave publicable de Supabase (pública por diseño). Claves de servidor solo en variables de entorno.
+- **Dependencias:** una (`@anthropic-ai/sdk@1.3.0`); `npm audit` → **0 vulnerabilidades**. `vendor/` sin patrones sospechosos.
+- **Pruebas:** **277/277** en verde, incluidas las nuevas de F1 y la cobertura de envenenamiento/confianza del catálogo.
 
 ---
 
 ## Resultados de la prueba de carga
 
-**Método.** Carga escalonada contra los **archivos estáticos** (CDN de Vercel) y la **lectura de Supabase** (`GET /rest/v1/productos`, solo lectura), con pausa de 0,4 s entre peticiones por «usuario» para simular personas reales. Mezcla ~80 % estáticos / ~20 % lectura de Supabase. Pico de 50 usuarios simultáneos, ~95 segundos en total. `/api/leer` y `/api/producto` **no** se cargaron (llaman al modelo de pago).
+**Método.** Carga escalonada contra los **archivos estáticos** (CDN de Vercel) y la **lectura de Supabase** (`GET /rest/v1/productos`, solo lectura), con pausa de 0,4 s entre peticiones por «usuario». Mezcla ~80 % estáticos / ~20 % lectura de Supabase. Pico de 50 usuarios simultáneos, ~95 s en total. `/api/leer`, `/api/producto` y la **descarga masiva del catálogo** no se cargaron (el primero por el coste del modelo; el segundo para no provocar el egress de F3 ni interferir con la carga del catálogo en curso).
 
 | Usuarios | Duración | Peticiones | Errores | p50 estáticos | p95 estáticos | p50 Supabase | p95 Supabase |
 |---------:|---------:|-----------:|--------:|--------------:|--------------:|-------------:|-------------:|
@@ -132,22 +174,26 @@ El linter de Supabase marca dos cosas que **no son fallos** en este caso:
 **Totales:** ~4.528 peticiones, **0 errores** (todo HTTP 200), ~900 lecturas a Supabase.
 
 **Conclusiones.**
-- **No apareció ningún punto de degradación** hasta 50 usuarios simultáneos: los tiempos se mantuvieron estables y no hubo errores, ni 429, ni 5xx. Ni Vercel ni Supabase (planes gratuitos) se vieron afectados.
-- Los **estáticos** van por el CDN de Vercel (`x-vercel-cache: HIT`), que escala de sobra para este tamaño; la carga apenas toca el origen.
+- **No apareció ningún punto de degradación** hasta 50 usuarios simultáneos: tiempos estables, sin errores, sin 429 ni 5xx. Ni Vercel ni Supabase (planes gratuitos) se resintieron.
+- Los **estáticos** van por el CDN de Vercel (`x-vercel-cache: HIT`), que escala de sobra; la carga apenas toca el origen.
 - La **lectura de Supabase** respondió estable (~0,2 s de mediana).
-- **Matices honestos:** (1) las mediciones pasan por el proxy de salida de este entorno, que añade latencia y puede limitar el caudal real, por lo que los tiempos absolutos son un **tope superior** (una usuaria real vería menos); (2) la tabla `productos` está **vacía** ahora mismo (el catálogo lo carga otra parte del trabajo), así que con el catálogo real las consultas serán algo mayores, aunque van por clave primaria y con `limit`. Conviene repetir una lectura de muestra cuando el catálogo esté cargado.
+- **Matices honestos:** (1) las mediciones pasan por el proxy de salida de este entorno, que añade latencia y puede limitar el caudal, por lo que los tiempos absolutos son un **tope superior** (una usuaria real vería menos); (2) la tabla estaba **vacía/en carga** durante la prueba, así que con el catálogo completo las consultas por código (clave primaria, con `limit`) serán algo mayores pero del mismo orden; conviene repetir una lectura de muestra con el catálogo cargado. El riesgo real de Supabase no es la concurrencia sino el **volumen de descarga** (F3).
 
 ---
 
 ## Qué he cambiado y qué necesita tu decisión
 
-**Cambiado en el código (rama `seguridad-y-carga`, con pruebas, 259/259 en verde):**
-- F1: `api/leer.js` → `clientIp` usa ahora la IP de confianza de Vercel (arregla la evasión del límite por IP).
+**Cambiado en el código (rama `seguridad-y-carga`, con pruebas, 277/277 en verde):**
+- F1: `api/leer.js` → `clientIp` usa la IP de confianza de Vercel (cierra la evasión del límite por IP).
 
-**Necesita tu decisión (propuesto, no aplicado por prudencia):**
-- F2: añadir la cabecera `Content-Security-Policy` (te he dejado la política exacta; conviene probarla en un _preview_ antes de activarla).
-- F3: autoalojar `tesseract.js` en vez de cargarlo de un CDN ajeno.
-- F4: caché larga con versión para los estáticos (rendimiento).
-- F6: token de aporte largo/aleatorio y rotable; opcional, límite de intentos en la RPC.
+**Ya resuelto por el equipo (modo sin cobertura):**
+- F5: tesseract/zxing autoalojados en `vendor/` (adiós dependencia de CDN en ejecución).
 
-Si quieres, implemento F2 (con verificación en _preview_) y F3 en una segunda tanda.
+**Necesita tu decisión (propuesto, no aplicado por prudencia o por ser decisión de producto):**
+- F2: reforzar el guardado al catálogo compartido (segunda señal / cuarentena) y tener forma de purgar filas «web».
+- F3: (a) limitar las lecturas a Supabase antes del limitador; (b) **publicar la «instantánea» y fijar `CATALOGO_INSTANTANEA` antes de abrir el modo sin cobertura**.
+- F4: añadir `Content-Security-Policy` (política ya acotada; probar en _preview_ antes de activar).
+- F6/F7/F9: caché versionada de estáticos; limpieza de `vendor/` viejo en el SW; acotar los hosts de imagen de OFF.
+- F10: token de aporte largo/aleatorio y rotable; opcional, límite de intentos en la RPC.
+
+Si quieres, implemento F3 y F4 (con verificación en _preview_) en una segunda tanda.
