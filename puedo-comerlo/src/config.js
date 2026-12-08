@@ -4,3 +4,7 @@
 // de productos (código, nombre, ingredientes); escribir exige la clave del servidor (APORTE_TOKEN).
 export const SUPABASE_URL = 'https://ddnutpbjwlsmnpqjxpat.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_lFe3gk4T4bLCRfAuh4FswA_5roFW6FS';
+
+// Instantánea del catálogo que el móvil se descarga una vez (carpeta servida por nuestra web, la escribe
+// scripts/catalogo/instantanea.mjs). Al cambiarla, los móviles se descargan la nueva.
+export const CATALOGO_INSTANTANEA = null;

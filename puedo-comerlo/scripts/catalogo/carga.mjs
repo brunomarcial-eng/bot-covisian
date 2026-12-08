@@ -65,9 +65,16 @@ for await (const line of rl) {
   const fila = productoAFila(product, { fuente: 'off' });
   if (!fila.codigo || !fila.ingredientes) continue;
   const reduced = filaAResultado(fila, src.code).product;
+  // El título sale del nombre, que se guarda hasta 300 letras: en los nombres más largos solo cambia el título.
+  const sinTitulo = String(src.name || '').length > 300;
+  const verdict = (p, profile) => {
+    const v = classifyProduct({ ...p, ingredientsSource: 'off' }, profile);
+    if (sinTitulo) delete v.title;
+    return JSON.stringify(v);
+  };
   for (const profile of PROFILES) {
-    const a = JSON.stringify(classifyProduct({ ...product, ingredientsSource: 'off' }, profile));
-    const b = JSON.stringify(classifyProduct({ ...reduced, ingredientsSource: 'off' }, profile));
+    const a = verdict(product, profile);
+    const b = verdict(reduced, profile);
     if (a !== b) {
       mismatches++;
       if (mismatches <= 5) console.error(`Veredicto distinto en ${src.code}:\n  ${a}\n  ${b}`);

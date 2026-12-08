@@ -133,3 +133,22 @@ siendo la red de seguridad de verdad.
   guarda en ningún sitio.
 - Si nada de esto lo arregla, pásale al equipo técnico la hora aproximada del fallo y la captura de la
   pantalla de Logs.
+
+---
+
+## 7. Catálogo sin cobertura: refrescarlo cada ~6 meses
+
+Lo hace el equipo técnico (unos 30 minutos, casi todo esperando):
+
+1. Descargar `food.parquet` de Open Food Facts (huggingface.co/datasets/openfoodfacts/product-database,
+   ~8 GB) y sacar los productos de España con ingredientes:
+   `python3 -I scripts/catalogo/extrae.py food.parquet espana.jsonl` (necesita `duckdb`).
+2. Subirlos al catálogo compartido: `APORTE_TOKEN=… node scripts/catalogo/carga.mjs espana.jsonl`.
+   Primero comprueba que los datos reducidos dan el mismo veredicto; si no, se para sin subir nada.
+   Retira los productos que Open Food Facts ya no tiene; no toca los encontrados en internet.
+3. Sacar la instantánea que se descargan los móviles: `node scripts/catalogo/instantanea.mjs`
+   (escribe `catalogo/es-AAAAMMDD/` y la apunta en `src/config.js`).
+4. `node scripts/sw.mjs`, `npm test`, publicar. Los móviles se descargan la instantánea nueva solos.
+
+`APORTE_TOKEN` está en Vercel → Settings → Environment Variables (y su huella en la tabla privada de
+Supabase). No se imprime ni se pone en el repositorio. Si se cambia, hay que cambiar las dos cosas.

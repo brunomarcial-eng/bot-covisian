@@ -20,6 +20,8 @@ import { beginNavigation, endNavigation } from './ui/tone.js';
 import { installFeedback } from './ui/feedback.js';
 import * as aviso from './ui/aviso.js';
 import { aplicarFirma } from './ui/firma.js';
+import { mantenerAlDia } from './sinconexion.js';
+import { vigilarPendientes, EVENTO as PENDIENTES } from './pendientes.js';
 
 // Versión de la aplicación (se enseña en Ajustes).
 export const APP_VERSION = '0.9';
@@ -194,3 +196,16 @@ instalar.listenForInstall();
 window.addEventListener('hashchange', render);
 watchDock();
 render();
+
+// Sin cobertura: la app se guarda en el móvil (sw.js), el catálogo de productos se pone al día en segundo
+// plano y los códigos apuntados se miran solos al volver la conexión.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Service worker:', err));
+}
+mantenerAlDia();
+vigilarPendientes();
+window.addEventListener(PENDIENTES, () => {
+  const onHome = parseHash().path === '';
+  const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+  if (onHome && !typing) render();
+});

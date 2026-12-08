@@ -269,6 +269,49 @@ describe('api/producto', () => {
     assert.equal(res.getHeader('cache-control'), 'no-store');
   });
 
+  test('catálogo compartido: si ya se encontró en internet, no se busca otra vez', async () => {
+    const guardados = [];
+    const catalog = {
+      leer: async (code) =>
+        code === CODE
+          ? { codigo: CODE, nombre: 'Leche', marca: 'M', ingredientes: 'Leche.', fuente: 'web', fuente_nombre: 'Tienda', fuente_url: 'https://t.es/l', confianza: 'alta' }
+          : null,
+      guardar: async (...a) => {
+        guardados.push(a);
+        return true;
+      },
+    };
+    const { handler, client } = handlerWith(ok(), { catalog });
+    const res = await run(handler, jsonReq(body()));
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.json().product.ingredientsText, 'Leche.');
+    assert.equal(res.json().sourceName, 'Tienda');
+    assert.equal(client.calls.length, 0);
+    assert.equal(guardados.length, 0);
+  });
+
+  test('catálogo compartido: solo se guarda lo de confianza alta, y las filas de OFF no se sirven como web', async () => {
+    const guardados = [];
+    const catalog = {
+      leer: async () => ({ codigo: CODE2, nombre: 'X', ingredientes: 'agua', fuente: 'off' }),
+      guardar: async (product, meta) => {
+        guardados.push({ product, meta });
+        return true;
+      },
+    };
+    const { handler, client } = handlerWith(ok(), { catalog });
+    const res = await run(handler, jsonReq(body()));
+    assert.equal(res.statusCode, 200);
+    assert.equal(client.calls.length, 1);
+    assert.equal(guardados.length, 1);
+    assert.equal(guardados[0].meta.fuente, 'web');
+    assert.equal(guardados[0].meta.confianza, 'alta');
+
+    const media = handlerWith(ok({ ...FOUND, code_on_page: false }), { catalog });
+    await run(media.handler, jsonReq(body({ name: 'Leche', brand: 'Hacendado' })));
+    assert.equal(guardados.length, 1);
+  });
+
   test('405 en GET con Allow: POST y no-store', async () => {
     const { handler, client } = handlerWith(ok());
     const res = await run(handler, jsonReq(undefined, { method: 'GET' }));

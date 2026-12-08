@@ -9,6 +9,7 @@ const KEYS = {
   history: PREFIX + 'history',
   favs: PREFIX + 'favs',
   result: PREFIX + 'result',
+  pending: PREFIX + 'pendientes',
 };
 
 export const HISTORY_MAX = 40;
@@ -229,6 +230,45 @@ export function setResult(result) {
 
 export function getResult() {
   return read(KEYS.result, null);
+}
+
+// ---- Códigos apuntados sin cobertura ----
+// { code, at, estado: 'pendiente'|'hecho'|'no-esta', title?, level?, entryId? }
+
+export const PENDING_MAX = 30;
+
+export function getPending() {
+  const p = read(KEYS.pending, []);
+  return Array.isArray(p) ? p.filter((e) => e && typeof e.code === 'string') : [];
+}
+
+export function addPending(code) {
+  const c = String(code || '').replace(/\D/g, '');
+  if (!c) return;
+  const list = getPending().filter((e) => e.code !== c);
+  list.unshift({ code: c, at: Date.now(), estado: 'pendiente' });
+  write(KEYS.pending, list.slice(0, PENDING_MAX));
+}
+
+export function updatePending(code, patch) {
+  write(
+    KEYS.pending,
+    getPending().map((e) => (e.code === code ? { ...e, ...patch, code: e.code } : e)),
+  );
+}
+
+export function removePending(code) {
+  write(
+    KEYS.pending,
+    getPending().filter((e) => e.code !== code),
+  );
+}
+
+export function clearPendingDone() {
+  write(
+    KEYS.pending,
+    getPending().filter((e) => e.estado === 'pendiente'),
+  );
 }
 
 // ---- Borrar todo lo de este móvil ----

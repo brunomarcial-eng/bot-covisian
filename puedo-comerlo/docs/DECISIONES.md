@@ -6,7 +6,7 @@ Cada agente anota aquí, en su sección, lo que decidió sin preguntar.
 
 ### N4 · Instalar en la pantalla de inicio (Michi, UX/UI)
 
-- **Sin modo sin conexión ni service worker**, como pidió la clienta. Chrome Android ya no exige service worker para instalar: basta el manifest con nombre, iconos 192 y 512, `start_url`, `display: standalone` y HTTPS. En la pantalla Instalar se dice con honestidad: «Necesita internet para abrirse, igual que en el navegador.»
+- ~~**Sin modo sin conexión ni service worker**, como pidió la clienta.~~ **Cambiado en diciembre de 2026** (ver «Sin cobertura en el súper», al final): las usuarias se quedan sin cobertura dentro del supermercado. Chrome Android ya no exige service worker para instalar: basta el manifest con nombre, iconos 192 y 512, `start_url`, `display: standalone` y HTTPS. En la pantalla Instalar se dice con honestidad: «Necesita internet para abrirse, igual que en el navegador.»
 - **`theme_color` crema `#f3eee6`, no salvia.** Es el que ya usaban la app y la meta `theme-color`; la barra superior es crema, así que la barra de estado de Android se funde con ella. Con salvia quedaría una franja verde encima de una cabecera crema. En iOS, `apple-mobile-web-app-status-bar-style: default` (texto oscuro sobre claro), coherente con lo mismo.
 - **`id` y `start_url` `./`** (antes `./#/`): el router ya lleva a `#/` o al arranque.
 - **Quitado `orientation: portrait`** del manifest: bloquear la orientación va contra WCAG 1.3.4 y no aporta nada (la app es de una columna).
@@ -584,3 +584,39 @@ Problema de la clienta: de 10 productos de súper español, solo 4 estaban en Op
 - Alternativa que **no** descarto para el futuro: pedir la ficha al propio súper o a GS1 España (Verified by GS1 / datos de producto por acuerdo comercial). Requiere contrato; solo tendría sentido si la web sigue sin llegar.
 
 **Qué debe probar quien despliega** (con la clave en producción): ver el informe final de Beto-infra (lista de códigos y qué esperar).
+
+
+## Sin cobertura en el súper (diciembre de 2026)
+
+Las usuarias se quedan sin cobertura dentro del supermercado (Mercadona, sobre todo) y la app dejaba de
+funcionar. Bruno aprobó un plan en cuatro capas y pidió que todo lo que cambia poco viva en el móvil
+(la guía y las recomendaciones cambian en meses o años: basta refrescar cada ~6 meses).
+
+1. **La app se guarda en el móvil** (`sw.js`, service worker). Al instalarse guarda pantallas, motor, guía,
+   estilos, letras, iconos y el lector de códigos. La lista de archivos y la versión las genera
+   `node scripts/sw.mjs`; una prueba falla si se olvida. Abrir la app va siempre a lo guardado (rápido y sin
+   red); cada publicación cambia la versión y el móvil se actualiza solo la siguiente vez que tenga red.
+   `/api/*`, Open Food Facts y Supabase nunca pasan por el service worker.
+2. **Librerías propias** (`vendor/`): el lector de códigos (ZXing) y el de texto (Tesseract, con el idioma
+   español) se sirven desde nuestra web, no desde jsDelivr. El lector de texto (~6 MB) se guarda en segundo
+   plano o desde Ajustes. El lector de códigos ahora también entiende los QR GS1 (los nuevos códigos de
+   envase) y los traduce a EAN-13.
+3. **Catálogo de productos en el móvil** (`src/capture/catalogo.js`, IndexedDB): los ~48 000 productos de
+   España con ingredientes de Open Food Facts, reducidos a lo que mira el motor (comprobado: el veredicto
+   con los datos reducidos es idéntico al de los completos en los 48 360, con 4 perfiles). La primera vez se
+   descarga una **instantánea** por partes desde nuestra web (Vercel: barato y rápido); después, como mucho
+   una vez al día, solo las **novedades** desde Supabase (lectura pública, sin datos personales).
+   `lookupProduct` mira primero el móvil: si lo tiene con ingredientes, responde sin red.
+4. **Catálogo compartido** (Supabase, proyecto `puedo-comerlo`, UE): tabla `productos` con lectura pública
+   y escritura solo con `APORTE_TOKEN` (variable del servidor; su huella está en una tabla privada). Cuando
+   la búsqueda en internet encuentra un producto con confianza «alta» (la página muestra el código de barras
+   y la devolvió la búsqueda), el servidor lo guarda; la siguiente persona lo recibe sin búsqueda ni gasto, y
+   al día siguiente lo tienen todos los móviles. Prioridad de fuentes: Open Food Facts > etiqueta > web.
+5. **Códigos apuntados**: sin cobertura (o si tarda más de 5 s, con «Apuntar para luego»), el código se
+   apunta en el móvil y se mira solo al volver la red; el resultado sale en Inicio y en el historial.
+
+**Pendiente, a propósito:** compartir los ingredientes leídos de la **foto de la etiqueta** de una usuaria.
+Una foto de una etiqueta falsa podría cambiar la respuesta de otras; hace falta moderación (o varias fotos
+que coincidan) antes de abrirlo.
+
+**Refresco cada ~6 meses:** ver DESPLIEGUE, apartado 7.

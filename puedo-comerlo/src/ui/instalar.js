@@ -278,7 +278,7 @@ export function render({ main, signal }) {
     status,
     isStandalone() ? null : guides,
     h('div', { class: 'notice notice--ok mt-lg' }, h('p', null, 'No ocupa espacio ni pide permisos al instalarla. Tus datos siguen solo en este móvil.')),
-    h('p', { class: 'install-note' }, 'Necesita internet para abrirse, igual que en el navegador.'),
+    h('p', { class: 'install-note' }, 'Una vez abierta con internet, funciona también sin cobertura (por ejemplo, dentro del súper).'),
   ]);
 
   paintTop();

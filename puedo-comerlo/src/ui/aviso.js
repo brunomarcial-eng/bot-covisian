@@ -52,7 +52,8 @@ export function render({ main }) {
       bullets([
         'La foto de una carta o de una etiqueta. Se envía, a través del servidor de la aplicación (alojado en Vercel, en EE. UU.), a Anthropic (EE. UU.), solo para transcribir el texto. No se guarda ni se registra.',
         'Un código de barras. Se consulta en Open Food Facts, una base de datos abierta y colaborativa. Si el producto no está o no trae ingredientes, el servidor de la aplicación lo busca en internet con Claude, de Anthropic; para eso envía el código y, si lo hay, el nombre y la marca del producto.',
-        'Las librerías de lectura. El lector de códigos y el lector de texto de las fotos se descargan de jsDelivr, una red de distribución de código abierto, solo cuando hacen falta.',
+        'El catálogo de productos. Para que el código de barras funcione sin cobertura, la aplicación se descarga una vez los productos de España (de Open Food Facts) desde su propia web, y después pide las novedades, como mucho una vez al día, a su catálogo compartido (alojado en Supabase, en la UE). Solo se descargan datos de productos; no se envía nada tuyo.',
+        'Productos encontrados en internet. Cuando la búsqueda en internet encuentra un producto en una página que muestra su código de barras, su nombre e ingredientes se guardan en ese catálogo compartido para responder al resto sin repetir la búsqueda. Solo se guarda el producto: ni quién lo buscó ni cuándo.',
         'Datos técnicos. Como cualquier servidor, el proveedor de alojamiento puede registrar datos técnicos de la conexión, como la dirección IP. La aplicación no los usa.',
       ]),
       h('p', null, 'Las letras de la aplicación se sirven desde la propia aplicación: no se piden a Google ni a otros servicios.'),
@@ -81,7 +82,7 @@ export function render({ main }) {
       h(
         'p',
         null,
-        'Las respuestas se basan en las recomendaciones de la AESAN (Agencia Española de Seguridad Alimentaria y Nutrición) y en notas del Ministerio de Sanidad, resumidas por la propia aplicación. Son orientativas, pueden no recoger tu caso y no sustituyen la valoración de un profesional. Los datos de productos son de Open Food Facts y de sus colaboradores.',
+        'Las respuestas se basan en las recomendaciones de la AESAN (Agencia Española de Seguridad Alimentaria y Nutrición) y en notas del Ministerio de Sanidad, resumidas por la propia aplicación. Son orientativas, pueden no recoger tu caso y no sustituyen la valoración de un profesional. Los datos de productos son de Open Food Facts y de sus colaboradores (base de datos abierta, licencia ODbL), y de las páginas que cita cada respuesta.',
       ),
     ),
 
