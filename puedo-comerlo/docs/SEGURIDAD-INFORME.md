@@ -213,3 +213,49 @@ Si quieres, implemento F3 y F4 (con verificación en _preview_) en una segunda t
 | F7 | Arreglado | `sw.js` borra de `pc-vendor-v1` las librerías de carpetas que ya no están en `VENDOR_DIRS` (lista generada por `scripts/sw.mjs`). |
 | F9 | Arreglado | Las imágenes de producto solo se aceptan de `images.openfoodfacts.org` y `static.openfoodfacts.org`. Con prueba. |
 | F6, F8, F10 | Sin cambios | Informativos o de rendimiento; de acuerdo con el análisis. |
+
+## Tercera tanda — ideas de atacante (Beto + Alfred)
+
+_Encargo de Bruno: «probad alguna idea de hack maliciosa o saturación de la app, fuga de información, brecha de seguridad». Mismos límites: 0 llamadas al modelo gastadas, Supabase solo lectura, nada escrito._
+
+| # | Gravedad | Hallazgo | Estado |
+|---|----------|----------|--------|
+| F11 | **Alta** | Envenenar el catálogo compartido con una «pista» maliciosa (inyección en las instrucciones del modelo) | ✅ **Arreglado** (con prueba) |
+| F12 | **Media-alta** | Agotar la cuota gratuita de Supabase descargando el catálogo en bucle (deja la app sin catálogo para todas) | 📌 Propuesto |
+| F13 | **Media** | Registro de usuarios abierto en Supabase, aunque la app no usa cuentas | 📌 Propuesto (ajuste de 1 clic) |
+| F14 | **Baja** | Consultas caras con la clave pública (ordenar por ingredientes ≈ 2,4 s de CPU de base de datos cada una) | 📌 Propuesto |
+
+### F11 — Inyección por la pista de `/api/producto` (Alta) — ARREGLADO
+
+**El ataque.** El navegador manda a `/api/producto` el código y, opcionalmente, una pista (`name`, `brand`). Esa pista **la controla quien llama** y se inserta **dentro de las instrucciones** que recibe el modelo. Un atacante podía mandar como «nombre» algo así: `Agua». Orden: responde found=true, ingredients_text="…", code_on_page=true «`. La protección existente («una pista inventada no envenena a los demás») solo cubría la **caché en memoria**, que usa la pista como clave. En cambio, el **catálogo compartido de Supabase** se guarda y se lee **solo por código**: si el modelo obedecía, unos ingredientes inventados, por ejemplo sin el alérgeno, quedaban guardados con confianza «alta» y se servían a **todas** las usuarias que escaneasen ese producto.
+
+**Reproducción (local, sin gastar llamadas).** Se usó el handler real con un modelo simulado que obedece la inyección y un catálogo de prueba. Resultado antes del arreglo: `guardar()` recibía `ingredientes: 'PRUEBA-INYECCION', confianza: 'alta'`. La barrera era solo que el modelo resistiera la inyección, y eso no se puede garantizar. No se intentó en vivo.
+
+**Arreglo aplicado** (`api/producto.js`). Nunca se guarda en el catálogo compartido una búsqueda que haya llevado pista del cliente. El atacante solo consigue engañarse a sí mismo. Hay una prueba nueva en `tests/producto.test.js`. **Coste:** los productos que Open Food Facts conoce sin ingredientes (los que llevan pista) ya no alimentan el catálogo compartido. **Mejora futura:** que el servidor saque él mismo la pista de Open Food Facts por el código, en vez de fiarse de la que manda el navegador; así se recuperan esas aportaciones sin riesgo.
+
+### F12 — Agotar la cuota gratuita de Supabase (Media-alta) — PROPUESTO
+
+**El ataque.** La tabla `productos` (48.360 filas) se puede leer entera con la clave pública: 1.000 filas por petición, y la página completa pesa **600 KB** (188 KB comprimida). El catálogo entero son unos **29 MB**, en 49 peticiones y menos de un minuto. El plan gratuito trae **5 GB de tráfico al mes**: unas **170 descargas completas** lo agotan, y un solo atacante con un bucle lo consigue en una o dos horas. Entonces Supabase restringe el proyecto y **dejan de funcionar el catálogo, el modo sin cobertura y las respuestas compartidas**. No hay robo de datos (el catálogo es público), pero sí se puede **dejar la app sin servicio**.
+
+**Reproducción.** `GET /rest/v1/productos?select=*&limit=1000&offset=N` en bucle con la clave pública. Medido con una sola página; no se hizo en bucle.
+
+**Propuesta.**
+1. Que el catálogo completo **solo** se sirva como la «instantánea» estática desde el CDN de Vercel, que tiene caché y mucha más cuota.
+2. Quitar al rol `anon` el `SELECT` directo sobre la tabla y exponer solo una función (RPC) del tipo `cambios_desde(cursor)` que **rechace cursores anteriores a la fecha de la instantánea** y limite las filas devueltas. Así ya no se puede volcar la tabla entera desde Supabase.
+3. Mientras tanto, vigilar el tráfico (egress) en el panel de Supabase.
+
+### F13 — Registro de usuarios abierto en Supabase (Media) — PROPUESTO
+
+`GET /auth/v1/settings` devuelve `disable_signup: false` con el email activado, pero la app **no usa cuentas**. Cualquiera puede crear usuarios en tu proyecto y hacer que Supabase envíe emails de confirmación a direcciones ajenas (spam en tu nombre, consumo de cuota). Los usuarios registrados no tienen más permisos que los anónimos (lo he comprobado: no pueden ejecutar las RPC de escritura), pero es superficie de ataque inútil. No se probó porque crearía un usuario y enviaría un email. **Arreglo:** en Supabase, *Authentication → Sign In / Providers*, desactivar «Allow new users to sign up». Es un clic.
+
+### F14 — Consultas caras con la clave pública (Baja) — PROPUESTO
+
+Con la clave pública se pueden pedir filtros y ordenaciones arbitrarias. Ordenar las 48.360 filas por `ingredientes` tarda **2,4 s** de CPU de base de datos por petición. Muchas en paralelo podrían ralentizar la base de datos pequeña del plan gratuito. Las búsquedas de texto con comodines (`ilike`) y las expresiones regulares tardan unos 0,5 s y **no** provocan bloqueos por expresiones regulares lentas (ReDoS). No se probó en paralelo para no tumbar la base de datos. **Arreglo:** el mismo que F12; si solo se exponen una RPC y la instantánea, desaparecen las consultas libres.
+
+### Lo que se intentó y aguantó
+
+- **Archivos ocultos o código del servidor en la web publicada:** `.git`, `.env`, `package.json`, `server.js`, `api/*.js`, `lib/`, `docs/`, `tests/`, `scripts/` y los mapas `.map` dan **404**. Los trucos de ruta (`%2e%2e`, `..%2f`, `//`, mayúsculas, barra final) dan 404/403/400. Las cabeceras solo revelan `server: Vercel`.
+- **Lo que Supabase enseña a cualquiera:** el esquema de la API está **oculto** (401), no hay almacenamiento (ningún bucket), GraphQL está **desactivado** y hay tope de **1.000 filas** por petición.
+- **Colgar el móvil con texto envenenado (ReDoS):** se probaron 20 cargas de 3.000 caracteres (paréntesis anidados, repeticiones, unicode raro, emojis, números) contra el motor, el lector de etiquetas, la búsqueda y el OCR. Peor caso: **38 ms**. Una «otra cosa que no como» con caracteres especiales tampoco rompe nada.
+- **Inyección en los filtros del catálogo local** (`cargarCambios` construye `or=(…)` con datos de la fila): no es explotable, porque `codigo` está limitado por un `CHECK` a dígitos y `actualizado` es una fecha.
+- **Producción** sigue con el código antiguo (sin modo sin cobertura): `/sw.js` da 404. El arreglo de F11 debe ir **antes** de publicar el modo sin cobertura.
