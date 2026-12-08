@@ -310,6 +310,16 @@ function isFallbackRejection(err) {
 // ---------- Límite de uso (en memoria, por instancia) ----------
 
 export function clientIp(req) {
+  // Para el límite por IP conviene una dirección que quien llama no pueda falsear. En Vercel, las cabeceras
+  // `x-vercel-*` las pone la plataforma y descarta las que mande el cliente, así que `x-vercel-forwarded-for`
+  // (y `x-real-ip`) son de fiar; el primer valor de `x-forwarded-for`, en cambio, puede inventárselo quien
+  // llama y abrir un «cubo» de límite nuevo en cada petición. Por eso se prefieren las primeras. En el
+  // servidor local (server.js) no existen y se usa `x-forwarded-for` o la dirección del socket, como antes.
+  const trusted = headerValue(req, 'x-vercel-forwarded-for') || headerValue(req, 'x-real-ip');
+  if (typeof trusted === 'string') {
+    const ip = trusted.split(',')[0].trim();
+    if (ip) return ip;
+  }
   const xff = headerValue(req, 'x-forwarded-for');
   const first = typeof xff === 'string' ? xff.split(',')[0].trim() : '';
   return first || req.socket?.remoteAddress || 'desconocida';

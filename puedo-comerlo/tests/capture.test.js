@@ -447,6 +447,16 @@ describe('api/leer', () => {
     assert.equal(clientIp({ headers: { 'x-forwarded-for': ' 203.0.113.5 , 10.0.0.1' } }), '203.0.113.5');
     assert.equal(clientIp({ headers: {}, socket: { remoteAddress: '127.0.0.1' } }), '127.0.0.1');
     assert.equal(clientIp({ headers: {} }), 'desconocida');
+    // Cabeceras que pone Vercel (no falseables) tienen prioridad sobre x-forwarded-for, que sí puede
+    // inventarse quien llama para esquivar el límite por IP.
+    assert.equal(
+      clientIp({ headers: { 'x-vercel-forwarded-for': '198.51.100.9', 'x-forwarded-for': '1.2.3.4, 10.0.0.1' } }),
+      '198.51.100.9',
+    );
+    assert.equal(
+      clientIp({ headers: { 'x-real-ip': '198.51.100.8', 'x-forwarded-for': '1.2.3.4' } }),
+      '198.51.100.8',
+    );
   });
 
   test('con el SDK real (fetch simulado, sin red): cabecera beta, fallbacks en el cuerpo y reintento ante 400', async () => {
