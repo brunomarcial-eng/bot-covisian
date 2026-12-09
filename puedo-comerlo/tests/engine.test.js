@@ -136,7 +136,7 @@ describe('criterio de hecho y lista de la especificación', () => {
   });
 
   test('límites de palabra: «te», «cava», «poke» no pillan trozos', () => {
-    assert.equal(ct('tomate').level, 'duda');
+    assert.ok(!ct('tomate').foodIds.includes('te'));
     assert.equal(ct('excavar').level, 'duda');
     assert.equal(ct('poker').level, 'duda');
     assert.ok(!ct('pollo a la cazadora').foodIds.includes('caza'));
@@ -1757,5 +1757,49 @@ describe('producto de nombre desconocido: la propia app lee los ingredientes', (
   test('la lectura es determinista y no toca los textos de plato', () => {
     assert.deepEqual(prodI('Mezcla del abuelo', 'queso fresco, nata, sal'), prodI('Mezcla del abuelo', 'queso fresco, nata, sal'));
     assert.equal(ct('plato misterioso').level, 'duda');
+  });
+});
+
+describe('carta: ingredientes sueltos y letras mal leídas', () => {
+  test('un plato hecho solo de hortalizas, hierbas y especias → «Sí» con lo crudo bien lavado', () => {
+    for (const t of ['Aguacate Jalapeños Cilantro £ 1400', 'Tomate Cebolla Cilantro', 'Aguacate', 'jalapeños']) {
+      const v = ct(t);
+      assert.equal(v.level, 'si', t);
+      assert.equal(v.foodId, 'hortalizas-especias', t);
+      assert.match(v.phrase, /bien lavado/);
+    }
+  });
+
+  test('si una palabra del nombre no la reconoce, no se inventa el «Sí»', () => {
+    assert.equal(ct('Aguacate con huevas').level, 'duda');
+    assert.equal(ct('Tomate relleno').level, 'duda');
+  });
+
+  test('el plato manda: lo crudo o lo peligroso sigue saliendo', () => {
+    assert.equal(ct('Ceviche de corvina con cebolla y cilantro').level, 'no');
+    assert.equal(ct('Tartar de atún con aguacate').level, 'no');
+    assert.equal(ct('Pizza de tomate y cebolla').foodId, 'pizza');
+    assert.equal(ct('Ensalada de tomate').foodId, 'ensalada');
+  });
+
+  test('en un producto, una cebolla en los ingredientes no lo convierte en «Sí»', () => {
+    const v = classifyText('Bowl misterioso', { ingredients: ['aguacate', 'cebolla', 'cilantro'] }, profile());
+    assert.equal(v.level, 'duda');
+  });
+
+  test('corrige letras mal leídas hacia palabras de la guía y lo dice', () => {
+    const v = ct('Y Aceñte de Oltva');
+    assert.equal(v.level, 'si');
+    assert.equal(v.foodId, 'aceite-vinagre-sal');
+    assert.ok(v.notes.includes('He entendido «aceite» donde pone «Aceñte» y «oliva» donde pone «Oltva».'), v.notes.join(' | '));
+    assert.equal(ct('Ensalda mixta').foodId, 'ensalada');
+    assert.equal(ct('aguacte').foodId, 'hortalizas-especias');
+  });
+
+  test('no corrige palabras que ya reconoce, palabras cortas ni marcas', () => {
+    assert.equal(ct('Mahou 0.0').foodId, 'cerveza-00');
+    assert.equal(ct('poker').level, 'duda');
+    assert.equal(ct('excavar').level, 'duda');
+    assert.deepEqual(ct('Ensalada mixta').notes, []);
   });
 });

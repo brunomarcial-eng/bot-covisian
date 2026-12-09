@@ -628,3 +628,18 @@ tabla. Solo hay tres funciones: `producto(codigo)` (una fila, la usa el servidor
 la manda quien llama y entra en las instrucciones del modelo.
 
 **Refresco cada ~6 meses:** ver DESPLIEGUE, apartado 7.
+
+## Menos «No estoy segura» en la carta (diciembre de 2026)
+
+Bruno vio demasiados platos en «No estoy segura»: «Aguacate Jalapeños Cilantro £ 1400» o «Y Aceñte de Oltva».
+
+- **Ingredientes sueltos.** Nueva ficha `hortalizas-especias` (hortalizas, hierbas aromáticas, especias, lima y
+  limón): «Sí, con lo que vaya crudo bien lavado» (AESAN, toxoplasmosis). Solo decide si **todo** el nombre está
+  hecho de cosas conocidas o de palabras de relleno (de, con, plancha, el precio…). Con una palabra que no reconoce
+  («Aguacate con huevas») sigue en «No estoy segura». Si hay un plato reconocido (ceviche, tartar, pizza), manda el
+  plato. En un producto del súper no cuenta como ingrediente (igual que el aceite o la harina).
+- **Letras mal leídas.** Antes de clasificar, cada palabra que la app no conoce se compara con las palabras de la
+  guía: si hay una sola a una letra (dos en palabras de 8 o más), con la misma inicial, se corrige («Aceñte» →
+  «aceite», «Oltva» → «oliva»). Nunca palabras de menos de 5 letras, ni cifras, ni palabras que ya reconoce alguna
+  regla (marcas como «Mahou 0,0»). La app lo dice en «Ver más»: «He entendido «aceite» donde pone «Aceñte»…».
+- Solo en platos y búsquedas (`classifyText`); la etiqueta de un producto se sigue leyendo tal cual.
