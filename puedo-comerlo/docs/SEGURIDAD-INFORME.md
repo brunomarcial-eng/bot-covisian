@@ -255,3 +255,7 @@ Comprobado desde fuera con la clave pública, solo en lectura:
 - **`fijar_instantanea` y `exportar_productos`:** sin token o con un token falso dan **401**. Por tanto un atacante **no** puede retrasar el cursor para volver a abrir el volcado. `guardar_productos`, `_clave_valida` y `ajustes_privados` siguen cerrados.
 
 **Riesgo residual (bajo).** Con la lista pública de códigos de Open Food Facts, alguien podría pedir los productos uno a uno: harían falta unos 48.000 peticiones por cada copia (antes bastaban 49) y millones para agotar la cuota mensual. Basta con vigilar el tráfico de salida en el panel de Supabase.
+
+### F13 — Registro abierto en Supabase: RESUELTO
+
+Bruno desactivó el registro de usuarios en Supabase Auth el 9 de diciembre de 2026. Comprobado desde fuera: `GET /auth/v1/settings` devuelve `disable_signup: true`.
