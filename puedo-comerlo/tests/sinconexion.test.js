@@ -51,7 +51,7 @@ describe('Filas del catálogo', () => {
       code: '08410000000001',
       name: 'Queso fresco de cabra',
       brand: 'Marca',
-      image: 'https://x/y.jpg',
+      image: 'https://images.openfoodfacts.org/y.jpg',
       ingredientsText: 'Leche cruda de cabra, sal, cuajo.',
       ingredientsLang: 'es',
       allergens: ['en:milk', 'en:inventado'],
@@ -111,10 +111,11 @@ function redFalsa({ partes = [], cambios = [], indiceStatus = 200 } = {}) {
       const filas = partes[Number(m[1])].map((f) => COLUMNAS.map((c) => f[c] ?? null));
       return new Response(gzipSync(JSON.stringify(filas)), { status: 200 });
     }
-    if (u.pathname === '/rest/v1/productos') {
+    if (u.pathname === '/rest/v1/rpc/cambios_desde') {
       assert.equal(opts.headers.apikey, 'clave');
-      const or = u.searchParams.get('or') || '';
-      const desde = (or.match(/actualizado\.gt\."([^"]+)"/) || [])[1] || '';
+      assert.equal(opts.method, 'POST');
+      const desde = JSON.parse(opts.body).p_a;
+      assert.ok(desde, 'nunca se piden cambios sin cursor');
       const page = cambios.filter((f) => f.actualizado > desde).slice(0, PAGINA);
       return new Response(JSON.stringify(page), { status: 200 });
     }
@@ -157,7 +158,7 @@ describe('Catálogo del móvil', () => {
     assert.equal(await cat.toca(), false);
     // Las partes vienen de nuestra web; los cambios, de Supabase, con el cursor entre comillas.
     assert.ok(red.llamadas.some((u) => u === 'https://app.test/catalogo/es-20261201/001.json.gz'));
-    assert.ok(red.llamadas.some((u) => u.startsWith('https://sb.test/rest/v1/productos?')));
+    assert.ok(red.llamadas.some((u) => u === 'https://sb.test/rest/v1/rpc/cambios_desde'));
   });
 
   test('al día siguiente solo pide los cambios', async () => {
@@ -285,4 +286,28 @@ test('sw.js está al día (si falla: node scripts/sw.mjs)', async () => {
   assert.ok(files.includes('src/app.js'));
   assert.ok(files.includes('vendor/zxing-0.21.3/zxing.min.js'));
   assert.ok(!files.some((f) => f.startsWith('api/')));
+});
+
+test('imágenes de producto: solo de Open Food Facts', async () => {
+  const { normalizeProduct } = await import('../src/capture/off.js');
+  const base = { status: 1, code: '8410000000016', product: { product_name: 'X', ingredients_text_es: 'agua' } };
+  const img = (url) => { const r = normalizeProduct({ ...base, product: { ...base.product, image_front_small_url: url } }); return (r.product || r).image ?? null; };
+  assert.equal(img('https://images.openfoodfacts.org/images/products/1.jpg'), 'https://images.openfoodfacts.org/images/products/1.jpg');
+  assert.equal(img('https://rastreador.example/pixel.jpg'), null);
+});
+
+test('sin instantánea no se descarga nada de Supabase (el catálogo entero solo sale de nuestra web)', async () => {
+  const llamadas = [];
+  const cat = crearCatalogo({
+    almacen: almacenMemoria(),
+    instantanea: null,
+    supabaseUrl: 'https://sb.test',
+    supabaseKey: 'clave',
+    fetchImpl: async (url) => {
+      llamadas.push(String(url));
+      return new Response('[]', { status: 200 });
+    },
+  });
+  await cat.sincronizar();
+  assert.deepEqual(llamadas, []);
 });

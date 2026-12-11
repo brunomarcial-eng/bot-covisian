@@ -80,7 +80,7 @@ const NAME_ONLY_IDS = new Set([
   'agua', 'zumo', 'aceite-vinagre-sal', 'azucar', 'harina', 'levadura', 'pan', 'mantequilla-nata', 'margarina',
   'salsas-bote', 'salsa-soja', 'encurtidos', 'gelatina', 'miel', 'mermelada', 'frutos-secos', 'pipas', 'cereales',
   'muesli', 'pasta', 'tofu', 'seitan', 'surimi', 'chicle', 'huevos-frescos', 'bebida-avena', 'bebida-soja',
-  'bebida-almendras', 'bebida-vegetal', 'rooibos',
+  'bebida-almendras', 'bebida-vegetal', 'rooibos', 'hortalizas-especias',
 ]);
 
 // ---------------------------------------------------------------------------
@@ -222,6 +222,150 @@ function isKnownWord(word) {
     const m = re.exec(word);
     return !!m && m.index === 0 && m[0].length === word.length;
   });
+}
+
+// ---------------------------------------------------------------------------
+// Ingredientes sueltos y lectura con letras cambiadas
+// ---------------------------------------------------------------------------
+
+// Ficha de ingredientes sencillos (hortalizas, hierbas, especias). Solo decide un plato si TODO su nombre está
+// hecho de cosas conocidas: «Aguacate, jalapeños, cilantro» → «Sí»; «Aguacate con huevas» → «No estoy segura»
+// (no sé qué son esas huevas y no me lo invento).
+const PLAIN_IDS = new Set(['hortalizas-especias']);
+// Palabras de relleno de una carta: unen, describen cómo va hecho o son el precio. No esconden ingredientes.
+const FILLER_WORDS = new Set(
+  (
+    'de del con y e a al la el lo los las en o u su sus sobre para un una unos unas tipo estilo casa huerta ' +
+    'plancha horno brasa parrilla vapor asado asada asados asadas frito frita fritos fritas salteado salteada ' +
+    'salteados salteadas picado picada picados picadas cocido cocida cocidos cocidas crudo cruda crudos crudas ' +
+    'fresco fresca frescos frescas natural naturales casero casera caseros caseras troceado troceada laminado ' +
+    'laminada rodajas dados tiras alinado alinada alinados alinadas verde verdes rojo roja rojos rojas amarillo ' +
+    'amarilla morado morada dulce dulces picante picantes suave suaves mini racion media tapa tapas plato ' +
+    'entero entera enteros enteras tosta tostas tostada tostadas eur euros pvp precio carta menu'
+  ).split(' '),
+);
+const PLAIN_WORDS = new Set(
+  FOODS.filter((f) => PLAIN_IDS.has(f.id)).flatMap((f) =>
+    [f.name, ...(f.aliases || [])].flatMap((t) => normalize(t).split(' ')),
+  ),
+);
+function plainWord(w) {
+  return PLAIN_WORDS.has(w) || PLAIN_WORDS.has(w.replace(/e?s$/, '')) || PLAIN_WORDS.has(w.replace(/s$/, ''));
+}
+
+// Palabras del nombre que nada explica: ni una coincidencia, ni relleno, ni un ingrediente sencillo.
+function uncoveredWords(doc, matches) {
+  const seg = doc.segs.find((s) => s.kind === 'name');
+  if (!seg) return [];
+  const out = [];
+  const re = /[a-z0-9.]+/g;
+  let m;
+  while ((m = re.exec(seg.norm))) {
+    const w = m[0];
+    const start = seg.start + m.index;
+    const end = start + w.length;
+    if (w.length <= 2 || /\d/.test(w) || FILLER_WORDS.has(w) || plainWord(w)) continue;
+    if (matches.some((x) => x.where === 'name' && x.start <= start && end <= x.end)) continue;
+    out.push(w);
+  }
+  return out;
+}
+
+// Vocabulario al que se puede corregir una palabra mal leída: las palabras de los nombres y alias de la guía
+// (normalizada → como se escribe, con tildes, para enseñarla).
+const FIX_VOCAB = (() => {
+  const m = new Map();
+  for (const f of FOODS) {
+    for (const t of [f.name, ...(f.aliases || [])]) {
+      for (const raw of String(t).toLowerCase().split(/[^\p{L}\p{N}]+/u)) {
+        const n = normalize(raw);
+        if (n.length >= 5 && !/\d/.test(n) && !n.includes(' ') && !m.has(n)) m.set(n, raw);
+      }
+    }
+  }
+  return m;
+})();
+
+// Distancia de edición con trasposición de letras vecinas (OSA). Corta en cuanto pasa de `max`.
+function editDistance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev2 = null;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur.push(v);
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+    prev2 = prev;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+// La palabra de la guía a la que se parece, si es una sola y está muy cerca: una letra cambiada, sobrante o que
+// falta (dos en palabras de 8 letras o más), con la misma primera letra. Nunca palabras cortas, ni palabras que la
+// app ya conoce, ni cifras.
+function closestFoodWord(w) {
+  if (w.length < 5 || /[0-9]/.test(w) || FILLER_WORDS.has(w) || FIX_VOCAB.has(w) || isKnownWord(w)) return null;
+  const max = w.length >= 8 ? 2 : 1;
+  let best = max + 1;
+  let found = [];
+  for (const v of FIX_VOCAB.keys()) {
+    if (v[0] !== w[0]) continue;
+    const d = editDistance(w, v, max);
+    if (d < best) {
+      best = d;
+      found = [v];
+    } else if (d === best && d <= max) {
+      found.push(v);
+    }
+  }
+  if (best > max) return null;
+  // «tomatez» está igual de cerca de «tomate» que de «tomates»: es la misma palabra, vale la corta.
+  const sameWord = found.filter((v) => !found.some((o) => o !== v && (v === `${o}s` || v === `${o}es`)));
+  return sameWord.length === 1 ? sameWord[0] : null;
+}
+
+// Corrige un texto leído de una foto («Y Aceñte de Oltva» → «y aceite de oliva»). Devuelve el texto normalizado
+// y anota en `fixes` cada cambio, con la palabra tal y como venía, para decírselo a la persona. Las palabras que
+// ya reconoce alguna regla tal cual (`keep`: «Mahou 0,0») no se tocan.
+function fixReading(text, fixes, keep) {
+  const norm = normalize(text);
+  if (!norm) return norm;
+  const shown = new Map();
+  for (const tok of String(text).match(/[\p{L}\p{N}]+/gu) || []) {
+    const n = normalize(tok);
+    if (n && !shown.has(n)) shown.set(n, tok);
+  }
+  return norm
+    .split(' ')
+    .map((w) => {
+      const to = keep.has(w) ? null : closestFoodWord(w);
+      if (!to) return w;
+      if (!fixes.some((f) => f.norm === w)) fixes.push({ norm: w, from: shown.get(w) || w, to: FIX_VOCAB.get(to) });
+      return to;
+    })
+    .join(' ');
+}
+
+// Palabras que ya caen dentro de alguna coincidencia del texto tal como viene.
+function matchedWords(doc) {
+  const out = new Set();
+  for (const m of findMatches(doc, 'text')) {
+    for (const w of doc.text.slice(m.start, m.end).split(/[^a-z0-9.]+/)) if (w) out.add(w);
+  }
+  return out;
+}
+
+function fixNote(fixes) {
+  if (!fixes.length) return null;
+  return `He entendido ${joinList(fixes.map((f) => `«${f.to}» donde pone «${f.from}»`))}.`;
 }
 
 function findMatches(doc, context) {
@@ -771,12 +915,16 @@ function classifyDoc(
   doc,
   {
     title, profile, context, extraMatches = [], declared = [], traces = [], labels = [], uncertain = false,
-    ingredients = [], forceMissing = false, downgrade = null, labelHits = null,
+    ingredients = [], forceMissing = false, downgrade = null, labelHits = null, extraNotes = [],
   },
 ) {
   const p = sanitizeProfile(profile);
   const text = doc.text;
-  const matches = applyContext([...findMatches(doc, context), ...extraMatches], doc, context);
+  let matches = applyContext([...findMatches(doc, context), ...extraMatches], doc, context);
+  // Solo ingredientes sencillos y alguna palabra que no sé qué es: no lo doy por bueno.
+  if (context === 'text' && matches.length && matches.every((m) => PLAIN_IDS.has(m.id)) && uncoveredWords(doc, matches).length) {
+    matches = [];
+  }
 
   const entries = matches.map((m) => {
     const food = FOOD_BY_ID[m.id];
@@ -851,7 +999,7 @@ function classifyDoc(
     otraFound,
     traces,
     uncertain,
-    notes: dietNotes(p, categories, lactosaNegated),
+    notes: [...extraNotes, ...dietNotes(p, categories, lactosaNegated)],
     ingredients,
     topics,
     missingList,
@@ -890,8 +1038,14 @@ export function classifyText(name, { ingredients = [], uncertain = false, source
   const web = source === 'web' || ingredientsSource === 'web';
   const ingr = (Array.isArray(ingredients) ? ingredients : [ingredients]).filter((x) => typeof x === 'string' && x.trim());
   const title = String(name ?? '').trim();
-  const doc = buildDoc([{ text: title, kind: 'name' }, ...ingr.map((t) => ({ text: t, kind: 'ingredient' }))]);
+  // Letras mal leídas en la foto de la carta (o mal tecleadas): se corrigen hacia palabras de la guía.
+  const parts = [{ text: title, kind: 'name' }, ...ingr.map((t) => ({ text: t, kind: 'ingredient' }))];
+  const fixes = [];
+  const keep = matchedWords(buildDoc(parts));
+  const doc = buildDoc(parts.map((p) => ({ ...p, text: fixReading(p.text, fixes, keep) })));
+  const note = fixNote(fixes);
   return classifyDoc(doc, {
+    extraNotes: note ? [note] : [],
     title: title || (ingr.length ? ingr.join(', ') : ''),
     profile,
     context: 'text',

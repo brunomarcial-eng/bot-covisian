@@ -33,12 +33,11 @@ export function catalogoServidor({
       const clave = claveCodigo(code);
       if (!clave) return null;
       try {
-        const q = new URLSearchParams({
-          select: 'codigo,nombre,marca,ingredientes,fuente,fuente_nombre,fuente_url,confianza',
-          codigo: `eq.${clave}`,
-          borrado: 'is.false',
+        const res = await withTimeout(fetchImpl, `${url}/rest/v1/rpc/producto`, {
+          method: 'POST',
+          headers: { apikey: key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_codigo: clave }),
         });
-        const res = await withTimeout(fetchImpl, `${url}/rest/v1/productos?${q}`, { headers: { apikey: key } });
         if (!res.ok) return null;
         const rows = await res.json();
         return Array.isArray(rows) && rows[0] ? rows[0] : null;

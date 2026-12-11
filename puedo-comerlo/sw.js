@@ -10,7 +10,7 @@
 //   a la red, y la app sabe qué hacer si no hay.
 
 // <precache> — generado por scripts/sw.mjs, no editar a mano
-const VERSION = 'd4e70298b67e';
+const VERSION = 'e3d3372dd966';
 const PRECACHE = [
   './index.html',
   './styles.css',
@@ -81,6 +81,7 @@ const PRECACHE = [
   './fonts/sourcesans3-latin-var.woff2',
   './vendor/zxing-0.21.3/zxing.min.js',
 ];
+const VENDOR_DIRS = ['tesseract-6.0.1', 'tesseract-core-6.0.0', 'tesseract-spa-1.0.0', 'zxing-0.21.3'];
 // </precache>
 
 const APP_CACHE = `pc-app-${VERSION}`;
@@ -101,6 +102,14 @@ self.addEventListener('activate', (event) => {
     (async () => {
       const keys = await caches.keys();
       await Promise.all(keys.filter((k) => k.startsWith('pc-app-') && k !== APP_CACHE).map((k) => caches.delete(k)));
+      // Librerías de versiones que ya no se usan (llevan la versión en la carpeta): fuera, que ocupan.
+      if (keys.includes(VENDOR_CACHE)) {
+        const vendor = await caches.open(VENDOR_CACHE);
+        for (const req of await vendor.keys()) {
+          const dir = new URL(req.url).pathname.split('/vendor/')[1]?.split('/')[0];
+          if (!VENDOR_DIRS.includes(dir)) await vendor.delete(req);
+        }
+      }
       await self.clients.claim();
     })(),
   );

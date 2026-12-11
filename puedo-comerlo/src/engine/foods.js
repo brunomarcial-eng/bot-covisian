@@ -2528,6 +2528,35 @@ export const FOODS = [
     source: 'AESAN y Ministerio de Sanidad',
     tags: ['alcohol', 'cafeina'],
   },
+  // Ingredientes sueltos de una carta («Aguacate, jalapeños, cilantro»). Solo decide si el nombre entero está
+  // hecho de ingredientes conocidos: con una palabra que no reconoce («ceviche de…» sí lo reconoce; «huevas»,
+  // no) el plato sigue en «No estoy segura» (ver `PLAIN_IDS` en classify.js). Va la última: en un empate
+  // manda la ficha del plato.
+  {
+    id: 'hortalizas-especias',
+    name: 'Hortalizas, hierbas aromáticas y especias',
+    aliases: [
+      'aguacate', 'aguacates', 'tomate', 'tomates', 'tomate cherry', 'tomates cherry', 'cebolla', 'cebollas',
+      'cebolla morada', 'cebolla caramelizada', 'cebolleta', 'cebollino', 'ajo', 'ajos', 'pimiento', 'pimientos',
+      'pimiento rojo', 'pimiento verde', 'piquillo', 'pimientos del piquillo', 'pepino', 'pepinos', 'zanahoria',
+      'zanahorias', 'calabacín', 'calabacines', 'berenjena', 'berenjenas', 'apio', 'puerro', 'puerros', 'espinacas',
+      'acelgas', 'brócoli', 'coliflor', 'col', 'repollo', 'lombarda', 'alcachofa', 'alcachofas', 'espárragos',
+      'champiñón', 'champiñones', 'setas', 'maíz', 'patata', 'patatas', 'boniato', 'calabaza', 'remolacha',
+      'rábano', 'rábanos', 'guisantes', 'habas', 'jalapeño', 'jalapeños', 'chile', 'chiles', 'guindilla',
+      'guindillas', 'pico de gallo', 'cilantro', 'perejil', 'albahaca', 'orégano', 'tomillo', 'romero', 'eneldo',
+      'laurel', 'hierbabuena', 'comino', 'pimentón', 'pimienta', 'pimienta negra', 'canela', 'cúrcuma', 'curry',
+      'nuez moscada', 'vainilla', 'azafrán', 'lima', 'limas', 'limón', 'limones',
+    ],
+    groups: ['restaurante', 'supermercado'],
+    level: 'si',
+    phrase: 'Sí, con lo que vaya crudo bien lavado.',
+    detail:
+      'Las hortalizas, las hierbas aromáticas y las especias no tienen un riesgo especial en el embarazo. AESAN recomienda lavar bien la fruta y la verdura que se comen crudas, porque la tierra puede transmitir toxoplasmosis; cocinadas, ese riesgo desaparece. Lo que acompañe al plato puede cambiarlo: queso sin pasteurizar, embutido, pescado crudo o una salsa casera con huevo.',
+    question: '¿Lleva algo más, como queso, embutido, pescado crudo o salsa casera?',
+    alternative: null,
+    source: 'AESAN',
+    tags: [],
+  },
 ];
 
 export const FOOD_BY_ID = Object.fromEntries(FOODS.map((f) => [f.id, f]));

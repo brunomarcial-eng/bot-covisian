@@ -221,18 +221,17 @@ export function crearCatalogo({
     await almacen.setMeta(meta);
   }
 
+  // Supabase solo entrega cambios posteriores a la instantánea (función cambios_desde): el catálogo entero
+  // nunca se descarga de allí. Sin cursor (sin instantánea) no se pide nada.
   async function cargarCambios(meta, { signal, onProgress }) {
-    const sel = [...COLUMNAS, 'borrado', 'actualizado'].join(',');
+    if (!meta.cursor) return;
     for (;;) {
       if (signal?.aborted) throw new DOMException('Cancelado', 'AbortError');
-      const q = new URLSearchParams({ select: sel, order: 'actualizado.asc,codigo.asc', limit: String(PAGINA) });
-      if (meta.cursor) {
-        const { a, c } = meta.cursor;
-        q.set('or', `(actualizado.gt."${a}",and(actualizado.eq."${a}",codigo.gt."${c}"))`);
-      }
-      const res = await fetchImpl(`${supabaseUrl}/rest/v1/productos?${q}`, {
+      const res = await fetchImpl(`${supabaseUrl}/rest/v1/rpc/cambios_desde`, {
+        method: 'POST',
         signal,
-        headers: { apikey: supabaseKey, Accept: 'application/json' },
+        headers: { apikey: supabaseKey, Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_a: meta.cursor.a, p_c: meta.cursor.c || '' }),
         referrerPolicy: 'no-referrer',
       });
       if (!res.ok) throw new Error(`Cambios del catálogo: ${res.status}`);

@@ -40,6 +40,8 @@ export const MAX_USES = 3;
 export const API_DEADLINE_MS = 40_000;
 export const MAX_CONTINUATIONS = 2; // reanudaciones de pause_turn
 export const RATE_LIMIT = Object.freeze({ perIp: 6, windowMs: 10 * 60 * 1000, perDay: 60, dayMs: 24 * 60 * 60 * 1000 });
+// Lecturas del catálogo compartido (baratas): tope generoso para quien escanea mucho, pero no infinito.
+export const SHARED_READ_LIMIT = Object.freeze({ perIp: 120, windowMs: 10 * 60 * 1000, perDay: 20_000, dayMs: 24 * 60 * 60 * 1000 });
 export const CACHE_TTL = Object.freeze({
   found: 24 * 60 * 60 * 1000,
   notFound: 60 * 60 * 1000,
@@ -442,6 +444,7 @@ export function fromShared(row, code) {
 
 export function createHandler({ client, model, log = defaultLog, rateLimit = RATE_LIMIT, now = Date.now, deadlineMs = API_DEADLINE_MS, catalog = null } = {}) {
   const limiter = rateLimit ? createRateLimiter({ ...RATE_LIMIT, ...rateLimit }, now) : null;
+  const readLimiter = catalog ? createRateLimiter(SHARED_READ_LIMIT, now) : null;
   const cache = createCache(now);
   const inflight = new Map(); // code → Promise<{ value, ttl }>
   const limited = (wait) => new HttpError(429, 'limite', { 'Retry-After': String(wait) });
@@ -480,7 +483,9 @@ export function createHandler({ client, model, log = defaultLog, rateLimit = RAT
       }
 
       // Si otra persona ya lo encontró en internet, está en el catálogo compartido: sin búsqueda ni gasto.
-      const shared = catalog ? fromShared(await catalog.leer(code), code) : null;
+      // Con su propio tope: pasado el tope, simplemente no se mira (sigue el camino normal, con su límite).
+      const canRead = catalog && (readLimiter?.take(clientIp(req)) ?? null) === null;
+      const shared = canRead ? fromShared(await catalog.leer(code), code) : null;
       if (shared) {
         cache.set(key, shared, CACHE_TTL.found);
         send(res, 200, shared);

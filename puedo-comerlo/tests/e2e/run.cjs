@@ -1751,7 +1751,7 @@ async function s9(t, browser) {
 }
 
 async function s10(t, browser) {
-  // Con reduced-motion el color llega al instante: así se mide el fondo de las 145 fichas sin esperar al fundido
+  // Con reduced-motion el color llega al instante: así se mide el fondo de las 146 fichas sin esperar al fundido
   const { page } = await t.newPage(browser, { reducedMotion: 'reduce' });
   await seed(page, t);
   const foods = await page.evaluate(async () => {
@@ -1759,7 +1759,7 @@ async function s10(t, browser) {
     return m.FOODS.map((f) => ({ id: f.id, name: f.name, level: f.level, source: f.source, question: f.question || null, ojo: f.ojo || [] }));
   }).catch((e) => { throw new Error('No puedo importar src/engine/foods.js: ' + e.message); });
   t.info('Fichas de la guía recorridas', String(foods.length));
-  await t.check(foods.length === 145 && new Set(foods.map((f) => f.id)).size === 145, 'La guía tiene 145 alimentos (ids únicos)', String(foods.length));
+  await t.check(foods.length === 146 && new Set(foods.map((f) => f.id)).size === 146, 'La guía tiene 146 alimentos (ids únicos)', String(foods.length));
   const noAnswer = []; const wrongLevel = []; const badWord = []; const noSource = []; const multi = []; const noName = []; const repeats = []; const noMore = []; const badColor = []; const badMarks = []; const badOjo = []; const badArt = [];
   for (const f of foods) {
     await go(page, '#/ficha/' + f.id);
@@ -2735,7 +2735,7 @@ async function s17body(tv, browser, vp) {
   // Los avisos de toda la guía: 0–3, ≤ 70 caracteres, sin «evitar» ni «seguro»
   const foods = await page.evaluate(async () => { const m = await import(new URL('src/engine/foods.js', location.href).href); return m.FOODS.map((f) => ({ id: f.id, ojo: f.ojo || [] })); });
   const malosOjo = foods.filter((f) => f.ojo.length > 3 || f.ojo.some((x) => x.length > 70 || /\bevitar\b|\bsegur[oa]s?\b/i.test(x))).map((f) => f.id);
-  await tv.check(foods.length === 145 && malosOjo.length === 0, 'Guía: ningún `ojo` pasa de 3 avisos ni de 70 caracteres ni dice «evitar»/«seguro»', malosOjo.join(', ') + ` · ${foods.filter((f) => f.ojo.length).length} fichas con aviso`);
+  await tv.check(foods.length === 146 && malosOjo.length === 0, 'Guía: ningún `ojo` pasa de 3 avisos ni de 70 caracteres ni dice «evitar»/«seguro»', malosOjo.join(', ') + ` · ${foods.filter((f) => f.ojo.length).length} fichas con aviso`);
 }
 
 async function s17(t, browser) {

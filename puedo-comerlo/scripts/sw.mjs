@@ -48,7 +48,12 @@ export async function render() {
   }
   const version = hash.digest('hex').slice(0, 12);
   const list = files.map((f) => `  './${f}',`).join('\n');
-  const block = `// <precache> — generado por scripts/sw.mjs, no editar a mano\nconst VERSION = '${version}';\nconst PRECACHE = [\n${list}\n];\n// </precache>`;
+  const vendorDirs = (await readdir(path.join(ROOT, 'vendor'), { withFileTypes: true }))
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
+  const dirs = vendorDirs.map((d) => `'${d}'`).join(', ');
+  const block = `// <precache> — generado por scripts/sw.mjs, no editar a mano\nconst VERSION = '${version}';\nconst PRECACHE = [\n${list}\n];\nconst VENDOR_DIRS = [${dirs}];\n// </precache>`;
   const sw = await readFile(path.join(ROOT, 'sw.js'), 'utf8');
   const next = sw.replace(/\/\/ <precache>[\s\S]*?\/\/ <\/precache>/, block);
   return { sw, next, version, files };

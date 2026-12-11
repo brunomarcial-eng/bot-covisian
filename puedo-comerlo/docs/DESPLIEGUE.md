@@ -146,8 +146,10 @@ Lo hace el equipo técnico (unos 30 minutos, casi todo esperando):
 2. Subirlos al catálogo compartido: `APORTE_TOKEN=… node scripts/catalogo/carga.mjs espana.jsonl`.
    Primero comprueba que los datos reducidos dan el mismo veredicto; si no, se para sin subir nada.
    Retira los productos que Open Food Facts ya no tiene; no toca los encontrados en internet.
-3. Sacar la instantánea que se descargan los móviles: `node scripts/catalogo/instantanea.mjs`
-   (escribe `catalogo/es-AAAAMMDD/` y la apunta en `src/config.js`).
+3. Sacar la instantánea que se descargan los móviles: `APORTE_TOKEN=… node scripts/catalogo/instantanea.mjs`
+   (escribe `catalogo/es-AAAAMMDD/`, la apunta en `src/config.js` y le dice a Supabase que desde ahora solo
+   dé cambios posteriores a ella). Publicar enseguida: hasta que se actualicen, los móviles con la instantánea
+   anterior no reciben novedades.
 4. `node scripts/sw.mjs`, `npm test`, publicar. Los móviles se descargan la instantánea nueva solos.
 
 `APORTE_TOKEN` está en Vercel → Settings → Environment Variables (y su huella en la tabla privada de

@@ -200,6 +200,20 @@ Si quieres, implemento F3 y F4 (con verificación en _preview_) en una segunda t
 
 ---
 
+## Respuesta del equipo (8 de diciembre de 2026)
+
+| Hallazgo | Estado | Qué se ha hecho |
+|---|---|---|
+| F1 | Arreglado | Integrado tal cual (rama `seguridad-y-carga` fusionada en la de entrega). |
+| F2 | Mitigado, abierto | Se mantiene: solo se guarda confianza «alta» e internet nunca da «Sí» sin etiqueta. Si apareciera una fila «web» falsa, se purga con SQL (`update productos set borrado = true where codigo = '…'`): los móviles la borran en su siguiente puesta al día. Segunda señal o cuarentena: pendiente de decidir con Bruno. |
+| F3a | Arreglado | `/api/producto` tiene un tope propio para leer el catálogo compartido (120 lecturas por IP cada 10 min, 20 000 al día por instancia). Pasado el tope no se lee y sigue el camino normal con su límite. Con prueba. |
+| F3b | En curso | La instantánea se genera en cuanto termine la carga del catálogo y se publica junto con el modo sin cobertura: nunca se abre con `CATALOGO_INSTANTANEA = null`. |
+| F4 | En prueba | CSP añadida como `Content-Security-Policy-Report-Only` en `vercel.json` (la lista propuesta más `blob:` en imágenes y vídeo para la cámara y las fotos). Se activa de verdad tras recorrer todos los flujos en producción sin avisos. |
+| F5 | Resuelto | Comprobación de hashes de `vendor/` en CI: pendiente (no hay CI todavía). |
+| F7 | Arreglado | `sw.js` borra de `pc-vendor-v1` las librerías de carpetas que ya no están en `VENDOR_DIRS` (lista generada por `scripts/sw.mjs`). |
+| F9 | Arreglado | Las imágenes de producto solo se aceptan de `images.openfoodfacts.org` y `static.openfoodfacts.org`. Con prueba. |
+| F6, F8, F10 | Sin cambios | Informativos o de rendimiento; de acuerdo con el análisis. |
+
 ## Tercera tanda — ideas de atacante (Beto + Alfred)
 
 _Encargo de Bruno: «probad alguna idea de hack maliciosa o saturación de la app, fuga de información, brecha de seguridad». Mismos límites: 0 llamadas al modelo gastadas, Supabase solo lectura, nada escrito._
@@ -245,6 +259,15 @@ Con la clave pública se pueden pedir filtros y ordenaciones arbitrarias. Ordena
 - **Colgar el móvil con texto envenenado (ReDoS):** se probaron 20 cargas de 3.000 caracteres (paréntesis anidados, repeticiones, unicode raro, emojis, números) contra el motor, el lector de etiquetas, la búsqueda y el OCR. Peor caso: **38 ms**. Una «otra cosa que no como» con caracteres especiales tampoco rompe nada.
 - **Inyección en los filtros del catálogo local** (`cargarCambios` construye `or=(…)` con datos de la fila): no es explotable, porque `codigo` está limitado por un `CHECK` a dígitos y `actualizado` es una fecha.
 - **Producción** sigue con el código antiguo (sin modo sin cobertura): `/sw.js` da 404. El arreglo de F11 debe ir **antes** de publicar el modo sin cobertura.
+
+### Respuesta del equipo a la tercera tanda (8 de diciembre de 2026)
+
+| Hallazgo | Estado | Qué se ha hecho |
+|---|---|---|
+| F11 | Arreglado | Integrado (1ff544e): no se guarda en el catálogo compartido nada buscado con pista. |
+| F12 | Arreglado | Migración `catalogo_solo_rpc`: `revoke all` de `productos` a `anon`/`authenticated` (tenían hasta `TRUNCATE`), fuera la política de lectura. Solo quedan `producto(codigo)` y `cambios_desde(a, c)` (rechaza cursores anteriores a la instantánea, 1000 filas como mucho); exportar y fijar la instantánea exigen `APORTE_TOKEN`. Comprobado desde fuera con la clave pública: `select` → 401; `cambios_desde` con cursor de 2020 → 400; `exportar_productos` sin token → 401; `ajustes_catalogo` → 401. La app sin instantánea ya no pide nada a Supabase (con prueba). |
+| F13 | Resuelto | Bruno desactivó el registro el 9 de diciembre (verificado: `disable_signup: true`). |
+| F14 | Arreglado | Con F12 ya no hay consultas libres sobre la tabla. |
 
 ### Verificación de F12/F14 (migración `catalogo_solo_rpc`, rama de entrega `bbcf5f2`)
 
