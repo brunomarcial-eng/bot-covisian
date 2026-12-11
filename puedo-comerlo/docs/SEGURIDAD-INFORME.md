@@ -282,3 +282,16 @@ Comprobado desde fuera con la clave pública, solo en lectura:
 ### F13 — Registro abierto en Supabase: RESUELTO
 
 Bruno desactivó el registro de usuarios en Supabase Auth el 9 de diciembre de 2026. Comprobado desde fuera: `GET /auth/v1/settings` devuelve `disable_signup: true`.
+
+### F4 — CSP en modo real: verificada y activada (11 de diciembre de 2026)
+
+**Prueba.** Se arrancó la app en local con la política de `vercel.json` en modo **bloqueo** (añadida a todas las respuestas mediante un gancho de prueba, sin tocar el código de la app) y se pasó la batería completa de extremo a extremo (`tests/e2e/run.cjs`) en Chromium. Resultado: **19 de 19 escenarios en verde, 0 errores de consola y 0 violaciones de CSP**. La batería recorre portada, búsqueda, fichas, lista, foto de carta con el OCR local (WebAssembly y su worker), cámara (dispositivo falso), código de barras, datos de internet, claves, animaciones y modo sin cobertura (service worker, catálogo y códigos apuntados). Sin llamadas al modelo, porque el servidor local no tenía la clave.
+
+**Por qué no esperar más en Report-Only.** La cabecera `Content-Security-Policy-Report-Only` no tenía destino de informes (`report-to`), así que las violaciones solo salían en la consola del móvil de cada usuaria y no llegaban a nadie. Seguir en ese modo no aportaba datos.
+
+**Cambio.** En `vercel.json`, `Content-Security-Policy-Report-Only` pasa a `Content-Security-Policy`, con la misma política.
+
+**Precauciones al publicar.**
+- Abrir la app una vez en un iPhone y en un Android reales y leer una etiqueta con la foto sin conexión.
+- `'wasm-unsafe-eval'` funciona desde Safari 16 (iOS 16). En iPhones con iOS 15 o anterior, el OCR local quedaría bloqueado. Como el OCR es solo el respaldo y falla sin romper nada (devuelve «no se lee»), el impacto se limita a esos móviles cuando no hay lectura por visión.
+- Si algo fallase, se vuelve atrás cambiando la cabecera otra vez a `-Report-Only`. Es una sola línea.
