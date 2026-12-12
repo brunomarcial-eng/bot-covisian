@@ -1,5 +1,7 @@
 # Dar de alta la web en Google (Search Console), paso a paso
 
+> **Hecho el 12-12-2026.** Se verificó con el método «Archivo HTML» (`google337d7ed5568bd7b7.html`, en la raíz de la web; **no borrarlo**) y se envió `sitemap.xml`, que Google dio por «Correcto». Queda pendiente el paso 6: mirar «Rendimiento» a las 4–6 semanas.
+
 Para hacerlo **después de publicar** las páginas. Unos 10 minutos. Mejor desde el ordenador, aunque también se puede desde el móvil.
 
 Search Console es una herramienta gratuita de Google. Le dice a Google que la web existe, le enseña la lista de páginas y te muestra qué buscan las personas que llegan a ellas.
