@@ -108,6 +108,7 @@ describe('vercel.json', () => {
       ['/embarazo/og/puedo-comer-sushi.jpg', '/embarazo/og/puedo-comer-sushi.jpg'],
       ['/sitemap.xml', '/sitemap.xml'],
       ['/robots.txt', '/robots.txt'],
+      ['/google337d7ed5568bd7b7.html', '/google337d7ed5568bd7b7.html'],
     ];
     for (const [url, file] of casos) {
       const r = vercelRoute(url);
