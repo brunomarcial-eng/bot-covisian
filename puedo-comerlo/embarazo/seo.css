@@ -1,0 +1,151 @@
+/* Páginas públicas «¿Puedo comer X embarazada?» (generadas por scripts/seo.mjs).
+   Mismos colores, letras y medidas que la app (styles.css). Sin JavaScript. */
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/fraunces-latin-var.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/sourcesans3-latin-var.woff2') format('woff2');
+}
+
+:root {
+  --bg: #f3eee6;
+  --surface: #fffdf8;
+  --ink: #241f1a;
+  --muted: #5c564e;
+  --line: #e3dacd;
+  --salvia: #245443;
+  --salvia-hover: #1b4336;
+  --salvia-tint: #e4ece6;
+  --arcilla: #8d4324;
+  --naranja: #b04f10;
+  --vino: #7a332c;
+  --arena: #e6d8bd;
+  --melocoton: #f3dccb;
+  --c-si: var(--salvia);
+  --c-cuidado: var(--naranja);
+  --c-no: var(--vino);
+  --r-sheet: 1.75rem;
+  --r-control: 0.75rem;
+  --maxw: 32rem;
+  --font-title: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-body: 'Source Sans 3', 'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1.125rem/1.55 var(--font-body);
+}
+a { color: var(--salvia); text-underline-offset: 0.15em; }
+a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+.wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 16px; }
+
+h1, h2 { font-family: var(--font-title); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+h1 { font-size: 2.1rem; margin: 0.5rem 0 1.25rem; }
+h2 { font-size: 1.35rem; margin: 2rem 0 0.5rem; }
+p, ul { margin: 0 0 1rem; }
+
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; min-height: 3.5rem; gap: 1rem; }
+.brand { font-family: var(--font-title); font-weight: 600; font-size: 1.2rem; color: var(--ink); text-decoration: none; }
+.top-app { font-weight: 600; font-size: 1rem; }
+
+.miga { font-size: 0.95rem; color: var(--muted); margin-top: 1rem; }
+.miga a { color: var(--muted); }
+
+.respuesta {
+  border-radius: var(--r-sheet);
+  padding: 1.25rem 1.25rem 1.1rem;
+  color: var(--surface);
+  background: var(--c-si);
+}
+.respuesta--cuidado { background: var(--c-cuidado); }
+.respuesta--no { background: var(--c-no); }
+.pastilla {
+  display: inline-block;
+  margin: 0 0 0.6rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--c-si);
+}
+.respuesta--cuidado .pastilla { color: var(--c-cuidado); }
+.respuesta--no .pastilla { color: var(--c-no); }
+.frase { font-family: var(--font-title); font-size: 1.4rem; line-height: 1.25; margin: 0; }
+
+.plato { margin: 1.25rem auto 0; width: 160px; }
+.plato img { display: block; width: 160px; height: 160px; }
+
+.incluye { color: var(--muted); font-size: 1rem; margin-top: 1.5rem; }
+.fuentes { padding-left: 1.2rem; }
+
+.cta { margin: 2rem 0 0.5rem; }
+.boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0 1.25rem;
+  border-radius: var(--r-control);
+  background: var(--salvia);
+  color: var(--surface);
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+.boton:hover { background: var(--salvia-hover); }
+.cta-nota { color: var(--muted); font-size: 1rem; }
+
+.aviso { font-size: 0.95rem; color: var(--muted); }
+.aviso--caja {
+  margin-top: 1.5rem;
+  padding: 0.85rem 1rem;
+  background: var(--arena);
+  border-radius: var(--r-control);
+  color: #5a4524;
+}
+
+.relacionados { margin-top: 2.5rem; }
+.lista { list-style: none; padding: 0; margin: 0 0 1rem; background: var(--surface); border-radius: var(--r-sheet); border: 1px solid var(--line); overflow: hidden; }
+.lista li + li { border-top: 1px solid var(--line); }
+.lista a { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1rem; min-height: 3.25rem; color: var(--ink); text-decoration: none; }
+.lista a:hover { background: var(--bg); }
+.item-t { flex: 1; }
+.item-l { font-size: 0.9rem; font-weight: 700; white-space: nowrap; color: var(--c-si); }
+.item-l--cuidado { color: var(--arcilla); }
+.item-l--no { color: var(--c-no); }
+.punto { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--c-si); flex: none; }
+.punto--cuidado { background: var(--c-cuidado); }
+.punto--no { background: var(--c-no); }
+
+.entradilla { font-size: 1.15rem; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 1rem; color: var(--muted); }
+.leyenda > span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.saltos { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0.5rem; }
+.saltos a {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: var(--salvia-tint);
+  color: var(--salvia);
+  font-weight: 600;
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.pie { margin-top: 3rem; padding: 1.5rem 0 2.5rem; border-top: 1px solid var(--line); background: var(--melocoton); }
+.pie .aviso { color: var(--ink); font-weight: 600; }
+.pie-links, .pie-autor { font-size: 0.95rem; color: var(--muted); }

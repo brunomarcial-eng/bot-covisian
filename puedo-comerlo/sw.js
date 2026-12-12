@@ -122,6 +122,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // Las funciones y el catálogo (que va a IndexedDB) van directos a la red.
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/catalogo/')) return;
+  // Las páginas públicas para buscadores (embarazo/, sitemap.xml, robots.txt) no son la app: van a la red.
+  if (url.pathname.startsWith('/embarazo') || url.pathname === '/sitemap.xml' || url.pathname === '/robots.txt') return;
 
   // Abrir la app (cualquier ruta con #): siempre la página guardada; si no la hay, la red.
   if (req.mode === 'navigate') {
