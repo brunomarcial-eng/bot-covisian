@@ -61,7 +61,7 @@ export const TERMS = {
   'marisco-cocido': { term: 'marisco cocido', also: '(gambas, mejillones)' },
   'cafe': { term: 'café', verbo: 'tomar' },
   'te': { term: 'té', verbo: 'tomar' },
-  'cola': { term: 'Coca-Cola o refresco de cola', slug: 'refresco-de-cola', verbo: 'tomar' },
+  'cola': { term: 'refresco de cola', verbo: 'tomar' },
   'cerveza-00': { term: 'cerveza 0,0', slug: 'cerveza-00', verbo: 'beber' },
   'cerveza-sin': { term: 'cerveza sin alcohol', verbo: 'beber' },
   'alcohol': { term: 'alcohol', also: '(vino, cerveza, cava)', verbo: 'beber' },
@@ -242,7 +242,7 @@ ${topbar}
 ${f.alternative ? `<h2>Qué pedir en su lugar</h2>\n<p>${esc(f.alternative)}</p>` : ''}
 ${ojo ? `<h2>Ten en cuenta</h2>\n<ul>${ojo.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}
 ${f.question ? `<h2>Qué preguntar en el bar o mirar en la etiqueta</h2>\n<p>${esc(f.question)}</p>` : ''}
-<p class="incluye">Esta respuesta vale para: ${esc(nombreCompleto)}${f.aliases.length > 1 ? `. También la encontrarás en la app como «${esc(f.name)}».` : '.'}</p>
+${p.also || slugify(p.term) !== slugify(f.name) ? `<p class="incluye">Esta respuesta vale para: ${esc(nombreCompleto)}.${slugify(p.term) !== slugify(f.name) ? ` En la app la encontrarás como «${esc(f.name)}».` : ''}</p>` : ''}
 <h2>Fuente</h2>
 <ul class="fuentes">${fuentes.map((s) => `<li><a href="${s.url}" rel="noopener">${esc(s.nombre)}</a></li>`).join('')}</ul>
 <p class="cta"><a class="boton" href="/#/ficha/${f.id}">Pregúntalo en la app</a></p>

@@ -61,7 +61,7 @@ Las búsquedas de bebidas cambian el verbo: «puedo **tomar** café embarazada»
 | puedo comer sobrasada embarazada | Mejor no | `/embarazo/puedo-comer-sobrasada` |
 | puedo comer queso rallado embarazada | Mejor no | `/embarazo/puedo-comer-queso-rallado` |
 | puedo tomar té embarazada | Sí | `/embarazo/puedo-tomar-te` |
-| puedo tomar Coca-Cola embarazada | Sí | `/embarazo/puedo-tomar-refresco-de-cola` |
+| puedo tomar refresco de cola embarazada (la gente busca también por la marca; no la usamos en la web) | Sí | `/embarazo/puedo-tomar-refresco-de-cola` |
 | puedo beber alcohol / vino embarazada | Mejor no | `/embarazo/puedo-beber-alcohol` |
 | puedo comer germinados embarazada | Mejor no | `/embarazo/puedo-comer-germinados` |
 | puedo comer hamburguesa embarazada | Sí | `/embarazo/puedo-comer-hamburguesa` |
