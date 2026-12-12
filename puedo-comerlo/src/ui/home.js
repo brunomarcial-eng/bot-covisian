@@ -7,16 +7,16 @@ import { entryRow } from './entries.js';
 import { recordSearch } from './buscar.js';
 import { buildHash, navigate } from './router.js';
 import { installHint } from './instalar.js';
-import { emptyState, homePlate } from './art-ui.js';
+import { emptyState, tileArt } from './art-ui.js';
 
-// Dos accesos grandes: la tipografía manda; no hay icono ni círculo.
-function tile(href, title, kicker, variant = '') {
+// Dos accesos grandes, cada uno con su plato dibujado asomando por la derecha.
+function tile(href, title, kicker, art, variant = '') {
   return h(
     'a',
     { class: `tile${variant ? ` tile--${variant}` : ''}`, href },
     h('span', { class: 'tile-kicker' }, kicker),
     h('span', { class: 'tile-title' }, title),
-    h('span', { class: 'tile-arrow' }, icon('arrow-right', 28, 1.4)),
+    tileArt(art),
   );
 }
 
@@ -52,14 +52,13 @@ export function render({ main, profile }) {
   });
 
   main.append(
-    homePlate(),
     h('h1', null, '¿Qué vas a comer?'),
     h('p', { class: 'lead' }, 'En la mesa o en el súper. La respuesta, primero.'),
     h(
       'div',
       { class: 'tiles' },
-      tile('#/fuera', 'Comer fuera', 'Foto de la carta o el plato'),
-      tile('#/super', 'En el súper', 'Código de barras o etiqueta', 'light'),
+      tile('#/fuera', 'Comer fuera', 'Foto de la carta o el plato', 'arroz'),
+      tile('#/super', 'En el súper', 'Código de barras o etiqueta', 'fruta', 'light'),
     ),
     form,
   );

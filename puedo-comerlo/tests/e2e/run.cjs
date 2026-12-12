@@ -61,9 +61,9 @@ const LEVEL_WORDS = Object.values(LEVEL_LABEL);
 // N6: la pantalla de UNA respuesta toma el color del veredicto en el fondo del body.
 const TONE_BG = { si: 'rgb(36, 84, 67)', cuidado: 'rgb(176, 79, 16)', no: 'rgb(122, 51, 44)', duda: 'rgb(134, 103, 42)' };
 const TONE_META = { si: '#245443', cuidado: '#b04f10', no: '#7a332c', duda: '#86672a' };
-const CREAM_RGB = 'rgb(243, 238, 230)';
-const CREAM_HEX = '#f3eee6';
-const WORD_CREAM = 'rgb(255, 253, 248)';
+const CREAM_RGB = 'rgb(255, 255, 255)';
+const CREAM_HEX = '#ffffff';
+const WORD_CREAM = 'rgb(255, 255, 255)';
 // Texto del nivel sobre las bandas de las listas y tinte de cada banda
 const LVL_TEXT = { 'Sí': 'rgb(36, 84, 67)', 'Con cuidado': 'rgb(141, 67, 36)', 'Mejor no': 'rgb(122, 51, 44)' };
 const BAND_BG = { si: 'rgb(224, 234, 227)', cuidado: 'rgb(248, 226, 208)', no: 'rgb(242, 223, 219)', duda: 'rgb(239, 230, 200)' };
@@ -71,7 +71,7 @@ const LEVEL_KEY = { 'Sí': 'si', 'Con cuidado': 'cuidado', 'Mejor no': 'no', 'No
 const TONE_WAIT = 700; // el fondo tarda ~0,45 s en tomar el color
 
 // Contraste WCAG entre dos «rgb(…)» / «rgba(…)» (un fondo con alfa se compone sobre el crema)
-function parseRgb(c, over = [243, 238, 230]) {
+function parseRgb(c, over = [255, 255, 255]) {
   const m = String(c).match(/rgba?\(([^)]+)\)/); if (!m) return null;
   const [r, g, b, a = 1] = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);
   return [r, g, b].map((v, i) => Math.round(v * a + over[i] * (1 - a)));
@@ -349,7 +349,7 @@ async function checkTone(t, page, level, what, st) {
   st = st || await settledTone(page);
   if (!level) {
     await t.check(st.verdict === null && st.bg === CREAM_RGB && st.meta === CREAM_HEX && st.marks === 0,
-      `${what}: sin data-verdict, fondo crema, theme-color #f3eee6 y sin «?»`, JSON.stringify({ v: st.verdict, bg: st.bg, meta: st.meta, marks: st.marks }));
+      `${what}: sin data-verdict, fondo blanco, theme-color #ffffff y sin «?»`, JSON.stringify({ v: st.verdict, bg: st.bg, meta: st.meta, marks: st.marks }));
     return st;
   }
   await t.check(st.verdict === level && st.bg === TONE_BG[level] && st.meta === TONE_META[level],
@@ -1508,7 +1508,7 @@ async function transicionesDeColor(t, browser) {
   await box.fill('');
   await page.waitForTimeout(450);
   const e2 = await toneState(page);
-  await t.check(e2.verdict === null && e2.meta === CREAM_HEX, 'Buscar vacío: se quita data-verdict y theme-color vuelve a #f3eee6 de inmediato', JSON.stringify({ v: e2.verdict, meta: e2.meta }));
+  await t.check(e2.verdict === null && e2.meta === CREAM_HEX, 'Buscar vacío: se quita data-verdict y theme-color vuelve a #ffffff de inmediato', JSON.stringify({ v: e2.verdict, meta: e2.meta }));
   await checkTone(t, page, null, 'Buscar vacío tras la secuencia', await settledTone(page));
   await t.check((await pills(page)).length === 0, 'Buscar vacío: ya no hay respuesta');
 
@@ -1637,18 +1637,18 @@ async function s9(t, browser) {
   t.info('Estilos base', JSON.stringify(base));
   await t.check(base.bodySize === '18px', 'font-size del body = 18px', base.bodySize);
   await t.check(/Source Sans 3/i.test(base.bodyFamily || ''), 'body usa Source Sans 3', base.bodyFamily);
-  await t.check(/Fraunces/i.test(base.h1Family || ''), 'h1 usa Fraunces', base.h1Family);
+  await t.check(/Gabarito/i.test(base.h1Family || ''), 'h1 usa Gabarito', base.h1Family);
   const loaded = new Set(base.loaded);
-  if (![...loaded].some((f) => /Fraunces/.test(f)) || ![...loaded].some((f) => /Source Sans 3/.test(f))) t.warn('Fuentes declaradas pero no cargadas (¿red?)', [...loaded].join(', ') || 'ninguna');
+  if (![...loaded].some((f) => /Gabarito/.test(f)) || ![...loaded].some((f) => /Source Sans 3/.test(f))) t.warn('Fuentes declaradas pero no cargadas (¿red?)', [...loaded].join(', ') || 'ninguna');
   else t.info('Fuentes cargadas de verdad', [...loaded].join(', '));
-  await t.check([base.bodyBg, base.htmlBg].includes('rgb(243, 238, 230)'), 'Fondo crema #f3eee6', `body ${base.bodyBg}, html ${base.htmlBg}`);
-  await t.check(base.color === 'rgb(36, 31, 26)', 'Tinta #241f1a', base.color);
+  await t.check([base.bodyBg, base.htmlBg].includes('rgb(255, 255, 255)'), 'Fondo blanco #ffffff', `body ${base.bodyBg}, html ${base.htmlBg}`);
+  await t.check(base.color === 'rgb(23, 24, 28)', 'Tinta #17181c', base.color);
   if (parseFloat(base.h1Size) < 28) t.warn('Títulos poco grandes', base.h1Size);
   await t.check(!!base.viewport && /width=device-width/.test(base.viewport), '<meta name=viewport> con width=device-width', base.viewport);
   const seguir = await find(page, 'Seguir', { timeout: 3000, loose: false });
   if (seguir) {
     const bg = await seguir.evaluate((el) => getComputedStyle(el).backgroundColor);
-    await t.check(bg === 'rgb(36, 84, 67)', 'Botón principal en salvia #245443', bg);
+    await t.check(bg === 'rgb(42, 67, 199)', 'Botón principal en azul cobalto #2a43c7', bg);
   }
   await measure('arranque-1');
   try {
@@ -1688,7 +1688,7 @@ async function s9(t, browser) {
     await t.check(ts.wordColor === WORD_CREAM && ts.wordText === label, `.answer-word «${label}» es crema ${WORD_CREAM} (el color vive en el fondo)`, `${ts.wordColor} «${ts.wordText}»`);
     await t.check(contrast(ts.wordColor, ts.bg) >= 4.5 && contrast(ts.phraseColor, ts.bg) >= 4.5, `Ficha ${id}: palabra y frase sobre el fondo con contraste ≥ 4,5:1`, `${contrast(ts.wordColor, ts.bg).toFixed(1)} / ${contrast(ts.phraseColor, ts.bg).toFixed(1)}`);
     await t.check(contrast(ts.footColor, ts.footBg === 'rgba(0, 0, 0, 0)' ? ts.bg : ts.footBg) >= 4.5, `Ficha ${id}: el pie se lee sobre el color (contraste ≥ 4,5:1)`, `${ts.footColor} sobre ${ts.footBg}/${ts.bg} = ${contrast(ts.footColor, ts.footBg === 'rgba(0, 0, 0, 0)' ? ts.bg : ts.footBg).toFixed(1)}`);
-    await t.check(/Fraunces/i.test(p.fontFamily || '') && parseFloat(p.fontSize) >= 40, `.answer-word «${label}» en Fraunces y grande (≥ 40 px)`, `${p.fontFamily} ${p.fontSize}`);
+    await t.check(/Gabarito/i.test(p.fontFamily || '') && parseFloat(p.fontSize) >= 40, `.answer-word «${label}» en Gabarito y grande (≥ 40 px)`, `${p.fontFamily} ${p.fontSize}`);
     if (key === 'si' || key === 'no') await t.check(ts.marks === 0, `«${label}»: sin «?» decorativos`, String(ts.marks));
     await t.check(ts.cross === (key === 'no' ? 1 : 0), key === 'no' ? '«Mejor no»: lleva su cruz (.tcross) y ningún «?»' : `«${label}»: sin cruz de «Mejor no»`, String(ts.cross));
   }
@@ -2752,8 +2752,8 @@ async function s18body(tv, browser, vp) {
   await seed(page, tv);
   await go(page, '#/');
   await page.waitForTimeout(500);
-  const hp = await page.evaluate(() => { const p = document.querySelector('.home-plate'); if (!p) return null; return { hidden: p.getAttribute('aria-hidden'), bad: p.querySelectorAll('text, tspan, image, style').length, n: p.querySelectorAll('svg').length }; });
-  await tv.check(!!hp && hp.hidden === 'true' && hp.bad === 0 && hp.n >= 1, 'Inicio: .home-plate decorativo (cuenco con vapor, sin text/image/style)', JSON.stringify(hp));
+  const hp = await page.evaluate(() => [...document.querySelectorAll('a.tile .tile-art')].map((p) => ({ hidden: p.getAttribute('aria-hidden'), bad: p.querySelectorAll('text, tspan, image, style').length, n: p.querySelectorAll('svg').length })));
+  await tv.check(hp.length === 2 && hp.every((x) => x.hidden === 'true' && x.bad === 0 && x.n >= 1), 'Inicio: cada acceso lleva su plato dibujado (.tile-art decorativo, sin text/image/style)', JSON.stringify(hp));
 
   // Dirección de la entrada: adelante, atrás, ninguna al abrir
   const dir = () => page.evaluate(() => (document.querySelector('main') || {}).dataset ? document.querySelector('main').dataset.dir || null : null);

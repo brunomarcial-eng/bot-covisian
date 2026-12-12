@@ -282,13 +282,13 @@ export function entries(items, label = null, { rise = false } = {}) {
   return h('ul', { class: `entries${rise ? ' entries--rise' : ''}`, 'aria-label': label }, items);
 }
 
-// Lista tipográfica de atajos: texto + flecha fina.
+// Atajos: tarjetas pequeñas con el plato dibujado de su categoría y el nombre.
 export function shortcutList(list) {
   return h(
     'ul',
     { class: 'shortcuts' },
     list.map(([label, id]) =>
-      h('li', null, h('a', { href: `#/ficha/${id}` }, h('span', null, label), icon('arrow-right', 16, 1.4))),
+      h('li', null, h('a', { href: `#/ficha/${id}` }, thumbArt(categoryFor({ foodId: id, title: label })), h('span', null, label))),
     ),
   );
 }

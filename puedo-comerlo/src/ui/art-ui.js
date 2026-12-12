@@ -34,6 +34,11 @@ export function emptyState(tipo, ...text) {
   );
 }
 
+// Inicio: el plato que asoma en cada acceso grande (quieto; el giro al tocarlo lo pone el CSS).
+export function tileArt(category) {
+  return h('span', { class: 'tile-art', 'aria-hidden': 'true' }, svgNode(categoriaSvg(category, { decorativa: true, animada: false })));
+}
+
 // Inicio: un cuenco pequeño con vapor junto al título (decorativo, ligero: tres trazos que suben y se apagan).
 export function homePlate() {
   const wrap = h('div', { class: 'home-plate', 'aria-hidden': 'true' });

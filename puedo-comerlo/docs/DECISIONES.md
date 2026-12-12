@@ -643,3 +643,18 @@ Bruno vio demasiados platos en «No estoy segura»: «Aguacate Jalapeños Cilant
   «aceite», «Oltva» → «oliva»). Nunca palabras de menos de 5 letras, ni cifras, ni palabras que ya reconoce alguna
   regla (marcas como «Mahou 0,0»). La app lo dice en «Ver más»: «He entendido «aceite» donde pone «Aceñte»…».
 - Solo en platos y búsquedas (`classifyText`); la etiqueta de un producto se sigue leyendo tal cual.
+
+## Identidad visual nueva (diciembre de 2026)
+
+Bruno pidió quitar lo que delata «hecho con IA» y dar más vida e imágenes sin perder la sencillez.
+
+- **Fuera:** fondo crema, titulares en Fraunces (serifa), verde salvia como color de acción, rótulos en
+  versalitas espaciadas («ATAJOS», «LO ÚLTIMO»), listas de filetes finos con flechas y avisos con barra lateral.
+- **Dentro:** fondo blanco; azul cobalto `#2a43c7` para actuar (botones, enlaces, pestaña activa); titulares en
+  **Gabarito** (OFL, autoalojada); botones en píldora; tarjetas redondeadas de color.
+- **Imágenes:** las ilustraciones propias de platos salen ahora en los dos accesos de Inicio (paella y fruta,
+  girando un poco al tocarlas) y en cada atajo; las listas y las claves son tarjetas.
+- **El semáforo no cambia:** verde, naranja, vino y ocre siguen siendo solo del veredicto (el verde ya no es el
+  color de los botones, así un botón nunca parece un «Sí»).
+- Icono nuevo: un plato con los tres puntos del semáforo sobre azul.
+- Controles ≥ 48 px y contrastes AA comprobados por la batería e2e (19/19).

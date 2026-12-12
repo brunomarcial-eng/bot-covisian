@@ -10,7 +10,7 @@
 //   a la red, y la app sabe qué hacer si no hay.
 
 // <precache> — generado por scripts/sw.mjs, no editar a mano
-const VERSION = 'e3d3372dd966';
+const VERSION = '83ffe5db1c03';
 const PRECACHE = [
   './index.html',
   './styles.css',
@@ -77,7 +77,7 @@ const PRECACHE = [
   './src/ui/router.js',
   './src/ui/super.js',
   './src/ui/tone.js',
-  './fonts/fraunces-latin-var.woff2',
+  './fonts/gabarito-latin-var.woff2',
   './fonts/sourcesans3-latin-var.woff2',
   './vendor/zxing-0.21.3/zxing.min.js',
 ];

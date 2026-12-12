@@ -89,7 +89,7 @@ export function render({ main }) {
     section(
       'Derechos de autor',
       hayFirma() ? h('p', null, copyright()) : null,
-      h('p', null, 'Las letras Fraunces y Source Sans 3 se usan con la licencia SIL Open Font License 1.1.'),
+      h('p', null, 'Las letras Gabarito y Source Sans 3 se usan con la licencia SIL Open Font License 1.1.'),
       h('p', { class: 'legal-date' }, 'Última revisión: octubre de 2026.'),
     ),
   );

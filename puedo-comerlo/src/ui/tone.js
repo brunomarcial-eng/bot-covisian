@@ -10,7 +10,7 @@
 //   · la meta theme-color (barra de estado del móvil).
 // Con prefers-reduced-motion todo es instantáneo y los «?» no se mueven.
 
-const CREAM = '#f3eee6';
+const CREAM = '#ffffff'; // fondo de la app (sin veredicto)
 const TONE = { si: '#245443', cuidado: '#b04f10', no: '#7a332c', duda: '#86672a' };
 const RIPPLE_MS = 420;
 const FADE_MS = 300;
