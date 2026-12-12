@@ -68,7 +68,7 @@
       "dest": "/embarazo/$1.html"
     },
     {
-      "src": "^/(?!(?:index\\.html|styles\\.css|manifest\\.webmanifest|(?:icon|apple-touch-icon|favicon)[a-z0-9-]*\\.(?:png|svg|ico)|src/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.js|fonts/(?:[a-z0-9-]+\\.woff2|OFL\\.txt)|sw\\.js|catalogo/es-[0-9]{8}/(?:indice\\.json|[0-9]{3}\\.json\\.gz)|vendor/(?:README\\.md|[a-z0-9.-]+/(?:[A-Za-z0-9_.-]+\\.(?:js|gz)|LICENSE\\.txt))|api/(?:leer|producto)|sitemap\\.xml|robots\\.txt|embarazo/(?:seo\\.css|platos/[a-z]+\\.svg|og/[a-z0-9-]+\\.jpg))?$).*$",
+      "src": "^/(?!(?:index\\.html|styles\\.css|manifest\\.webmanifest|(?:icon|apple-touch-icon|favicon)[a-z0-9-]*\\.(?:png|svg|ico)|src/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.js|fonts/(?:[a-z0-9-]+\\.woff2|OFL\\.txt)|sw\\.js|catalogo/es-[0-9]{8}/(?:indice\\.json|[0-9]{3}\\.json\\.gz)|vendor/(?:README\\.md|[a-z0-9.-]+/(?:[A-Za-z0-9_.-]+\\.(?:js|gz)|LICENSE\\.txt))|api/(?:leer|producto)|sitemap\\.xml|robots\\.txt|google[a-z0-9]+\\.html|embarazo/(?:seo\\.css|platos/[a-z]+\\.svg|og/[a-z0-9-]+\\.jpg))?$).*$",
       "status": 404,
       "dest": "/404"
     }
