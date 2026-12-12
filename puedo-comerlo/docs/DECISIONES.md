@@ -644,17 +644,19 @@ Bruno vio demasiados platos en «No estoy segura»: «Aguacate Jalapeños Cilant
   regla (marcas como «Mahou 0,0»). La app lo dice en «Ver más»: «He entendido «aceite» donde pone «Aceñte»…».
 - Solo en platos y búsquedas (`classifyText`); la etiqueta de un producto se sigue leyendo tal cual.
 
-## Identidad visual nueva (diciembre de 2026)
+## Más vida en la estructura, misma identidad (diciembre de 2026)
 
-Bruno pidió quitar lo que delata «hecho con IA» y dar más vida e imágenes sin perder la sencillez.
+Bruno pidió una app menos estática: «todo igual, por cuadrículas, mucha letra, poca ilustración». Se probó
+además un cambio de colores y letra (blanco, azul cobalto, Gabarito) y **se descartó**: a Bruno le gustan la
+Fraunces y los tonos crema, beige, naranjas y verdes pastel. Se quedan tal cual.
 
-- **Fuera:** fondo crema, titulares en Fraunces (serifa), verde salvia como color de acción, rótulos en
-  versalitas espaciadas («ATAJOS», «LO ÚLTIMO»), listas de filetes finos con flechas y avisos con barra lateral.
-- **Dentro:** fondo blanco; azul cobalto `#2a43c7` para actuar (botones, enlaces, pestaña activa); titulares en
-  **Gabarito** (OFL, autoalojada); botones en píldora; tarjetas redondeadas de color.
-- **Imágenes:** las ilustraciones propias de platos salen ahora en los dos accesos de Inicio (paella y fruta,
-  girando un poco al tocarlas) y en cada atajo; las listas y las claves son tarjetas.
-- **El semáforo no cambia:** verde, naranja, vino y ocre siguen siendo solo del veredicto (el verde ya no es el
-  color de los botones, así un botón nunca parece un «Sí»).
-- Icono nuevo: un plato con los tres puntos del semáforo sobre azul.
-- Controles ≥ 48 px y contrastes AA comprobados por la batería e2e (19/19).
+Lo que cambia es la forma, con las ilustraciones propias de platos:
+
+- **Inicio:** cada acceso lleva su plato asomando (paella en «Comer fuera», fruta en «En el súper»), en zigzag:
+  el segundo, en melocotón pastel y con el plato a la izquierda. Los platos giran un poco al tocarlos.
+- **Comer fuera y súper:** tres platos solapados junto al título, flotando despacio.
+- **Atajos:** de lista de filetes con flechas a un carrusel de platos grandes que se desliza con el dedo, con
+  fondos pastel alternos (arena, salvia, melocotón).
+- **Claves del embarazo:** tarjetas con su plato dibujado y los mismos tonos alternos.
+- **Claves desde Inicio:** tarjeta salvia en vez de una fila entre filetes.
+- Todo decorativo (aria-hidden), quieto con movimiento reducido; controles ≥ 48 px; e2e 19/19.

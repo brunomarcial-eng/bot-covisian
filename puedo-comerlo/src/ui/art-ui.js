@@ -39,6 +39,15 @@ export function tileArt(category) {
   return h('span', { class: 'tile-art', 'aria-hidden': 'true' }, svgNode(categoriaSvg(category, { decorativa: true, animada: false })));
 }
 
+// Cabecera de Comer fuera y del súper: tres platos que se solapan junto al título y flotan despacio.
+export function heroPlates(categories) {
+  return h(
+    'div',
+    { class: 'hero-plates', 'aria-hidden': 'true' },
+    categories.slice(0, 3).map((c, i) => h('span', { class: `hero-plate hero-plate--${i + 1}` }, svgNode(categoriaSvg(c, { decorativa: true, animada: false })))),
+  );
+}
+
 // Inicio: un cuenco pequeño con vapor junto al título (decorativo, ligero: tres trazos que suben y se apagan).
 export function homePlate() {
   const wrap = h('div', { class: 'home-plate', 'aria-hidden': 'true' });

@@ -2,6 +2,7 @@
 
 import { addHistory, setResult } from '../store.js';
 import { h, fill } from './dom.js';
+import { heroPlates } from './art-ui.js';
 import { shortcutList, sectionHead } from './components.js';
 import { classifyItem, worstOf, platosLeidos, NOTICE_CARTA_OCR } from './recalc.js';
 import { galleryInput, photoFlow, readingView } from './photo.js';
@@ -45,13 +46,15 @@ export function render(ctx) {
   const intro = h('p', { class: 'lead' }, 'Foto de la carta, o el plato escrito. Si no se lee, no lo invento.');
   const body = h('div', { class: 'fuera-body' });
   const gallery = galleryInput((file) => readPhoto(file));
-  main.append(h('h1', null, 'Comer fuera'), intro, body, gallery);
+  const hero = heroPlates(['arroz', 'ensalada', 'pescado']);
+  main.append(hero, h('h1', null, 'Comer fuera'), intro, body, gallery);
 
   let flow = null;
 
   function showHome(message = null) {
     flow = null;
     intro.hidden = false;
+    hero.hidden = false;
     fill(body, 
       message,
       h(
@@ -72,6 +75,7 @@ export function render(ctx) {
 
   function startCamera() {
     intro.hidden = true;
+    hero.hidden = true;
     flow = photoFlow(body, {
       signal,
       subject: 'la carta',
@@ -95,6 +99,7 @@ export function render(ctx) {
     if (flow) flow.destroy();
     flow = null;
     intro.hidden = true;
+    hero.hidden = true;
     const view = readingView(body, blob, 'Preparando la foto…');
     let res = null;
     try {

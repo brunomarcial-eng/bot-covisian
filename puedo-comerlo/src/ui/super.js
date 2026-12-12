@@ -6,7 +6,7 @@ import { h, fill } from './dom.js';
 import { classifyItem, NOTICE_ETIQUETA_OCR } from './recalc.js';
 import { galleryInput, photoFlow, readingView } from './photo.js';
 import { atajos, cleanItems } from './fuera.js';
-import { loadingStatus } from './art-ui.js';
+import { loadingStatus, heroPlates } from './art-ui.js';
 import { LABEL_BUTTON, DEFAULT_TOPICS } from './etiqueta-ui.js';
 import { navigate, replaceQuietly } from './router.js';
 
@@ -47,7 +47,8 @@ export function render(ctx) {
   const intro = h('p', { class: 'lead' }, 'El código consulta Open Food Facts. Si no está, fotografía los ingredientes.');
   const body = h('div', { class: 'super-body' });
   const gallery = galleryInput((file) => readLabel(file));
-  main.append(h('h1', null, 'En el súper'), intro, body, gallery);
+  const hero = heroPlates(['pan', 'pasta', 'fruta']);
+  main.append(hero, h('h1', null, 'En el súper'), intro, body, gallery);
 
   let scanner = null;
   let flow = null;
@@ -75,6 +76,7 @@ export function render(ctx) {
     backToResult = false;
     if (!ingredients) labelCtx = null;
     intro.hidden = false;
+    hero.hidden = false;
 
     const scanBtn = h(
       'button',
@@ -145,6 +147,7 @@ export function render(ctx) {
   // ---------- Escáner ----------
   async function startScan() {
     intro.hidden = true;
+    hero.hidden = true;
     const video = h('video', { playsinline: true, muted: true, autoplay: true, 'aria-label': 'Vista de la cámara' });
     video.muted = true;
     const heading = h('h2', { class: 'visually-hidden', tabindex: '-1' }, 'Escanear el código');
@@ -202,6 +205,7 @@ export function render(ctx) {
     lastCode = code;
     labelCtx = null;
     intro.hidden = false;
+    hero.hidden = false;
     const ctl = new AbortController();
     const onAbort = () => ctl.abort();
     signal.addEventListener('abort', onAbort, { once: true });
@@ -291,6 +295,7 @@ export function render(ctx) {
   function startLabel() {
     stopScanner();
     intro.hidden = true;
+    hero.hidden = true;
     flow = photoFlow(body, {
       signal,
       subject: labelCtx ? 'los ingredientes' : 'la etiqueta',
@@ -308,6 +313,7 @@ export function render(ctx) {
     flow = null;
     stopScanner();
     intro.hidden = true;
+    hero.hidden = true;
     const view = readingView(body, blob, 'Preparando la foto…');
     let res = null;
     try {

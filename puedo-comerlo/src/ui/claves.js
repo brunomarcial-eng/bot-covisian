@@ -4,6 +4,19 @@
 import { CLAVES, CLAVE_BY_ID } from '../engine/claves.js';
 import { h, uid } from './dom.js';
 import { replaceQuietly } from './router.js';
+import { thumbArt } from './art-ui.js';
+
+// Un plato dibujado por tema (decorativo): dónde suele estar ese riesgo.
+const ART = {
+  listeria: 'queso',
+  toxoplasmosis: 'embutido',
+  mercurio: 'pescado',
+  'huevo-crudo': 'huevo',
+  'pescado-crudo': 'marisco',
+  alcohol: 'bebida',
+  cafeina: 'postre',
+  hierbas: 'ensalada',
+};
 
 function list(items, cls) {
   return h('ul', { class: cls }, items.map((t) => h('li', null, t)));
@@ -40,6 +53,7 @@ export function render({ main, segs }) {
     const btn = h(
       'button',
       { type: 'button', class: 'clave-head', id: `${panelId}-t`, 'aria-expanded': 'false', 'aria-controls': panelId },
+      ART[c.id] ? thumbArt(ART[c.id]) : null,
       h('span', { class: 'clave-head-text' }, h('span', { class: 'clave-title' }, c.titulo), h('span', { class: 'clave-resumen' }, c.resumen)),
       state,
     );
