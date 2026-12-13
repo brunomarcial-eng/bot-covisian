@@ -26,6 +26,12 @@ const MSG_INGREDIENTES = 'No he podido leer los ingredientes. Acércala, con bue
 const MSG_RED = 'No he podido consultar Open Food Facts. Revisa la conexión o fotografía los ingredientes.';
 export const MSG_APUNTADO =
   'Sin cobertura. Lo he apuntado: en cuanto vuelva la conexión lo miro y te sale en Inicio. Si lo necesitas ya, fotografía los ingredientes.';
+// Sin cobertura, el motivo cambia lo que conviene hacer: si el móvil aún no tiene los productos guardados,
+// se dice cómo prepararlos; si los tiene, es que este producto no está entre ellos.
+const MSG_APUNTADO_SIN_CATALOGO =
+  'Sin cobertura, y este móvil aún no tiene guardados los productos del súper. Lo he apuntado: en cuanto vuelva la conexión lo miro y te sale en Inicio. Para la próxima vez, con wifi, ve a Ajustes y pulsa «Preparar ahora». Si lo necesitas ya, fotografía los ingredientes.';
+const MSG_APUNTADO_NO_GUARDADO =
+  'Sin cobertura, y este producto no está entre los que guardo en el móvil. Lo he apuntado: en cuanto vuelva la conexión lo miro y te sale en Inicio. Si lo necesitas ya, fotografía los ingredientes.';
 const APUNTAR_TRAS_MS = 5000;
 const MSG_ETIQUETA = 'No he podido leer la etiqueta. Acércala, con buena luz.';
 
@@ -285,10 +291,19 @@ export function render(ctx) {
   }
 
   // Sin cobertura: se apunta el código y se mira solo cuando vuelva (src/pendientes.js).
-  function apuntar(code) {
+  async function apuntar(code) {
     addPending(code);
     labelCtx = { product: null, code, topics: DEFAULT_TOPICS };
-    showHome({ message: messageBox(MSG_APUNTADO, 'info'), labelFirst: true, ingredients: true });
+    let msg = MSG_APUNTADO;
+    try {
+      const { catalogo } = await import('../capture/catalogo.js');
+      const e = await catalogo().estado();
+      if (e.disponible) msg = e.productos > 0 ? MSG_APUNTADO_NO_GUARDADO : MSG_APUNTADO_SIN_CATALOGO;
+    } catch {
+      // Sin saber cómo está el catálogo, el aviso general.
+    }
+    if (signal.aborted) return;
+    showHome({ message: messageBox(msg, 'info'), labelFirst: true, ingredients: true });
   }
 
   // ---------- Foto de la etiqueta (suelta o de los ingredientes de un producto) ----------

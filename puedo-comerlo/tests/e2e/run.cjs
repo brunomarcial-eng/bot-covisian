@@ -3056,6 +3056,7 @@ async function s19(t, browser) {
   await page.waitForFunction(() => /Lo he apuntado/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
   const apuntado = await bodyText(page);
   await t.check(/Lo he apuntado/.test(apuntado), 'Sin red: código desconocido → «Sin cobertura. Lo he apuntado»', short(apuntado, 300));
+  await t.check(/no está entre los que guardo/.test(apuntado), 'Sin red, con catálogo: dice que el producto no está entre los guardados', short(apuntado, 300));
   await t.shot('sin-red-apuntado');
 
   await ctx.route(`**/world.openfoodfacts.org/api/v2/product/${LATER}*`, (route) =>

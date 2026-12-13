@@ -10,7 +10,7 @@
 //   a la red, y la app sabe qué hacer si no hay.
 
 // <precache> — generado por scripts/sw.mjs, no editar a mano
-const VERSION = 'f0a682556036';
+const VERSION = '1fddeea9a54b';
 const PRECACHE = [
   './index.html',
   './styles.css',
