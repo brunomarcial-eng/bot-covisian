@@ -1,0 +1,96 @@
+{
+  "id": "pc01",
+  "alimento": "jamón serrano",
+  "foods_js": { "id": "jamon-curado", "level": "no", "label": "Mejor no" },
+  "consulta": "2026-12-13",
+  "fuentes": {
+    "F1": {
+      "organismo": "AESAN",
+      "documento": "Alimentación segura durante el embarazo. Consejos básicos para 40 semanas de tranquilidad (2.ª edición)",
+      "anio": 2024,
+      "enlace": "https://www.aesan.gob.es/dam/jcr:6f57a77f-541c-4c54-a124-543d65b1aaf1/alimentacion_segura_embarazo.pdf",
+      "fichero": "data/raw/2026-12-13/aesan_alimentacion_segura_embarazo.pdf"
+    },
+    "F2": {
+      "organismo": "AESAN",
+      "documento": "Evita la listeriosis: consejos prácticos para grupos de riesgo",
+      "anio": 2026,
+      "enlace": "https://www.aesan.gob.es/dam/jcr:b8fc1e69-c7a5-4d6c-98c0-e3b9fec5c4d6/Folleto_LISTERIOSIS.pdf",
+      "fichero": "data/raw/2026-12-13/aesan_folleto_listeriosis.pdf"
+    },
+    "F3": {
+      "organismo": "AESAN (Comité Científico)",
+      "documento": "Informe sobre riesgos microbiológicos asociados al consumo de determinados alimentos por mujeres embarazadas (AECOSAN-2014-001)",
+      "anio": 2014,
+      "enlace": "https://www.aesan.gob.es/dam/jcr:b5e6dcd9-dcd7-4df4-a94a-9e89c83f733e/MICROBIOLOGICOS_GESTANTES.pdf",
+      "fichero": "data/raw/2026-12-13/aesan_cc_riesgos_microbiologicos_gestantes.pdf"
+    }
+  },
+  "afirmaciones": [
+    {
+      "id": "A1",
+      "afirmacion": "Si no estás inmunizada frente a la toxoplasmosis, evita el jamón curado (y otros curados crudos). Consulta a tu médica si lo estás.",
+      "cita": "Si no estás inmunizada frente a la toxoplasmosis (consulta a tu médica o médico) evita el consumo de productos cárnicos crudos curados (chorizo, salchichón, salami, jamón curado…).",
+      "fuente": "F1", "pagina": 4, "estado": "V"
+    },
+    {
+      "id": "A2",
+      "afirmacion": "Cocinado a más de 70 ºC durante 2 minutos en el centro (croquetas, rehogados, pizzas) sí se puede comer.",
+      "cita": "Estos alimentos sí pueden consumirse después de cocinarse a más de 70 ºC durante 2 minutos en el centro del producto (en croquetas, rehogados, pizzas, …).",
+      "fuente": "F1", "pagina": 4, "estado": "V",
+      "tambien": { "fuente": "F2", "pagina": 10, "cita": "Productos cárnicos crudos curados si se cocinan a más de 70ºC durante 2 minutos (en croquetas, rehogados, pizzas, …)" }
+    },
+    {
+      "id": "A3",
+      "afirmacion": "Por la listeria, AESAN pide a los grupos de riesgo (entre ellos las embarazadas) evitar los curados crudos, jamón curado incluido.",
+      "cita": "EVITA: Productos cárnicos crudos curados (chorizo, salchichón, salami, jamón curado)",
+      "fuente": "F2", "pagina": 10, "estado": "V",
+      "nota": "Las embarazadas figuran como grupo de riesgo en la página 3 («Mujeres embarazadas y neonatos»)."
+    },
+    {
+      "id": "A4",
+      "afirmacion": "También hay que evitar los productos cárnicos loncheados.",
+      "cita": "Productos cárnicos loncheados y quesos loncheados o quesos rallados industriales.",
+      "fuente": "F1", "pagina": 4, "estado": "V"
+    },
+    {
+      "id": "A5",
+      "afirmacion": "La listeriosis es poco frecuente (para la frase de calma).",
+      "cita": "Aunque la listeriosis es poco frecuente y presenta baja prevalencia en comparación con otras zoonosis de transmisión alimentaria…",
+      "fuente": "F2", "pagina": 4, "estado": "V"
+    },
+    {
+      "id": "A6",
+      "afirmacion": "Si tienes fiebre, dolor muscular intenso, dolor de cabeza, rigidez de cuello o diarrea persistente, ve al médico.",
+      "cita": "Acude a tu médico si presentas alguno de estos síntomas y, en particular, si perteneces a uno de los grupos de riesgo.",
+      "fuente": "F2", "pagina": 3, "estado": "V"
+    },
+    {
+      "id": "A7",
+      "afirmacion": "Los consejos son generales; el control del embarazo lo hace un profesional sanitario.",
+      "cita": "Estos consejos son generales. El control del embarazo, incluidas las recomendaciones nutricionales en cada caso, debe realizarlo un profesional sanitario.",
+      "fuente": "F1", "pagina": 6, "estado": "V"
+    }
+  ],
+  "no_usar": [
+    {
+      "id": "N1",
+      "que": "«El jamón de larga curación no tiene toxoplasma.»",
+      "por_que": "El informe F3 (p. 23-24) cita un estudio sobre jamones de 14 meses sin parásitos viables, pero los propios autores piden más estudios y la recomendación oficial (F1 y F2) sigue siendo evitarlo. Decirlo invitaría a comerlo."
+    },
+    {
+      "id": "N2",
+      "que": "Cifras de gravedad de la listeriosis (por ejemplo, la mortalidad de F2, p. 4).",
+      "por_que": "Asusta y no ayuda a decidir; el guion explica el riesgo con calma."
+    }
+  ],
+  "veredicto": {
+    "level": "no",
+    "label": "Mejor no",
+    "porque": "Curado y sin cocinar: AESAN lo pone en la lista de «evita» por la listeria y, si no estás inmunizada, por la toxoplasmosis. Cocinado a más de 70 ºC, sí."
+  },
+  "diferencias_con_la_app": [
+    "La app dice «AESAN lo señala por toxoplasmosis» y nombra la listeria solo si va loncheado y envasado. El folleto de AESAN de 2026 (F2) pone el jamón curado en «evita» por la listeria, vaya o no loncheado.",
+    "La app no menciona que la recomendación por toxoplasmosis es para quien no está inmunizada (F1). El veredicto «Mejor no» no cambia, porque F2 lo pide igualmente por la listeria."
+  ]
+}
