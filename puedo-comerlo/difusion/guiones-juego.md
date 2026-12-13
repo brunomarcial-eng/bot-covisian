@@ -2,14 +2,26 @@
 
 Fecha: 13-12-2026. Colores, cuenta y etiquetas base: ver `redes.md`.
 
-**Cómo funciona.** Pregunta → cuenta atrás de 5 s con tic-tac («Responde en los comentarios») → resultado con su color → el porqué en una frase → qué tomar en su lugar → «¿No estás de acuerdo? Déjalo en comentarios». La app solo sale al final, en una línea.
+**Cómo funciona (v2, con voz y dibujos).** Una historia contada por una voz de mujer, con subtítulos palabra a palabra:
+1. Restaurante: una embarazada (dibujo) mira la carta. «Cena en un japonés. Y en la carta…»
+2. La carta, con el plato rodeado a mano. «¿Crees que una embarazada puede comer…?»
+3. Reloj de arena, 5 s, tic-tac y comentarios que van saliendo. «Tienes cinco segundos. Responde en los comentarios.»
+4. Sello con la respuesta y su color, con golpe y temblor. «Mejor no.»
+5. Lupa sobre el alimento con los microbios moviéndose. La frase de la app y la recomendación de la fuente.
+6. «En su lugar»: el plato tachado se va y entran las alternativas.
+7. Ella se lo pregunta al camarero (bocadillo con la pregunta de la app).
+8. Cierre: «¿No estás de acuerdo? Déjalo en comentarios», fuente y la app en una línea.
 
-**De dónde sale el texto.** Nivel, frase, porqué, alternativa, pregunta y fuente están **copiados de `src/engine/foods.js`**. El script (`scripts/videos-juego.cjs`) los lee directamente de ahí y se para si el alimento no está.
+**De dónde sale el texto.** Nivel, frase, porqué, alternativa, pregunta y fuente están **copiados de `src/engine/foods.js`**. El script los lee de ahí y se para si el alimento o la palabra no están. La escena del restaurante es ambientación: no dice nada del alimento.
 
-**Cómo se hace el vídeo.** `node scripts/videos-juego.cjs` (o `… tataki` para uno solo). Sale el MP4 listo para subir y su portada en `difusion/videos/`. Sonido generado por el script (tic-tac, campanilla y «pop»): sin música con derechos. Si quieres música, añádela al subir, desde la biblioteca de Instagram o YouTube.
+**Personas.** Bruno pidió que salga una mujer en un restaurante: son **dibujos** en el estilo de la app, nunca fotos ni personas reales.
+
+**Voz.** Voz femenina sintética «Dora» (Kokoro, licencia Apache 2.0), generada en el ordenador con `scripts/videos-voz.py`. Efectos y música de fondo generados por el script: nada con derechos.
+
+**Cómo se hace el vídeo.** `node scripts/videos-juego.cjs` (o `… tataki` para uno solo). Sale el MP4 listo para subir y su portada en `difusion/videos/`.
 
 **Común a todos**
-- ~21 s, vertical 1080×1920. Libres los 250 px de arriba y los 350 de abajo.
+- ~35 s, vertical 1080×1920. Libres los 250 px de arriba y los 350 de abajo.
 - En pantalla todo el rato: «Orientativa. No sustituye el consejo de tu matrona, ginecólogo o médico.»
 - Etiquetas base: `#embarazo #embarazada #primerembarazo #alimentacionembarazo #matrona #mamaprimeriza`.
 
