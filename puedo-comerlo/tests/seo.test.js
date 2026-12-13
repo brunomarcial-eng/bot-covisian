@@ -56,7 +56,8 @@ describe('páginas generadas', () => {
   test('sin JavaScript y con datos estructurados FAQPage válidos', () => {
     for (const p of pages) {
       const html = read(`embarazo/${p.slug}.html`);
-      assert.doesNotMatch(html, /<script(?![^>]*application\/ld\+json)/, `${p.food.id}: script`);
+      assert.doesNotMatch(html.replace('<script defer src="/_vercel/insights/script.js"></script>', ''), /<script(?![^>]*application\/ld\+json)/, `${p.food.id}: script`);
+      assert.ok(html.includes('/_vercel/insights/script.js'), `${p.food.id}: contador de visitas`);
       const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
       const faq = blocks.find((b) => b['@type'] === 'FAQPage');
       assert.ok(faq, `${p.food.id}: FAQPage`);
