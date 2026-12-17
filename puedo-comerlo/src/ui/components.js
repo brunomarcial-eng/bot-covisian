@@ -6,7 +6,9 @@ import { LEVEL_LABEL } from '../engine/levels.js';
 import { claveLabel, CLAVE_BY_ID } from '../engine/claves.js';
 import { addToList, isInList } from '../store.js';
 import { h, icon, levelMark, uid, announce, fill } from './dom.js';
-import { trimPhrase } from './phrase.js';
+import { trimPhrase, splitCondition } from './phrase.js';
+import { FOOD_BY_ID } from '../engine/index.js';
+import { fuentesDe, paginaDe, GUIA_REVISADA, SITE } from '../engine/paginas.js';
 import { categoryFor, answerArt, thumbArt } from './art-ui.js';
 
 const KNOWN = ['si', 'cuidado', 'no', 'duda'];
@@ -45,7 +47,9 @@ export function claveLink(id, { small = true } = {}) {
 }
 
 // Botón «Añadir a la lista». Cuando ya está, «En la lista» (aria-disabled, para no perder el foco).
+// En «Mejor no» no sale: la lista es para comprar o pedir, no para lo que conviene evitar.
 export function addToListButton(entry, { small = true, variant = 'secondary', inline = true } = {}) {
+  if (entry && entry.level === 'no') return null;
   const btn = h('button', {
     type: 'button',
     class: `btn btn--${variant}${small ? ' btn--small' : ''}${inline ? ' btn--inline' : ''}`,
@@ -66,9 +70,50 @@ export function addToListButton(entry, { small = true, variant = 'secondary', in
   return btn;
 }
 
+// «Fuente»: la guía oficial con enlace (la misma que citan las páginas públicas) y cuándo se revisó.
+function sourceLine(v) {
+  const food = v.foodId ? FOOD_BY_ID[v.foodId] : null;
+  const links = fuentesDe(food || { tags: Array.isArray(v.tags) ? v.tags : [], source: String(v.source || '') });
+  return h(
+    'div',
+    { class: 'more-source' },
+    links.length
+      ? links.map((f) => h('p', null, h('a', { class: 'text-link text-link--small', href: f.url, target: '_blank', rel: 'noopener' }, `Fuente: ${f.nombre}`)))
+      : h('p', null, `Fuente: ${v.source}`),
+    h('p', { class: 'more-revisada' }, `Guía revisada en ${GUIA_REVISADA}.`),
+  );
+}
+
+// Compartir una respuesta (con la pareja, con la matrona): el texto de la respuesta y, si sale de un alimento
+// de la guía, el enlace a su página pública. Sin «Compartir» del sistema, se copia al portapapeles.
+export function shareButton(v, title) {
+  const canShare = typeof navigator !== 'undefined' && (typeof navigator.share === 'function' || navigator.clipboard?.writeText);
+  if (!canShare) return null;
+  const lv = norm(v.level);
+  const food = v.foodId && (!Array.isArray(v.foodIds) || v.foodIds.length <= 1) ? FOOD_BY_ID[v.foodId] : null;
+  const url = food ? paginaDe(food).url : `${SITE}/`;
+  const name = capFirst(title) || 'Esto';
+  const text = `${name} en el embarazo: ${LEVEL_LABEL[lv]}. ${phraseOf(v)}`.trim() + '\nOrientativa. No sustituye el consejo de tu matrona, ginecólogo o médico.';
+  const btn = h('button', { type: 'button', class: 'btn btn--secondary btn--small btn--inline', dataset: { action: 'compartir' } }, icon('share', 18, 1.6), 'Compartir');
+  btn.addEventListener('click', async () => {
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ title: `¿Puedo comerlo? · ${name}`, text, url });
+      } else {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        announce('Copiado. Pégalo donde quieras compartirlo.');
+        fill(btn, icon('check', 18, 1.8), 'Copiado');
+      }
+    } catch (err) {
+      if (err && err.name !== 'AbortError') console.warn('Compartir:', err);
+    }
+  });
+  return btn;
+}
+
 // «Ver más»: botón (aria-expanded) + panel con detalle, pregunta, alternativa, notas y fuente.
 export function verdictMore(v, opts = {}) {
-  const { level = 2, fichaLink = true, listEntry = null, startOpen = false, extraMore = null, listButtonOpts = {}, ojoRest = null, hideQuestion = false } = opts;
+  const { level = 2, fichaLink = true, listEntry = null, startOpen = false, extraMore = null, listButtonOpts = {}, ojoRest = null, hideQuestion = false, hideAlternative = false } = opts;
   const moreId = uid('mas');
   const sub = `h${Math.min(level + 1, 6)}`;
   const parts = [];
@@ -86,7 +131,7 @@ export function verdictMore(v, opts = {}) {
     parts.push(h(sub, { class: 'more-label' }, 'Qué preguntar o mirar'));
     parts.push(h('p', null, v.question));
   }
-  if (v.alternative) {
+  if (v.alternative && !hideAlternative) {
     parts.push(h(sub, { class: 'more-label' }, 'Alternativa'));
     parts.push(h('p', null, v.alternative));
   }
@@ -107,10 +152,13 @@ export function verdictMore(v, opts = {}) {
     parts.push(claveLink(v.topics[0]));
   }
   if (extraMore) parts.push(extraMore);
-  if (v.source) parts.push(h('p', { class: 'more-source' }, `Fuente: ${v.source}`));
+  if (v.source) parts.push(sourceLine(v));
 
   const actions = [];
-  if (listEntry) actions.push(addToListButton(listEntry, listButtonOpts));
+  if (listEntry) {
+    const b = addToListButton(listEntry, listButtonOpts);
+    if (b) actions.push(b);
+  }
   if (fichaLink && v.foodId) {
     actions.push(
       h('a', { class: 'text-link', href: `#/ficha/${encodeURIComponent(v.foodId)}` }, 'Abrir la ficha', icon('arrow-right', 18, 1.5)),
@@ -170,9 +218,10 @@ export function phraseRedundant(v) {
 
 // «Ojo con esto»: avisos cortos del motor (`verdict.ojo`, 0–3) y, en «Con cuidado», la pregunta para el
 // camarero. Si el veredicto no trae `ojo` (motor antiguo), no sale nada. Devuelve { node, hasQuestion }.
-export function ojoBlock(v, { level = 2 } = {}) {
+export function ojoBlock(v, { level = 2, cond = null } = {}) {
   if (!v || !Array.isArray(v.ojo)) return { node: null, hasQuestion: false };
-  const lines = ojoLines(v, { raw: v.level === 'si' });
+  const c = cond ? cond.toLocaleLowerCase('es-ES') : null;
+  const lines = ojoLines(v, { raw: v.level === 'si' }).filter((t) => !c || !t.toLocaleLowerCase('es-ES').startsWith(c));
   const askQ = v.level === 'cuidado' && typeof v.question === 'string' && v.question.trim() !== '';
   if (!lines.length && !askQ) return { node: null, hasQuestion: false };
   const id = uid('ojo');
@@ -202,12 +251,19 @@ export function ojoLine(ojo) {
 //   eyebrow: línea pequeña encima (grupo de la guía)   sheet: dentro de una hoja
 //   actions: nodos bajo la frase (antes de «Ver más»)   listEntry: añade «Añadir a la lista» en «Ver más»
 export function verdictAnswer(v, opts = {}) {
-  const { level = 2, title = v.title, eyebrow = null, sheet = false, actions = null, hideName = false, afterPhrase = null } = opts;
+  const { level = 2, title = v.title, eyebrow = null, sheet = false, actions = null, hideName = false, afterPhrase = null, share = true } = opts;
   const lv = norm(v.level);
   const nameId = uid('nombre');
-  const phrase = phraseRedundant(v) ? '' : phraseOf(v);
-  const ojo = ojoBlock(v, { level });
-  const { button, panel } = verdictMore(v, { ...opts, hideQuestion: ojo.hasQuestion });
+  // «Sí, con moderación: …»: la condición va junto a la palabra grande; debajo, el resto de la frase.
+  const split = splitCondition(v.phrase, lv);
+  const phrase = split ? split.rest : phraseRedundant(v) ? '' : phraseOf(v);
+  const ojo = ojoBlock(v, { level, cond: split ? split.cond : null });
+  // En «Mejor no» y «Con cuidado», qué tomar en su lugar se ve sin abrir «Ver más».
+  const showAlt = (lv === 'no' || lv === 'cuidado') && typeof v.alternative === 'string' && v.alternative.trim() !== '';
+  const { button, panel } = verdictMore(v, { ...opts, hideQuestion: ojo.hasQuestion, hideAlternative: showAlt });
+  const altId = uid('alt');
+  const shareBtn = share ? shareButton(v, typeof title === 'string' ? title : v.title) : null;
+  const allActions = [].concat(actions || [], shareBtn || []).filter(Boolean);
   // La ilustración de la categoría del alimento (con los destellos del veredicto) flota junto al nombre.
   const cat = categoryFor({ foodId: v.foodId, title: typeof title === 'string' ? title : v.title, product: opts.product || null });
   return h(
@@ -215,6 +271,7 @@ export function verdictAnswer(v, opts = {}) {
     { class: `answer lv-${lv}${sheet ? ' answer--sheet' : ''}`, 'aria-labelledby': nameId, dataset: { level: lv } },
     eyebrow ? h('p', { class: 'eyebrow' }, eyebrow) : null,
     h('p', { class: 'answer-word' }, LEVEL_LABEL[lv]),
+    split ? h('p', { class: 'answer-cond' }, split.cond) : null,
     h(
       'div',
       { class: 'answer-main' },
@@ -223,8 +280,16 @@ export function verdictAnswer(v, opts = {}) {
       phrase ? h('p', { class: 'answer-phrase' }, phrase) : null,
     ),
     ojo.node,
+    showAlt
+      ? h(
+          'section',
+          { class: 'alt', 'aria-labelledby': altId },
+          h(`h${Math.min(level + 1, 6)}`, { class: 'alt-title', id: altId }, 'En su lugar'),
+          h('p', { class: 'alt-text' }, v.alternative.trim()),
+        )
+      : null,
     afterPhrase,
-    actions ? h('div', { class: 'answer-actions' }, actions) : null,
+    allActions.length ? h('div', { class: 'answer-actions' }, allActions) : null,
     button ? h('div', { class: 'more-bar' }, button) : null,
     panel,
   );

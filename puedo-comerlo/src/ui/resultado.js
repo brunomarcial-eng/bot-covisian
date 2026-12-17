@@ -7,6 +7,7 @@ import { verdictsForPayload, platosLeidos } from './recalc.js';
 import { LEVEL_LABEL } from '../engine/levels.js';
 import { setTone } from './tone.js';
 import { webNotice, needLabelBlock, labelChecks, DEFAULT_TOPICS } from './etiqueta-ui.js';
+import { afterAnswer } from './nudges.js';
 
 // Resumen de la carta: cuántos platos hay de cada nivel, del peor al mejor.
 function summary(items) {
@@ -158,6 +159,9 @@ export function render({ main, profile, setTab }) {
   // La carta, que son varias, se queda en crema y lleva el color en cada fila.
   const single = main.querySelector('.answer');
   if (single) setTone(single.dataset.level, { anchor: single.querySelector('.answer-word') });
+
+  const nudge = afterAnswer(profile);
+  if (nudge) main.append(nudge);
 
   let action = null;
   if (kind === 'carta') action = ['#/fuera?camara=1', 'Hacer otra foto'];

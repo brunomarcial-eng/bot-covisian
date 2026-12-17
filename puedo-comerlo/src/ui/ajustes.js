@@ -6,7 +6,7 @@ import { confirmBox } from './components.js';
 import { navigate } from './router.js';
 import { isStandalone } from './instalar.js';
 import { hayFirma, hechoPorAnio } from './firma.js';
-import { APP_VERSION } from '../app.js';
+import { GUIA_REVISADA } from '../engine/paginas.js';
 import { catalogo } from '../capture/catalogo.js';
 import { ocrListo, prepararTodo } from '../sinconexion.js';
 import { alergiasFieldset, otraField, dietaFieldset, checkedValues } from './profile-fields.js';
@@ -115,7 +115,7 @@ export function render({ main }) {
       'div',
       { class: 'firma' },
       hayFirma() ? h('p', { class: 'firma-autor' }, hechoPorAnio()) : null,
-      h('p', { class: 'firma-version' }, `¿Puedo comerlo? · versión ${APP_VERSION}`),
+      h('p', { class: 'firma-version' }, `¿Puedo comerlo? · Guía revisada en ${GUIA_REVISADA}`),
     ),
   );
 }

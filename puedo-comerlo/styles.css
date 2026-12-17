@@ -580,7 +580,7 @@ h1.answer-name { text-wrap: balance; }
 .more > :first-child { margin-top: var(--s2); }
 .more-notes { margin: 0 0 var(--s2); padding-left: var(--s5); }
 .more-notes li + li { margin-top: var(--s1); }
-.more p.more-source { color: var(--muted); font-size: 1rem; margin-top: var(--s4); }
+.more p.more-source, .more div.more-source { color: var(--muted); font-size: 1rem; margin-top: var(--s4); }
 .more-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2027,3 +2027,46 @@ body[data-screen="inicio"] .search-form { animation: rise 0.45s var(--ease) 0.2s
 @media (prefers-reduced-motion: reduce) {
   .hero-plate, .shortcuts > li { animation: none !important; }
 }
+
+/* ---------- Informe de experiencia de uso (diciembre de 2026) ---------- */
+/* «Sí, con moderación»: la condición va pegada a la palabra grande, en la misma letra y algo menor. */
+.answer-cond {
+  margin: var(--s1) 0 0;
+  font-family: var(--font-title);
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(1.75rem, 8vw, 2.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+  animation: cover-text 0.5s ease-out 0.25s both;
+}
+/* «En su lugar» a la vista en «Mejor no» y «Con cuidado». */
+.alt { margin-top: var(--s4); padding: var(--s3) var(--s4); border-radius: 1.1rem; border: 1px solid; border-color: color-mix(in srgb, currentColor 22%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); }
+.alt-title {
+  margin: 0 0 var(--s1);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.07em;
+  font-size: 1.0625rem;
+  line-height: 1.2;
+}
+.alt-text { margin: 0; font-size: 1.125rem; line-height: 1.42; text-wrap: pretty; }
+.more-source a { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .answer-cond { animation: none; } }
+.privacy-line { margin: var(--s3) 0 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.45; }
+.is-cover .privacy-line { animation: cover-text 0.55s var(--ease) 0.8s both; }
+@media (prefers-reduced-motion: reduce) { .is-cover .privacy-line { animation: none; } }
+.dudas { margin-top: var(--s3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.dudas-label { margin: 0; color: var(--muted); font-size: 0.9375rem; }
+.dudas .chips { margin: 0; }
+.parecidos { margin-top: var(--s5); }
+.pedir { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.pedir > p:first-child { margin: 0; font-size: 1.0625rem; line-height: 1.45; }
+.pedir .actions { margin-top: var(--s3); }
+.pedir .meta { margin-top: var(--s2); }
+.more-source p { margin: 0; }
+.more-revisada { color: inherit; opacity: 0.8; font-size: 0.9375rem; }
+.parecidos .chip { background: transparent; border-color: currentColor; color: inherit; }

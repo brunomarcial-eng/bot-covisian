@@ -660,3 +660,26 @@ Lo que cambia es la forma, con las ilustraciones propias de platos:
 - **Claves del embarazo:** tarjetas con su plato dibujado y los mismos tonos alternos.
 - **Claves desde Inicio:** tarjeta salvia en vez de una fila entre filetes.
 - Todo decorativo (aria-hidden), quieto con movimiento reducido; controles ≥ 48 px; e2e 19/19.
+
+## Informe de experiencia de uso (diciembre de 2026)
+
+Un experto en experiencia de uso probó la app como una usuaria que llega desde un vídeo. Qué se hizo con cada punto:
+
+1. **Arranque de 4 pasos → 1 pantalla.** Portada con «Empezar», el aviso y la privacidad en una línea. Las alergias
+   y dietas ya no se preguntan al llegar: tras la primera respuesta sale una línea «¿Alguna alergia, intolerancia o
+   dieta? Márcala» que lleva a Ajustes (se cierra con la X y no vuelve). Después, la de instalarla. Un enlace a una
+   respuesta concreta (`#/buscar`, `#/ficha`, `#/claves`), p. ej. desde las páginas públicas, entra directo, sin
+   portada. Bajo el buscador de Inicio, «Lo más preguntado»: sushi, jamón, café.
+2. **Confianza.** Cada respuesta enlaza su guía oficial concreta (la misma que las páginas públicas:
+   `src/engine/paginas.js`, compartido con `scripts/seo.mjs`) y dice «Guía revisada en diciembre de 2026». En Ajustes,
+   «versión 0.9» pasa a la fecha de revisión. **Pendiente de Bruno:** dominio propio.
+3. **Matiz en el titular.** Un «Sí, con…» lleva la condición bajo la palabra grande («Sí / con moderación») y debajo el
+   resto («Tope orientativo de 200 mg de cafeína al día»). En «Mejor no» y «Con cuidado», «En su lugar» se ve sin
+   abrir «Ver más».
+4. **Sin callejones.** Si no hay respuesta: «¿Buscabas esto?» con hasta 3 alimentos parecidos, y «Pedir esta ficha»
+   (`/api/pedir` → Supabase, tabla `peticiones`: solo el texto del plato y cuántas veces se pide; sin lectura pública).
+   Y «Compartir» en cada respuesta (con el enlace a su página pública si la tiene).
+5. **Motivo para volver.** Favoritos ya existían (ficha → «Guardar en favoritos», se ven en Lista). Instalar: tras una
+   respuesta útil. **No se hace** la semana de embarazo: la especificación prohíbe datos clínicos y la guía de
+   AESAN no cambia con la semana, así que no aportaría nada a la respuesta.
+6. **«Añadir a la lista» ya no sale en «Mejor no».**

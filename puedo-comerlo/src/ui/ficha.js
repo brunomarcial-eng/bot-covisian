@@ -5,6 +5,7 @@ import { addHistory, isFavorite, toggleFavorite } from '../store.js';
 import { h, icon, announce, fill } from './dom.js';
 import { verdictAnswer, addToListButton } from './components.js';
 import { setTone } from './tone.js';
+import { afterAnswer } from './nudges.js';
 
 export function render({ main, segs, profile }) {
   const id = segs[1] || '';
@@ -52,5 +53,7 @@ export function render({ main, segs, profile }) {
       favBtn,
     ),
   );
+  const nudge = afterAnswer(profile);
+  if (nudge) main.append(nudge);
   setTone(v.level, { anchor: main.querySelector('.answer-word') });
 }

@@ -99,9 +99,11 @@ function render() {
   const { segs, params } = parseHash();
   const name = segs[0] || '';
 
-  // Sin arranque hecho → siempre al arranque. Con arranque hecho, el arranque no vuelve.
+  // Sin arranque hecho → al arranque, salvo que llegue a una respuesta concreta (un enlace de una página
+  // pública o de alguien que la comparte): esa respuesta va primero; el pie con el aviso está siempre.
+  // Con arranque hecho, el arranque no vuelve.
   if (!isOnboarded()) {
-    if (name !== 'arranque' && name !== 'aviso') {
+    if (!['arranque', 'aviso', 'buscar', 'ficha', 'claves'].includes(name)) {
       navigate('#/arranque/1', { replace: true });
       return;
     }

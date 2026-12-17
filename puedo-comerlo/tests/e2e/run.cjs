@@ -511,15 +511,33 @@ async function seed(page, t, profile = {}) {
   }
 }
 
+// «Añadir a la lista» ya no sale en «Mejor no». Para probar la lista con esas filas, se añaden como lo haría el
+// botón (misma entrada), desde la propia app. Con botón (Sí, Con cuidado, No estoy segura), se toca el botón.
+async function addToListOrSeed(page, { q = null, foodId = null } = {}) {
+  const btn = page.getByRole('button', { name: /^Añadir a la lista$/ }).filter({ visible: true });
+  if (await btn.count()) { await btn.first().click(); await page.waitForTimeout(80); return 'boton'; }
+  await page.evaluate(async ({ q, foodId }) => {
+    const s = await import('/src/store.js');
+    const e = await import('/src/engine/index.js');
+    const profile = s.getProfile();
+    if (foodId) {
+      const v = e.verdictForFood(foodId, profile);
+      s.addToList({ via: 'guia', title: e.FOOD_BY_ID[foodId].name, level: v.level, phrase: v.phrase, foodId });
+    } else {
+      const v = e.classifyText(q, {}, profile);
+      s.addToList({ via: 'busqueda', title: q, level: v.level, phrase: v.phrase, foodId: v.foodId || null, payload: { kind: 'texto', text: q } });
+    }
+  }, { q, foodId });
+  return 'sembrado';
+}
+
+// El arranque es una sola pantalla; el perfil se marca en Ajustes.
 async function onboardUI(page, p) {
   await openApp(page, '#/');
-  await tap(page, 'Seguir');                       // 1 → 2 alergias
-  for (const a of p.alergias || []) await tap(page, ALERGIAS[a], { loose: false });
-  if (p.otra) await page.locator('input[name=otra]').fill(p.otra);
-  await tap(page, 'Seguir');                       // 2 → 3 dietas
-  for (const d of p.dieta || []) await tap(page, DIETAS[d], { loose: false });
-  await tap(page, 'Seguir');                       // 3 → 4 privacidad
   await tap(page, 'Empezar');
+  await appReady(page);
+  await page.evaluate((prof) => localStorage.setItem('pc.v1.profile', JSON.stringify(prof)), p);
+  await page.reload({ waitUntil: 'load' });
   await appReady(page);
 }
 
@@ -608,7 +626,7 @@ async function portadaChecks(t, page, label) {
   const c = await page.evaluate(() => {
     const art = document.querySelector('.cover-art');
     const main = document.querySelector('main');
-    const seguir = [...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Seguir');
+    const seguir = [...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Empezar');
     const note = document.querySelector('.disclaimer-note');
     const foot = [...document.querySelectorAll('footer, [role=contentinfo]')][0];
     const sr = seguir && seguir.getBoundingClientRect();
@@ -636,11 +654,11 @@ async function portadaChecks(t, page, label) {
   await t.check(c.opac.length === 12 && c.opac.every((o) => o > 0.99), `${L}: tras la entrada los 12 platos tienen opacidad 1`, c.opac.join(','));
   await t.check(c.svgText === 0, `${L}: el SVG de la mesa no contiene <text>, <image> ni <foreignObject>`, String(c.svgText));
   await t.check(c.isCover, `${L}: main.is-cover`);
-  await t.check(c.steps === 'Paso 1 de 4' && c.bar === 4, `${L}: «Paso 1 de 4» y barra de 4 pasos`, JSON.stringify({ s: c.steps, bar: c.bar }));
-  await t.check(!!c.seguir && c.seguir.top >= 0 && c.seguir.bottom <= c.innerH && c.seguir.bottom <= c.footTop, `${L}: «Seguir» dentro del viewport y por encima del pie (sin hacer scroll)`, JSON.stringify({ seguir: c.seguir, footTop: c.footTop, innerH: c.innerH }));
+  await t.check(c.steps === null && c.bar === 0, `${L}: una sola pantalla, sin «Paso 1 de N» ni barra de pasos`, JSON.stringify({ s: c.steps, bar: c.bar }));
+  await t.check(!!c.seguir && c.seguir.top >= 0 && c.seguir.bottom <= c.innerH && c.seguir.bottom <= c.footTop, `${L}: «Empezar» dentro del viewport y por encima del pie (sin hacer scroll)`, JSON.stringify({ seguir: c.seguir, footTop: c.footTop, innerH: c.innerH }));
   if (c.seguir) t.info(`${L}: holgura entre «Seguir» y el pie`, `${c.footTop - c.seguir.bottom}px · mesa ${c.svgW}×${c.artH}`);
-  await t.check(c.seguir && c.seguir.h >= 47.5, `${L}: «Seguir» ≥ 48 px`, String(c.seguir && c.seguir.h));
-  await t.check(c.noteAfter && c.noteText === 'Es una guía orientativa, no una app médica. No hay un médico detrás y no sustituye a tu matrona, a tu ginecólogo ni a tu médico.', `${L}: .disclaimer-note va DESPUÉS de «Seguir» con su texto`, c.noteText);
+  await t.check(c.seguir && c.seguir.h >= 47.5, `${L}: «Empezar» ≥ 48 px`, String(c.seguir && c.seguir.h));
+  await t.check(c.noteAfter && c.noteText === 'Es una guía orientativa, no una app médica. No hay un médico detrás y no sustituye a tu matrona, a tu ginecólogo ni a tu médico.', `${L}: .disclaimer-note va DESPUÉS de «Empezar» con su texto`, c.noteText);
   await t.check(c.scrollW <= c.innerW + 1, `${L}: sin scroll horizontal`, `${c.scrollW}/${c.innerW}`);
   const f = await footerState(page);
   await t.check(f.found && f.ok, `${L}: pie literal visible y no tapado`, f.found ? JSON.stringify(f.all) : 'no encontrado');
@@ -663,9 +681,9 @@ async function s1(t, browser) {
     await t.check(f.found && f.ok, `${label}: pie literal visible en el viewport y no tapado`, f.found ? JSON.stringify(f.all) : 'no encontrado; parecido: ' + JSON.stringify(f.partial));
   };
   const seguirEnabled = async (n) => {
-    const b = await find(page, 'Seguir', { timeout: 2000, loose: false });
+    const b = await find(page, 'Empezar', { timeout: 2000, loose: false });
     const off = !b || (await b.isDisabled().catch(() => false)) || (await b.getAttribute('aria-disabled')) === 'true';
-    await t.check(!off, `Paso ${n}: «Seguir» no se desactiva (sin haber elegido nada)`);
+    await t.check(!off, `Paso ${n}: «Empezar» no se desactiva`);
   };
 
   // --- Paso 1: portada
@@ -674,91 +692,30 @@ async function s1(t, browser) {
   await t.check(await seen(page, TXT.app), 'Portada: título «¿Puedo comerlo?»');
   await t.check(await seen(page, TXT.portada), 'Portada: texto literal «Para la carta y para el súper…»');
   await t.check(await seen(page, FOOTER), 'Portada: disclaimer literal');
-  await t.check(!!(await find(page, 'Seguir', { timeout: 2000, loose: false })), 'Portada: botón «Seguir»');
+  await t.check(!!(await find(page, 'Empezar', { timeout: 2000, loose: false })), 'Portada: botón «Empezar»');
   await portadaChecks(t, page, '390×844');
   await page.setViewportSize({ width: 360, height: 740 });
   await page.waitForTimeout(500);
   await portadaChecks(t, page, '360×740');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(400);
-  let si = await stepInfo();
-  await t.check(si.count === 'Paso 1 de 4', 'Portada: «Paso 1 de 4» (.steps-count)', JSON.stringify(si));
+  const si = await stepInfo();
+  await t.check(si.count === null, 'Portada: una sola pantalla (sin «Paso 1 de N»)', JSON.stringify(si));
   await t.check(si.back.length === 0, 'Portada: sin botón «Atrás»', JSON.stringify(si.back));
-  await seguirEnabled(1);
-  await pieOk('Paso 1');
-  arranque.push(['1', await bodyText(page)]);
+  const txt1 = await bodyText(page);
+  await t.check(/sin cuenta/i.test(txt1) && /m[oó]vil/i.test(txt1), 'Portada: privacidad en una línea (sin cuenta, se queda en el móvil)', short(txt1, 400));
+  await t.check(!!(await page.locator('a[href="#/aviso"]').count()), 'Portada: enlace a «Privacidad»');
+  await pieOk('Portada');
+  arranque.push(['1', txt1]);
   await collect('arranque-1');
   await t.shot('portada');
-  await tap(page, 'Seguir');
-
-  // --- Paso 2: alergias e intolerancias
-  await t.check(/arranque\/2/.test(await waitHash(page, /arranque\/2/)), 'Paso 2 en #/arranque/2', await getHash(page));
-  si = await stepInfo();
-  await t.check(si.count === 'Paso 2 de 4', 'Paso 2: «Paso 2 de 4»', JSON.stringify(si));
-  await t.check(si.back.length === 1 && /atr[aá]s/i.test(si.back[0]), 'Paso 2: botón «Atrás» (.back-btn)', JSON.stringify(si.back));
-  await t.check(si.h1.includes('Alergias e intolerancias'), 'Paso 2: título «Alergias e intolerancias»', JSON.stringify(si.h1));
-  for (const a of Object.values(ALERGIAS)) await t.check(!!(await find(page, a, { timeout: 1500, loose: false })), `Paso 2: alergia «${a}»`);
-  await t.check(await seen(page, 'Otra cosa que no quieras comer', { timeout: 1500 }), 'Paso 2: campo «Otra cosa que no quieras comer»');
-  await seguirEnabled(2);
-  await pieOk('Paso 2');
-  arranque.push(['2', await bodyText(page)]);
-  // «Atrás» vuelve a la portada, y «Seguir» sin elegir nada avanza
-  await tap(page, /^atr[aá]s$/i, { loose: false });
-  await t.check(/arranque\/1/.test(await waitHash(page, /arranque\/1/)), '«Atrás» del paso 2 vuelve a #/arranque/1', await getHash(page));
-  await tap(page, 'Seguir');
-  await t.check(/arranque\/2/.test(await waitHash(page, /arranque\/2/)), 'Otra vez en el paso 2', await getHash(page));
-  await tap(page, ALERGIAS.leche, { loose: false });
-  const free = page.locator('input[name=otra]').filter({ visible: true });
-  if (await free.count()) {
-    const f = free.first();
-    const ml = await f.getAttribute('maxlength');
-    await f.fill('x'.repeat(250));
-    const len = (await f.inputValue()).length;
-    await t.check(ml === '200' && len <= 200, 'Campo «Otra cosa» limitado a 200 caracteres', `maxlength=${ml}, admite ${len}`);
-    await f.fill('cilantro');
-  } else await t.check(false, 'Paso 2: campo libre corto para «otra cosa»');
-  await collect('arranque-2');
-  await t.shot('paso-2');
-  await tap(page, 'Seguir');
-  const pAfter2 = parseJSON((await storage(page))['pc.v1.profile'], {});
-  await t.check(JSON.stringify(pAfter2.alergias) === '["leche"]' && pAfter2.otra === 'cilantro', 'Al avanzar del paso 2 se guarda el perfil (leche, cilantro)', JSON.stringify(pAfter2));
-
-  // --- Paso 3: dietas y restricciones
-  await t.check(/arranque\/3/.test(await waitHash(page, /arranque\/3/)), 'Paso 3 en #/arranque/3', await getHash(page));
-  si = await stepInfo();
-  await t.check(si.count === 'Paso 3 de 4', 'Paso 3: «Paso 3 de 4»', JSON.stringify(si));
-  await t.check(si.h1.includes('Dietas y restricciones'), 'Paso 3: título «Dietas y restricciones»', JSON.stringify(si.h1));
-  for (const d of Object.values(DIETAS)) await t.check(!!(await find(page, d, { timeout: 1500, loose: false })), `Paso 3: opción «${d}»`);
-  await seguirEnabled(3);
-  await pieOk('Paso 3');
-  arranque.push(['3', await bodyText(page)]);
-  await tap(page, DIETAS.vegetariana, { loose: false });
-  await tap(page, DIETAS.sin_lactosa, { loose: false });
-  await collect('arranque-3');
-  await t.shot('paso-3');
-  await tap(page, 'Seguir');
-
-  // --- Paso 4: privacidad
-  await t.check(/arranque\/4/.test(await waitHash(page, /arranque\/4/)), 'Paso 4 en #/arranque/4', await getHash(page));
-  si = await stepInfo();
-  await t.check(si.count === 'Paso 4 de 4', 'Paso 4: «Paso 4 de 4»', JSON.stringify(si));
-  const txt4 = await bodyText(page);
-  arranque.push(['4', txt4]);
-  await t.check(/semana/i.test(txt4) && /anal[ií]tica/i.test(txt4), 'Privacidad: no pedimos semana ni analíticas', short(txt4, 300));
-  await t.check(/m[oó]vil/i.test(txt4) && /cuenta/i.test(txt4), 'Privacidad: se queda en este móvil y no hay cuenta');
-  await t.check(/no se guarda/i.test(txt4) && /reglas/i.test(txt4), 'Privacidad: la foto no se guarda; reglas fijas');
-  await t.check(await seen(page, FOOTER), 'Paso 4: pie literal');
-  await pieOk('Paso 4');
-  await collect('arranque-4');
-  await t.shot('paso-4');
-  const pasoFuera = await page.evaluate(() => { location.hash = '#/arranque/5'; return null; }).then(() => waitHash(page, /arranque\/[1-4]/, 3000));
-  await t.check(/arranque\/[1-4]/.test(pasoFuera), 'No existe el paso 5: #/arranque/5 vuelve a un paso válido', pasoFuera);
-  await go(page, '#/arranque/4');
+  const pasoFuera = await page.evaluate(() => { location.hash = '#/arranque/2'; return null; }).then(() => waitHash(page, /arranque\/1/, 3000));
+  await t.check(/arranque\/1/.test(pasoFuera), 'Ya no hay paso 2: #/arranque/2 vuelve a la portada', pasoFuera);
   await tap(page, 'Empezar', { loose: false });
 
   // (c) el arranque no habla de embutidos, jamón ni AESAN
   const malos = arranque.filter(([, tx]) => NO_EMBUTIDOS.test(tx)).map(([n, tx]) => `paso ${n}: «${(tx.match(NO_EMBUTIDOS) || [''])[0]}»`);
-  await t.check(malos.length === 0, 'El arranque (4 pasos) no contiene «embutido», «jamón», «AESAN», toxoplasmosis ni «¿Qué has decidido?»', malos.join(' | '));
+  await t.check(malos.length === 0, 'El arranque no contiene «embutido», «jamón», «AESAN», toxoplasmosis ni «¿Qué has decidido?»', malos.join(' | '));
   await t.check(!arranque.some(([, tx]) => /Solo si van cocinados|Los como, y quiero ver|No quiero comer embutidos/i.test(tx)), 'El arranque no ofrece ninguna de las tres opciones de embutidos');
 
   await t.check(await seen(page, TXT.inicio, { timeout: 8000 }), 'Tras «Empezar» llega a «¿Qué vas a comer?»', await getHash(page));
@@ -771,8 +728,8 @@ async function s1(t, browser) {
   await t.shot('inicio');
   const st = await storage(page);
   const prof = parseJSON(st['pc.v1.profile'], {});
-  await t.check(JSON.stringify(prof.alergias) === '["leche"]' && prof.otra === 'cilantro' && JSON.stringify([...(prof.dieta || [])].sort()) === '["sin_lactosa","vegetariana"]',
-    'Perfil guardado en pc.v1.profile = alergias [leche] / otra «cilantro» / dieta [vegetariana, sin_lactosa]', st['pc.v1.profile']);
+  await t.check(Array.isArray(prof.alergias) && !prof.alergias.length && !prof.otra && Array.isArray(prof.dieta) && !prof.dieta.length,
+    'El arranque no pregunta nada: perfil vacío en pc.v1.profile', st['pc.v1.profile']);
   await t.check(Object.keys(st).every((k) => k.startsWith('pc.v1.')), 'Todo lo guardado usa el prefijo pc.v1.', Object.keys(st).join(', '));
   await t.check(st['pc.v1.onboarded'] === 'true', 'pc.v1.onboarded = true tras «Empezar»', String(st['pc.v1.onboarded']));
   await page.reload({ waitUntil: 'load' }); await appReady(page);
@@ -906,8 +863,10 @@ async function s3(t, browser) {
   await t.check(!/\b\d+ (resultados?|alimentos?|fichas?|coincidencias?)\b/i.test(tb), 'Buscar no muestra contador de resultados', short(tb, 200));
   const nHeads = await page.locator('main h2, [role=main] h2').count();
   t.info('Encabezados h2 en Buscar con respuesta', String(nHeads));
-  // «Añadir a la lista» a la vista sin abrir «Ver más»; «Ver la ficha» porque sushi es un único alimento
-  await t.check(!!(await find(page, 'Añadir a la lista', { timeout: 1500, loose: false })), '«Añadir a la lista» visible en la respuesta (sin «Ver más»)');
+  // Sushi es «Mejor no»: sin «Añadir a la lista» (la lista es para lo que se puede comprar o pedir);
+  // «Ver la ficha» porque sushi es un único alimento
+  await t.check(!(await find(page, 'Añadir a la lista', { timeout: 800, loose: false })), '«Mejor no» (sushi): sin «Añadir a la lista»');
+  await t.check(!!(await find(page, 'Compartir', { timeout: 1500, loose: false })), 'Respuesta: botón «Compartir» a la vista');
   const verFicha = page.getByRole('link', { name: /^Ver la ficha$/ }).filter({ visible: true });
   await t.check((await verFicha.count()) === 1 && /ficha\/pescado-crudo/.test((await verFicha.first().getAttribute('href')) || ''), '«Ver la ficha» visible (sushi = un único alimento) → #/ficha/pescado-crudo', await verFicha.first().getAttribute('href').catch(() => 'no está'));
   const hist = parseJSON((await storage(page))['pc.v1.history'], []);
@@ -950,7 +909,7 @@ async function s3(t, browser) {
     const pf = await askBuscar(page, 'sushi flameado');
     await t.check(pf && pf.label === 'Mejor no', '«sushi flameado» → «Mejor no»', pf ? `${pf.label} — ${short(pf.card)}` : 'sin respuesta');
     await t.check((await page.getByRole('link', { name: /^Ver la ficha$/ }).filter({ visible: true }).count()) === 0, '«sushi flameado» (varios alimentos) no enseña «Ver la ficha»');
-    await t.check(!!(await find(page, 'Añadir a la lista', { timeout: 1000, loose: false })), '«sushi flameado»: «Añadir a la lista» sí se ve');
+    await t.check(!(await find(page, 'Añadir a la lista', { timeout: 800, loose: false })), '«sushi flameado» («Mejor no»): sin «Añadir a la lista»');
     await snap(page, t, 'buscar-sushi-flameado');
     await t.shot('sushi-flameado');
     // texto sin sentido
@@ -1323,7 +1282,7 @@ async function s7(t, browser) {
   await t.check(p && /^Has marcado/.test(p.phrase), 'La frase de la respuesta empieza por «Has marcado…»', p && p.phrase);
   const txt = await bodyText(page);
   await t.check(/Has marcado/.test(txt), 'Aparece «Has marcado…»', short(txt, 300));
-  await t.check(!!(await find(page, 'Añadir a la lista', { timeout: 1500, loose: false })), 'Producto: «Añadir a la lista» visible en la respuesta');
+  await t.check(!(await find(page, 'Añadir a la lista', { timeout: 800, loose: false })), 'Producto «Mejor no»: sin «Añadir a la lista»');
   const hm = (txt.match(/Has marcado[^.\n]*\./g) || []);
   t.info('Frase de alergia', hm.join(' '));
   await t.check(hm.some((x) => /leche|frutos secos/i.test(x)), '«Has marcado» nombra leche o frutos secos', hm.join(' '));
@@ -1645,16 +1604,13 @@ async function s9(t, browser) {
   await t.check(base.color === 'rgb(36, 31, 26)', 'Tinta #241f1a', base.color);
   if (parseFloat(base.h1Size) < 28) t.warn('Títulos poco grandes', base.h1Size);
   await t.check(!!base.viewport && /width=device-width/.test(base.viewport), '<meta name=viewport> con width=device-width', base.viewport);
-  const seguir = await find(page, 'Seguir', { timeout: 3000, loose: false });
+  const seguir = await find(page, 'Empezar', { timeout: 3000, loose: false });
   if (seguir) {
     const bg = await seguir.evaluate((el) => getComputedStyle(el).backgroundColor);
     await t.check(bg === 'rgb(36, 84, 67)', 'Botón principal en salvia #245443', bg);
   }
   await measure('arranque-1');
   try {
-    await tap(page, 'Seguir'); await measure('arranque-2');
-    await tap(page, 'Seguir'); await measure('arranque-3');
-    await tap(page, 'Seguir'); await measure('arranque-4');
     await tap(page, 'Empezar');
   } catch (e) { t.warn('No pude recorrer el arranque para medir botones', e.message); await seed(page, t); }
   for (const [screen, hash] of [['inicio', '#/'], ['fuera', '#/fuera'], ['super', '#/super'], ['lista', '#/lista'], ['buscar', '#/buscar'], ['ajustes', '#/ajustes'], ['historial', '#/historial']]) {
@@ -1788,7 +1744,9 @@ async function s10(t, browser) {
       if (af.ojo && (af.ojoTitle !== 'Ojo con esto' || af.ojoItems.length < 1 || af.ojoItems.length > 3 || af.ojoItems.some((x) => x.length > 70))) badOjo.push(`${f.id}: ojo ${JSON.stringify(af.ojoItems)}`);
       if (f.level === 'cuidado' && f.question && !(af.qTitle === 'Pregunta' && af.q)) badOjo.push(`${f.id}: «Con cuidado» sin bloque «Pregunta»`);
       if (f.level !== 'cuidado' && af.qTitle) badOjo.push(`${f.id} (${f.level}): bloque «Pregunta» fuera de «Con cuidado»`);
-      if (f.level === 'si' && f.ojo.length && !af.ojo) badOjo.push(`${f.id}: «Sí» con aviso en la guía y sin «Ojo con esto»`);
+      // Un aviso que solo repite la condición que ya va bajo la palabra grande («con moderación») no se repite.
+      const condOjo = af.cond ? f.ojo.filter((x) => !x.toLowerCase().startsWith(af.cond.toLowerCase())) : f.ojo;
+      if (f.level === 'si' && condOjo.length && !af.ojo) badOjo.push(`${f.id}: «Sí» con aviso en la guía y sin «Ojo con esto»`);
       if (!af.cat || af.artHidden !== 'true' || af.svgBad || !af.nSvg) badArt.push(`${f.id}: cat=${af.cat} hidden=${af.artHidden} bad=${af.svgBad}`);
     }
     await snap(page, t, 'ficha-' + f.id);
@@ -2362,7 +2320,7 @@ async function s15body(tv, browser, vp) {
   const addFromBuscar = async (q) => {
     await go(page, '#/buscar?q=' + encodeURIComponent(q));
     await page.waitForSelector('article.answer', { timeout: 6000 }).catch(() => {});
-    await tap(page, 'Añadir a la lista', { loose: false });
+    await addToListOrSeed(page, { q });
   };
   const state = () => page.evaluate(() => ({
     h1: (document.querySelector('h1') || {}).innerText,
@@ -2491,7 +2449,7 @@ async function s15note(tv, browser, vp) {
   // Perfil: «Otra cosa que no quieras comer» = agua (la guía dice «Sí»: el único motivo es lo que ella marcó).
   const { page } = await tv.newPage(browser, { viewport: { width: vp.w, height: vp.h } });
   await seed(page, tv, { otra: 'agua', alergias: ['huevo'] });
-  for (const id of ['agua', 'pescado-crudo', 'tortilla-patata']) { await go(page, '#/ficha/' + id); await page.waitForSelector('article.answer', { timeout: 6000 }).catch(() => {}); await tap(page, 'Añadir a la lista', { loose: false }); }
+  for (const id of ['agua', 'pescado-crudo', 'tortilla-patata']) { await go(page, '#/ficha/' + id); await page.waitForSelector('article.answer', { timeout: 6000 }).catch(() => {}); await addToListOrSeed(page, { foodId: id }); }
   await go(page, '#/lista');
   await page.waitForTimeout(500);
   const notes = await page.evaluate(() => [...document.querySelectorAll('li.entry--shop')].map((li) => ({ name: li.querySelector('.entry-name').innerText.trim(), level: li.dataset.level, note: (li.querySelector('.entry-note') || {}).innerText || null, phrase: (li.querySelector('.entry-phrase') || {}).innerText || '' })));
@@ -2560,7 +2518,7 @@ const CASOS_OJO = [
   ['pescado a la plancha', 'Sí', true, 'omitida', 'pescado'],
   ['ensalada mixta', 'Sí', true, 'omitida', 'ensalada'],
   ['hamburguesa', 'Sí', true, 'distinta', 'carne'],
-  ['café', 'Sí', true, 'distinta', 'bebida'],
+  ['café', 'Sí', false, 'distinta', 'bebida'], // su aviso («Con moderación…») ya va bajo la palabra grande
   ['tortilla', 'Con cuidado', false, 'presente', 'huevo'],
   ['sushi', 'Mejor no', false, 'presente', 'generico'],
   ['xyzzy', 'No estoy segura', false, 'presente', 'generico'],
@@ -2589,6 +2547,7 @@ async function answerFacts(page) {
     return {
       level: a.dataset.level,
       word: (q('.answer-word') || {}).textContent,
+      cond: q('.answer-cond') ? q('.answer-cond').textContent.trim() : null,
       phrase: q('.answer-phrase') ? q('.answer-phrase').textContent.trim() : null,
       ojo: !!q('section.ojo .ojo-title'),
       ojoTitle: q('.ojo-title') ? q('.ojo-title').textContent.trim() : null,
@@ -2618,6 +2577,7 @@ async function s17body(tv, browser, vp) {
     const f = await answerFacts(page);
     if (!f) { await tv.check(false, `«${q}»: hay respuesta`); continue; }
     await tv.check(f.word === nivel, `«${q}» → «${nivel}»`, f.word);
+    if (q === 'café') await tv.check(f.cond === 'con moderación', '«café»: «con moderación» bajo la palabra grande (.answer-cond)', f.cond);
     if (tieneOjo) {
       await tv.check(f.ojo && f.ojoTitle === 'Ojo con esto' && f.ojoItems.length >= 1 && f.ojoItems.length <= 3, `«${q}»: section.ojo con «Ojo con esto» y 1–3 avisos`, JSON.stringify(f.ojoItems));
       await tv.check(f.ojoItems.every((x) => x.length <= 70 && x.length >= 3), `«${q}»: ningún aviso pasa de 70 caracteres`, JSON.stringify(f.ojoItems.map((x) => x.length)));
@@ -2678,7 +2638,7 @@ async function s17body(tv, browser, vp) {
   for (const q of ['filete de ternera', 'tortilla', 'sushi', 'xyzzy', 'gazpacho', 'café']) {
     await box.fill(q); await box.press('Enter');
     await page.waitForSelector('article.answer', { timeout: 6000 }).catch(() => {});
-    await tap(page, 'Añadir a la lista', { loose: false });
+    await addToListOrSeed(page, { q });
   }
   await go(page, '#/lista');
   await page.waitForTimeout(600);

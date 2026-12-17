@@ -20,6 +20,12 @@ function tile(href, title, kicker, art, variant = '') {
   );
 }
 
+const DUDAS = [
+  ['Sushi', 'sushi'],
+  ['Jamón', 'jamón'],
+  ['Café', 'café'],
+];
+
 export function render({ main, profile }) {
   const input = h('input', {
     id: 'plato',
@@ -61,6 +67,17 @@ export function render({ main, profile }) {
       tile('#/super', 'En el súper', 'Código de barras o etiqueta', 'fruta', 'light'),
     ),
     form,
+    // Las tres dudas que más se repiten, a un toque.
+    h(
+      'div',
+      { class: 'dudas', role: 'group', 'aria-label': 'Lo más preguntado' },
+      h('p', { class: 'dudas-label' }, 'Lo más preguntado'),
+      h(
+        'ul',
+        { class: 'chips' },
+        DUDAS.map(([label, q]) => h('li', null, h('a', { class: 'chip', href: buildHash('buscar', { q }) }, label))),
+      ),
+    ),
   );
 
   const apuntados = pendingSection(profile);

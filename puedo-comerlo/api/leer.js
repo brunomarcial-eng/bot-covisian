@@ -233,7 +233,7 @@ function readStream(req) {
   });
 }
 
-async function readBody(req) {
+export async function readBody(req) {
   let body;
   try {
     body = req.body; // en Vercel es un getter que parsea el JSON y lanza si no es válido

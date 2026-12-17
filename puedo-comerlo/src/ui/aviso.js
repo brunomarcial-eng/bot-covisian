@@ -37,7 +37,7 @@ export function render({ main }) {
       h(
         'p',
         null,
-        'Lo que configuras y lo que haces se guarda solo en este móvil, en el almacenamiento del navegador: tus alergias y restricciones, la lista de la compra, los favoritos, el historial y el último resultado. No hay cuentas, no usamos cookies y no hay analítica ni publicidad: no sabemos quién eres ni qué consultas.',
+        'Lo que configuras y lo que haces se guarda solo en este móvil, en el almacenamiento del navegador: tus alergias y restricciones, la lista de la compra, los favoritos, el historial y el último resultado. No hay cuentas, no usamos cookies y no hay analítica ni publicidad: no sabemos quién eres ni qué consultas. Solo si pulsas «Pedir esta ficha» nos llega el nombre de ese plato, sin nada más.',
       ),
       h(
         'p',
