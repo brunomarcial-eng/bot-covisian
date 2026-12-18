@@ -20,6 +20,8 @@ function cargar() {
     function () {
       (window.vaq = window.vaq || []).push(arguments);
     };
+  // Lo que va tras el # (pantalla, búsqueda, alimento) nunca sale del móvil: se corta antes de enviar.
+  window.va('beforeSend', (ev) => ({ ...ev, url: String(ev.url || '').split('#')[0] }));
   const s = document.createElement('script');
   s.defer = true;
   s.src = '/_vercel/insights/script.js';
