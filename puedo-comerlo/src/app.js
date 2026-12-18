@@ -22,6 +22,7 @@ import * as aviso from './ui/aviso.js';
 import { aplicarFirma } from './ui/firma.js';
 import { mantenerAlDia } from './sinconexion.js';
 import { vigilarPendientes, EVENTO as PENDIENTES } from './pendientes.js';
+import { contarPantalla } from './visitas.js';
 
 // Versión de la aplicación (se enseña en Ajustes).
 export const APP_VERSION = '0.9';
@@ -117,6 +118,7 @@ function render() {
     navigate('#/', { replace: true });
     return;
   }
+  contarPantalla(name);
 
   // Cierra la pantalla anterior (cámara, escáner, temporizadores…).
   if (current) {

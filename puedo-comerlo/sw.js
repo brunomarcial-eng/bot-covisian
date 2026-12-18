@@ -10,7 +10,7 @@
 //   a la red, y la app sabe qué hacer si no hay.
 
 // <precache> — generado por scripts/sw.mjs, no editar a mano
-const VERSION = 'f5bfc7c0ecb2';
+const VERSION = 'ad015defd944';
 const PRECACHE = [
   './index.html',
   './styles.css',
@@ -79,6 +79,7 @@ const PRECACHE = [
   './src/ui/router.js',
   './src/ui/super.js',
   './src/ui/tone.js',
+  './src/visitas.js',
   './fonts/fraunces-latin-var.woff2',
   './fonts/sourcesans3-latin-var.woff2',
   './vendor/zxing-0.21.3/zxing.min.js',
@@ -124,6 +125,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // Las funciones y el catálogo (que va a IndexedDB) van directos a la red.
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/catalogo/')) return;
+  // El recuento anónimo de visitas (Vercel) va a la red; sin cobertura, simplemente no cuenta.
+  if (url.pathname.startsWith('/_vercel/')) return;
   // Las páginas públicas para buscadores (embarazo/, sitemap.xml, robots.txt) no son la app: van a la red.
   if (url.pathname.startsWith('/embarazo') || url.pathname === '/sitemap.xml' || url.pathname === '/robots.txt') return;
 
