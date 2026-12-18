@@ -83,3 +83,14 @@ describe('/api/pedir', () => {
     assert.equal(res.statusCode, 503);
   });
 });
+
+test('visitas: la red de entrada sale solo de una lista cerrada', async () => {
+  const { origenDe } = await import('../src/visitas.js');
+  assert.equal(origenDe('?utm_source=tiktok'), 'tiktok');
+  assert.equal(origenDe('?utm_source=Instagram&utm_medium=bio'), 'instagram');
+  assert.equal(origenDe('?utm_source=youtube'), 'youtube');
+  assert.equal(origenDe('?utm_source=maria-lopez'), 'otra');
+  assert.equal(origenDe('?q=sushi'), null);
+  assert.equal(origenDe(''), null);
+  assert.equal(origenDe('?utm_source='), null);
+});

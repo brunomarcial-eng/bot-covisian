@@ -88,7 +88,7 @@ ${ld.map((o) => `<script type="application/ld+json">${jsonLd(o)}</script>`).join
 }
 
 const topbar = `<header class="top"><div class="wrap"><a class="brand" href="/${OUT}/">¿Puedo comerlo?</a><a class="top-app" href="/">Abrir la app</a></div></header>`;
-const footer = `<footer class="pie"><div class="wrap"><p class="aviso">${AVISO}</p><p class="pie-links"><a href="/${OUT}/">Todos los alimentos</a> · <a href="/">La app</a></p><p class="pie-autor">Hecho por Bruno Marcial. Fuentes: AESAN y Ministerio de Sanidad.</p><p class="pie-autor">Estas páginas cuentan las visitas de forma anónima, sin cookies ni datos personales. La app no mide nada.</p></div></footer>
+const footer = `<footer class="pie"><div class="wrap"><p class="aviso">${AVISO}</p><p class="pie-links"><a href="/${OUT}/">Todos los alimentos</a> · <a href="/">La app</a></p><p class="pie-autor">Hecho por Bruno Marcial. Fuentes: AESAN y Ministerio de Sanidad.</p><p class="pie-autor">Estas páginas y la app cuentan las visitas de forma anónima, sin cookies ni datos personales.</p></div></footer>
 <script defer src="/_vercel/insights/script.js"></script>`;
 
 function renderFood(p, pages) {

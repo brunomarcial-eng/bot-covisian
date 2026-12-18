@@ -12,6 +12,21 @@ const activa = typeof location !== 'undefined' && ANALITICA_HOSTS.includes(locat
 let cargada = false;
 let primera = true;
 
+// Vercel solo enseña las etiquetas ?utm_source=… en planes de pago. Para ver gratis de qué red llega cada
+// persona, la primera pantalla de quien entra con etiqueta se cuenta como «/desde/<red>». Solo nombres de
+// una lista cerrada: cualquier otra cosa cuenta como «otra», para que nunca se cuele texto libre.
+const REDES = ['tiktok', 'instagram', 'youtube', 'facebook', 'whatsapp', 'telegram', 'pinterest', 'x', 'google'];
+export function origenDe(search) {
+  try {
+    const v = new URLSearchParams(search || '').get('utm_source');
+    if (v == null || v.trim() === '') return null;
+    const red = v.trim().toLowerCase();
+    return REDES.includes(red) ? red : 'otra';
+  } catch {
+    return null;
+  }
+}
+
 function cargar() {
   if (cargada) return;
   cargada = true;
@@ -34,7 +49,8 @@ export function contarPantalla(pantalla) {
   if (!activa) return;
   try {
     cargar();
-    const ruta = `/${pantalla || 'inicio'}`;
+    const origen = primera ? origenDe(location.search) : null;
+    const ruta = origen ? `/desde/${origen}` : `/${pantalla || 'inicio'}`;
     // La primera visita lleva la dirección de entrada tal cual: ahí están ?utm_source=… y la web de origen.
     // Las siguientes, solo la pantalla.
     window.va('pageview', primera ? { route: ruta } : { route: ruta, path: ruta });
