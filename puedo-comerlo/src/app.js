@@ -19,6 +19,7 @@ import * as claves from './ui/claves.js';
 import { beginNavigation, endNavigation } from './ui/tone.js';
 import { installFeedback } from './ui/feedback.js';
 import * as aviso from './ui/aviso.js';
+import * as panel from './ui/panel.js';
 import { aplicarFirma } from './ui/firma.js';
 import { mantenerAlDia } from './sinconexion.js';
 import { vigilarPendientes, EVENTO as PENDIENTES } from './pendientes.js';
@@ -41,6 +42,7 @@ const SCREENS = {
   instalar,
   claves,
   aviso,
+  panel,
 };
 
 // Pestaña de la navegación inferior que se marca en cada ruta.
@@ -104,7 +106,7 @@ function render() {
   // pública o de alguien que la comparte): esa respuesta va primero; el pie con el aviso está siempre.
   // Con arranque hecho, el arranque no vuelve.
   if (!isOnboarded()) {
-    if (!['arranque', 'aviso', 'buscar', 'ficha', 'claves'].includes(name)) {
+    if (!['arranque', 'aviso', 'buscar', 'ficha', 'claves', 'panel'].includes(name)) {
       navigate('#/arranque/1', { replace: true });
       return;
     }

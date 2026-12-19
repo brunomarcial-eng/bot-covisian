@@ -10,7 +10,7 @@
 //   a la red, y la app sabe qué hacer si no hay.
 
 // <precache> — generado por scripts/sw.mjs, no editar a mano
-const VERSION = 'c564fcfb19d9';
+const VERSION = '75816b513069';
 const PRECACHE = [
   './index.html',
   './styles.css',
@@ -71,6 +71,7 @@ const PRECACHE = [
   './src/ui/lista.js',
   './src/ui/nudges.js',
   './src/ui/onboarding.js',
+  './src/ui/panel.js',
   './src/ui/photo.js',
   './src/ui/phrase.js',
   './src/ui/profile-fields.js',

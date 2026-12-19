@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import leerHandler from './api/leer.js';
 import productoHandler from './api/producto.js';
 import pedirHandler from './api/pedir.js';
+import panelHandler from './api/panel.js';
 
 export const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
@@ -142,6 +143,10 @@ export function createServer({ root = ROOT, leer = leerHandler, producto = produ
       }
       if (pathname === '/api/pedir') {
         await pedirHandler(req, res);
+        return;
+      }
+      if (pathname === '/api/panel') {
+        await panelHandler(req, res);
         return;
       }
       if (pathname === '/api' || pathname.startsWith('/api/')) {

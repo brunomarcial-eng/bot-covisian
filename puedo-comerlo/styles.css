@@ -2070,3 +2070,30 @@ body[data-screen="inicio"] .search-form { animation: rise 0.45s var(--ease) 0.2s
 .more-source p { margin: 0; }
 .more-revisada { color: inherit; opacity: 0.8; font-size: 0.9375rem; }
 .parecidos .chip { background: transparent; border-color: currentColor; color: inherit; }
+
+/* Panel privado (#/panel) */
+.panel-estado { color: var(--muted); min-height: 1.5em; margin: 0 0 var(--s3); }
+.panel-entrar { display: grid; gap: var(--s2); }
+.panel-check { display: flex; align-items: center; gap: var(--s2); font-size: 1rem; margin-top: var(--s2); }
+.panel-check input { width: 1.25rem; height: 1.25rem; accent-color: var(--salvia); }
+.panel-periodos { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s5); }
+.panel-periodos .chip[aria-pressed="true"] { background: var(--salvia); color: var(--on-dark); border-color: var(--salvia); }
+.panel-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin-bottom: var(--s5); }
+.panel-cifras div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-control); padding: var(--s3); display: grid; gap: var(--s1); align-content: start; }
+.panel-cifras strong { font-family: var(--font-title); font-size: 2rem; line-height: 1; font-weight: 560; color: var(--salvia); }
+.panel-cifras span { font-size: 0.875rem; line-height: 1.25; color: var(--muted); }
+.panel-bloque { margin-top: var(--s6); }
+.panel-bloque h2 { margin: 0 0 var(--s1); }
+.panel-ayuda { color: var(--muted); font-size: 0.9375rem; margin: 0 0 var(--s3); }
+.panel-barras { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.panel-barras li { display: grid; grid-template-columns: 1fr auto; gap: var(--s1) var(--s2); align-items: baseline; }
+.panel-barras-nombre { overflow-wrap: anywhere; }
+.panel-barras-n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.panel-barras-pista { grid-column: 1 / -1; height: 0.5rem; border-radius: 999px; background: var(--salvia-tint); overflow: hidden; }
+.panel-barras-pista span { display: block; height: 100%; border-radius: inherit; background: var(--salvia); }
+.panel-dias { display: flex; align-items: flex-end; gap: 3px; height: 8rem; padding-top: 1.25rem; border-bottom: 1px solid var(--line-strong); }
+.panel-dia { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.panel-dia-n { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.panel-dia-barra { width: 100%; max-width: 1.75rem; min-height: 1px; background: var(--salvia); border-radius: 4px 4px 0 0; }
+.panel-dias-pie { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.875rem; margin: var(--s1) 0 0; }
+.panel-ajustes { border-top: 1px solid var(--line); padding-top: var(--s4); }

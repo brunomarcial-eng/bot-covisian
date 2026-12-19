@@ -45,8 +45,17 @@ function cargar() {
 }
 
 // `pantalla`: el primer trozo del # («», «fuera», «ficha»…). Nada de lo que va detrás (búsqueda, alimento).
+// El panel privado no se cuenta, ni nada desde un móvil marcado en el panel con «No contar mis visitas».
+function noContar() {
+  try {
+    return localStorage.getItem('pc.v1.noContar') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function contarPantalla(pantalla) {
-  if (!activa) return;
+  if (!activa || pantalla === 'panel' || noContar()) return;
   try {
     cargar();
     const origen = primera ? origenDe(location.search) : null;

@@ -683,3 +683,10 @@ Un experto en experiencia de uso probó la app como una usuaria que llega desde 
    respuesta útil. **No se hace** la semana de embarazo: la especificación prohíbe datos clínicos y la guía de
    AESAN no cambia con la semana, así que no aportaría nada a la respuesta.
 6. **«Añadir a la lista» ya no sale en «Mejor no».**
+
+## Panel privado (diciembre de 2026)
+
+- `#/panel`, sin enlace en la app. Pide una clave que comprueba el servidor (`/api/panel`, variable `PANEL_CLAVE` en Vercel, 12 caracteres o más; 8 intentos fallidos por IP cada 15 minutos).
+- Las cifras salen de Vercel Web Analytics con `VERCEL_ANALITICA_TOKEN` (variable de Vercel, nunca en el repositorio). Los platos pedidos salen de Supabase con la función `ver_peticiones`, que exige `APORTE_TOKEN`.
+- Solo totales anónimos: personas, pantallas, red de entrada (`/desde/<red>`), webs de origen, páginas públicas, dispositivo y país.
+- El panel no se cuenta. Desde el móvil de Bruno se puede apagar el recuento de sus propias visitas (`pc.v1.noContar`). Al entrar la primera vez se apaga solo.
