@@ -4,6 +4,7 @@
 import { h, uid, fill } from './dom.js';
 import { notice } from './components.js';
 import { loadingStatus } from './art-ui.js';
+import { visor, nativeCameraInput } from './visor.js';
 
 // <input type="file"> oculto, sin «capture», para que abra la galería.
 export function galleryInput(onFile) {
@@ -93,17 +94,22 @@ export function photoFlow(host, { signal, subject = 'la carta', onPhoto, onCance
       showNoCamera('no-camera');
       return;
     }
-    const video = h('video', { playsinline: true, muted: true, autoplay: true, 'aria-label': 'Vista de la cámara' });
-    video.muted = true;
+    const v = visor({ kind: 'foto' });
+    const video = v.video;
     const hint = h('p', { class: 'camera-hint', role: 'status', 'aria-live': 'polite' }, 'Abriendo la cámara…');
     const shoot = h(
       'button',
       { type: 'button', class: 'btn btn--primary', disabled: true },
       'Hacer la foto',
     );
+    // La cámara del propio móvil enfoca y amplía mejor que la del navegador: siempre a mano.
+    const native = nativeCameraInput((file) => {
+      destroy();
+      onPhoto?.(file);
+    });
     fill(host, 
       heading,
-      h('div', { class: 'camera-frame' }, video),
+      v.el,
       hint,
       h(
         'div',
@@ -111,6 +117,12 @@ export function photoFlow(host, { signal, subject = 'la carta', onPhoto, onCance
         h('button', { type: 'button', class: 'btn btn--secondary', onclick: cancel }, 'Cancelar'),
         shoot,
       ),
+      h(
+        'p',
+        { class: 'camera-alt' },
+        h('button', { type: 'button', class: 'text-link text-link--button', onclick: () => native.click() }, '¿Sale borrosa? Usa la cámara del móvil'),
+      ),
+      native,
     );
     heading.focus();
 
@@ -123,8 +135,11 @@ export function photoFlow(host, { signal, subject = 'la carta', onPhoto, onCance
         return;
       }
       cam = handle;
+      v.attach(handle.controls);
       shoot.disabled = false;
-      hint.textContent = `Cámara lista. Encuadra ${subject}, con buena luz.`;
+      hint.textContent = handle.controls?.canFocus
+        ? `Encuadra ${subject} en el marco: la foto será lo que ves. Toca para enfocar; 2× o 3× para acercar.`
+        : `Encuadra ${subject} en el marco: la foto será lo que ves. Con 2× o 3× se acerca.`;
     } catch (err) {
       if (destroyed || attempt !== opening) return;
       showNoCamera(err && err.code);
@@ -135,7 +150,7 @@ export function photoFlow(host, { signal, subject = 'la carta', onPhoto, onCance
       if (!cam || shoot.disabled) return;
       shoot.disabled = true;
       try {
-        blob = await cam.capture();
+        blob = await cam.capture({ digitalZoom: v.getZoom() });
       } catch (err) {
         console.warn('No he podido hacer la foto:', err);
         blob = null;

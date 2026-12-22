@@ -20,8 +20,14 @@ const ROOT_FILES = [
   'icon-maskable-512.png',
   'apple-touch-icon.png',
 ];
-// El lector de códigos va siempre; el de texto (tesseract) se guarda aparte, cuando hace falta.
-const VENDOR_FILES = ['vendor/zxing-0.21.3/zxing.min.js'];
+// Los lectores de códigos van siempre (sin cobertura hay que poder escanear); el de texto (tesseract) se guarda
+// aparte, cuando hace falta.
+const VENDOR_FILES = [
+  'vendor/zxing-0.21.3/zxing.min.js',
+  'vendor/zxing-wasm-3.1.8/reader.js',
+  'vendor/zxing-wasm-3.1.8/share.js',
+  'vendor/zxing-wasm-3.1.8/zxing_reader.wasm',
+];
 
 async function walk(dir, filter) {
   const out = [];

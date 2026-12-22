@@ -9,6 +9,7 @@ import { atajos, cleanItems } from './fuera.js';
 import { loadingStatus, heroPlates } from './art-ui.js';
 import { LABEL_BUTTON, DEFAULT_TOPICS } from './etiqueta-ui.js';
 import { navigate, replaceQuietly } from './router.js';
+import { visor, nativeCameraInput } from './visor.js';
 
 export const ATAJOS_SUPER = [
   ['Atún en lata', 'atun-lata'],
@@ -154,21 +155,44 @@ export function render(ctx) {
   async function startScan() {
     intro.hidden = true;
     hero.hidden = true;
-    const video = h('video', { playsinline: true, muted: true, autoplay: true, 'aria-label': 'Vista de la cámara' });
-    video.muted = true;
+    const v = visor({ kind: 'codigo' });
+    const video = v.video;
     const heading = h('h2', { class: 'visually-hidden', tabindex: '-1' }, 'Escanear el código');
     const hint = h('p', { class: 'camera-hint', role: 'status', 'aria-live': 'polite' }, 'Abriendo la cámara…');
+    // Plan B que funciona en cualquier móvil: una foto con la cámara del propio móvil (enfoca de cerca, tiene
+    // zoom y flash) y se lee el código en ella.
+    const native = nativeCameraInput((file) => readCodePhoto(file));
+    const photoBtn = h(
+      'button',
+      { type: 'button', class: 'btn btn--secondary', onclick: () => native.click() },
+      'Hacer una foto del código',
+    );
+    const tip = h(
+      'div',
+      { class: 'scan-tip', hidden: true, role: 'status' },
+      h('p', null, '¿No lo lee? Aleja el móvil un palmo (de muy cerca no enfoca) y usa 2× o 3×. O hazle una foto con la cámara del móvil.'),
+    );
     fill(body, 
       heading,
-      h('div', { class: 'camera-frame' }, video, h('div', { class: 'scan-guide', 'aria-hidden': 'true' })),
+      v.el,
       hint,
+      tip,
       h(
         'div',
-        { class: 'camera-actions camera-actions--1' },
+        { class: 'camera-actions' },
         h('button', { type: 'button', class: 'btn btn--secondary', onclick: () => showHome() }, 'Cancelar'),
+        photoBtn,
       ),
+      native,
     );
     heading.focus();
+    const tipTimer = setTimeout(() => {
+      if (!signal.aborted && body.contains(tip)) {
+        tip.hidden = false;
+        photoBtn.classList.replace('btn--secondary', 'btn--primary');
+      }
+    }, 8000);
+    signal.addEventListener('abort', () => clearTimeout(tipTimer), { once: true });
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showHome({ message: messageBox('No encuentro la cámara. Puedes escribir el código.') });
@@ -178,18 +202,24 @@ export function render(ctx) {
       const { startScanner } = await import('../capture/barcode.js');
       if (signal.aborted) return;
       let done = false;
-      const handle = await startScanner(video, (code) => {
-        if (done || signal.aborted) return;
-        done = true;
-        stopScanner();
-        lookup(String(code));
-      });
+      const handle = await startScanner(
+        video,
+        (code) => {
+          if (done || signal.aborted) return;
+          done = true;
+          clearTimeout(tipTimer);
+          stopScanner();
+          lookup(String(code));
+        },
+        { getZoom: v.getZoom },
+      );
       if (signal.aborted || done) {
         handle?.stop?.();
         return;
       }
       scanner = handle;
-      hint.textContent = 'Apunta al código de barras. Lo leo solo.';
+      v.attach(handle.controls);
+      hint.textContent = 'Apunta al código desde un palmo de distancia. Lo leo solo.';
     } catch (err) {
       if (signal.aborted) return;
       const code = err && err.code;
@@ -203,6 +233,30 @@ export function render(ctx) {
               : 'No he podido abrir el lector de códigos. Puedes escribir el código.';
       showHome({ message: messageBox(text) });
     }
+  }
+
+  // Foto del código hecha con la cámara del móvil: se lee el código en la foto.
+  async function readCodePhoto(file) {
+    stopScanner();
+    intro.hidden = false;
+    hero.hidden = false;
+    const { el: status } = loadingStatus('Buscando el código en la foto…');
+    fill(body, status);
+    let code = null;
+    try {
+      const { decodeImage } = await import('../capture/barcode.js');
+      code = await decodeImage(file);
+    } catch {
+      code = null;
+    }
+    if (signal.aborted) return;
+    if (code) {
+      lookup(String(code));
+      return;
+    }
+    showHome({
+      message: messageBox('No he encontrado el código en la foto. Prueba otra vez con el código entero y nítido, o escribe los números de debajo de las barras.'),
+    });
   }
 
   // ---------- Open Food Facts y, si no está o no trae ingredientes, internet ----------

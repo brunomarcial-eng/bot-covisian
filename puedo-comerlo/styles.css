@@ -2097,3 +2097,38 @@ body[data-screen="inicio"] .search-form { animation: rise 0.45s var(--ease) 0.2s
 .panel-dia-barra { width: 100%; max-width: 1.75rem; min-height: 1px; background: var(--salvia); border-radius: 4px 4px 0 0; }
 .panel-dias-pie { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.875rem; margin: var(--s1) 0 0; }
 .panel-ajustes { border-top: 1px solid var(--line); padding-top: var(--s4); }
+
+/* Visor de cámara: zoom, linterna y enfoque al tocar */
+.visor { touch-action: none; user-select: none; -webkit-user-select: none; }
+.visor video { transform-origin: 50% 50%; transition: transform 120ms var(--ease); }
+.visor-bar {
+  position: absolute; left: 0; right: 0; bottom: var(--s3);
+  display: flex; justify-content: center; align-items: center; gap: var(--s2);
+  pointer-events: none;
+}
+.visor-zoom { display: flex; gap: var(--s1); padding: 3px; border-radius: 999px; background: rgba(29, 25, 21, 0.55); pointer-events: auto; }
+.visor-btn {
+  min-width: 2.75rem; min-height: 2.75rem; padding: 0 var(--s2);
+  border: 0; border-radius: 999px; background: transparent; color: #fffdf8;
+  font: 700 0.9375rem/1 var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.visor-btn[aria-pressed="true"] { background: #fffdf8; color: #1d1915; }
+.visor-btn:focus-visible { outline: 2px solid #fffdf8; outline-offset: 2px; }
+.visor-luz { background: rgba(29, 25, 21, 0.55); pointer-events: auto; }
+.visor-foco {
+  position: absolute; width: 4.5rem; height: 4.5rem; margin: -2.25rem 0 0 -2.25rem;
+  border: 2px solid #fffdf8; border-radius: 50%; opacity: 0; pointer-events: none;
+}
+.visor-foco.is-on { animation: visor-foco 900ms var(--ease) forwards; }
+@keyframes visor-foco {
+  0% { opacity: 0; transform: scale(1.4); }
+  25% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visor video { transition: none; }
+  .visor-foco.is-on { animation: none; opacity: 0; }
+}
+.scan-tip { margin-top: var(--s3); padding: var(--s3); border-radius: var(--r-control); background: var(--arena); color: var(--arena-ink); }
+.scan-tip p { margin: 0; }
+.camera-alt { margin: var(--s3) 0 0; text-align: center; }

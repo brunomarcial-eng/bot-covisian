@@ -1803,3 +1803,26 @@ describe('carta: ingredientes sueltos y letras mal leídas', () => {
     assert.deepEqual(ct('Ensalada mixta').notes, []);
   });
 });
+
+describe('Producto sin ingredientes que el nombre ya describe', () => {
+  test('un brik de leche entera es «Sí» sin pedir la foto', () => {
+    for (const name of ['Leche entera', 'Leche entera Hacendado', 'Leche semidesnatada sin lactosa']) {
+      const r = classifyProduct({ name }, {});
+      assert.equal(r.level, 'si', name);
+      assert.ok(r.notes.some((n) => n.startsWith('Lo digo por el nombre')), name);
+    }
+    assert.equal(classifyProduct({ name: 'Leche entera', ingredientsText: 'Leche entera', ingredientsSource: 'web' }, {}).level, 'si');
+  });
+  test('lo que no se sabe por el nombre sigue pidiendo los ingredientes', () => {
+    for (const name of ['Leche entera con cacao', 'Galletas María', 'Queso curado']) {
+      assert.equal(classifyProduct({ name }, {}).level, 'duda', name);
+    }
+    assert.equal(classifyProduct({ name: 'Leche cruda de vaca' }, {}).level, 'no');
+  });
+  test('con alergias marcadas, solo los de un único ingrediente', () => {
+    assert.equal(classifyProduct({ name: 'Yogur natural' }, { alergias: ['huevo'] }).level, 'duda');
+    const r = classifyProduct({ name: 'Leche entera' }, { alergias: ['leche'] });
+    assert.equal(r.level, 'no');
+    assert.ok(!r.notes.some((n) => n.startsWith('Lo digo por el nombre')));
+  });
+});

@@ -1,5 +1,6 @@
 // Resultado de una foto (carta o etiqueta) o de un código de barras.
 
+import { POR_EL_NOMBRE } from '../engine/classify.js';
 import { getResult } from '../store.js';
 import { h } from './dom.js';
 import { verdictAnswer, entryItem, entries, notice, pill, addToListButton } from './components.js';
@@ -99,7 +100,11 @@ export function render({ main, profile, setTab }) {
     const src = p.ingredientsSource || (hasIngredients ? 'off' : null);
     const missing = Array.isArray(v.missing) ? v.missing : [];
     const guided = [webNotice(payload.web || null)];
-    if (!hasIngredients) {
+    // Un producto que el nombre ya describe del todo (un brik de leche) no pide la foto de los ingredientes.
+    const porNombre = v.level === 'si' && Array.isArray(v.notes) && v.notes.includes(POR_EL_NOMBRE);
+    if (porNombre) {
+      /* nada que pedir */
+    } else if (!hasIngredients) {
       needsLabel = true;
       guided.push(needLabelBlock({ missing, kind: 'sin' }));
     } else if (src === 'web') {

@@ -64,6 +64,21 @@ export const INCOMPLETE = Object.freeze({
   },
 });
 
+// Productos que el nombre ya describe del todo: un brik de «Leche entera» lleva leche y nada más, y la del súper
+// está pasteurizada o es UHT. No entran los que tienen algo que mirar en la etiqueta aunque el nombre esté claro
+// (yogur de granja, atún por el mercurio, café por la cafeína). Sin lista de ingredientes (o con la de internet sin confirmar) no se pide la foto si
+// todo lo que se reconoce en el producto es de esta lista. Con alergias o «otra cosa» marcadas, solo los de un
+// único ingrediente, porque en el resto la lista podría esconder un alérgeno.
+const NOMBRE_BASTA = new Set([
+  'leche-pasteurizada', 'agua', 'aceite-vinagre-sal', 'azucar', 'miel', 'descafeinado', 'te', 'manzanilla', 'tila',
+  'rooibos', 'legumbres', 'frutos-secos', 'harina', 'zumo', 'mantequilla-nata', 'horchata-pasteurizada', 'bebida-avena',
+  'bebida-soja', 'bebida-almendras', 'bebida-vegetal',
+]);
+const NOMBRE_BASTA_UN_INGREDIENTE = new Set([
+  'leche-pasteurizada', 'agua', 'aceite-vinagre-sal', 'azucar', 'miel', 'descafeinado', 'te', 'manzanilla', 'tila', 'rooibos',
+]);
+export const POR_EL_NOMBRE = 'Lo digo por el nombre del producto: no tengo su lista de ingredientes, pero en este no hace falta.';
+
 // Pasta rellena: además del huevo, el relleno puede llevar queso.
 const RELLENO_RE = /(?<![a-z0-9])(?:rellen[oa]s?|ravioli(?:s|es)?|tortellini(?:s)?|capeletis?|agnolotti|canelones|lasanas?)(?![a-z0-9])/;
 
@@ -1103,14 +1118,26 @@ export function classifyProduct(product, profile) {
   // Sin ingredientes, o ingredientes de internet sin confirmar: no se puede dar un «Sí».
   const sinIngredientes = !ingredientsText.trim();
   const web = pr.ingredientsSource === 'web' || pr.source === 'web';
-  const incomplete = sinIngredientes ? INCOMPLETE.sinIngredientes : web ? INCOMPLETE.web : null;
+  let incomplete = sinIngredientes ? INCOMPLETE.sinIngredientes : web ? INCOMPLETE.web : null;
+  let extraNotes = [];
+  if (incomplete && name) {
+    const p = sanitizeProfile(profile);
+    const strict = p.alergias.length > 0 || !!p.otra.trim();
+    const allowed = strict ? NOMBRE_BASTA_UN_INGREDIENTE : NOMBRE_BASTA;
+    const found = applyContext([...findMatches(doc, 'product'), ...extraMatches], doc, 'product');
+    const byName = found.filter((m) => m.where !== 'ingredient');
+    if (byName.length && found.every((m) => allowed.has(m.id))) {
+      incomplete = null;
+      extraNotes = [POR_EL_NOMBRE];
+    }
+  }
   // Ingredientes fiables (de OFF o de la etiqueta): la propia app los lee con el mismo léxico que «checkLabel».
   // Lo pasteurizado es tranquilizador, no un hallazgo.
   const labelHits = incomplete
     ? null
     : checkLabel(ingredientsText).filter((r) => r.status === 'aparece' && r.matiz !== 'pasteurizado');
 
-  return classifyDoc(doc, {
+  const result = classifyDoc(doc, {
     title: name || 'Producto sin nombre',
     profile,
     context: 'product',
@@ -1122,7 +1149,13 @@ export function classifyProduct(product, profile) {
     forceMissing: !!incomplete,
     downgrade: incomplete,
     labelHits,
+    extraNotes,
   });
+  // La nota del nombre solo acompaña a un «Sí» (con una alergia marcada sobra).
+  if (extraNotes.length && result.level !== 'si' && Array.isArray(result.notes)) {
+    result.notes = result.notes.filter((n) => n !== POR_EL_NOMBRE);
+  }
+  return result;
 }
 
 export function verdictForFood(foodId, profile) {

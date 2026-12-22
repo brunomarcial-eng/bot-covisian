@@ -10,7 +10,7 @@
 //   a la red, y la app sabe qué hacer si no hay.
 
 // <precache> — generado por scripts/sw.mjs, no editar a mano
-const VERSION = '75816b513069';
+const VERSION = '2038eef1d478';
 const PRECACHE = [
   './index.html',
   './styles.css',
@@ -80,12 +80,16 @@ const PRECACHE = [
   './src/ui/router.js',
   './src/ui/super.js',
   './src/ui/tone.js',
+  './src/ui/visor.js',
   './src/visitas.js',
   './fonts/fraunces-latin-var.woff2',
   './fonts/sourcesans3-latin-var.woff2',
   './vendor/zxing-0.21.3/zxing.min.js',
+  './vendor/zxing-wasm-3.1.8/reader.js',
+  './vendor/zxing-wasm-3.1.8/share.js',
+  './vendor/zxing-wasm-3.1.8/zxing_reader.wasm',
 ];
-const VENDOR_DIRS = ['tesseract-6.0.1', 'tesseract-core-6.0.0', 'tesseract-spa-1.0.0', 'zxing-0.21.3'];
+const VENDOR_DIRS = ['tesseract-6.0.1', 'tesseract-core-6.0.0', 'tesseract-spa-1.0.0', 'zxing-0.21.3', 'zxing-wasm-3.1.8'];
 // </precache>
 
 const APP_CACHE = `pc-app-${VERSION}`;

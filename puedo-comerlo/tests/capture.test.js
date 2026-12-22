@@ -971,3 +971,18 @@ describe('server.js', () => {
     }
   });
 });
+
+test('cámara: la foto y el escáner usan justo lo que se ve en el marco', async () => {
+  const { visibleRect } = await import('../src/capture/camera.js');
+  // Vídeo apaisado 1280×720 en un marco vertical 358×388: se ve el centro, con el alto entero.
+  const v = { videoWidth: 1280, videoHeight: 720, clientWidth: 358, clientHeight: 388 };
+  const r1 = visibleRect(v, 1);
+  assert.equal(Math.round(r1.h), 720);
+  assert.equal(Math.round(r1.w), Math.round((720 * 358) / 388));
+  assert.equal(Math.round(r1.x), Math.round((1280 - r1.w) / 2));
+  // Con 2× (recortando) es la mitad, centrado.
+  const r2 = visibleRect(v, 2);
+  assert.equal(Math.round(r2.w), Math.round(r1.w / 2));
+  assert.equal(Math.round(r2.h), 360);
+  assert.equal(Math.round(r2.y), 180);
+});

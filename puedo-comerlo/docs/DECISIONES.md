@@ -690,3 +690,15 @@ Un experto en experiencia de uso probó la app como una usuaria que llega desde 
 - Las cifras salen de Vercel Web Analytics con `VERCEL_ANALITICA_TOKEN` (variable de Vercel, nunca en el repositorio). Los platos pedidos salen de Supabase con la función `ver_peticiones`, que exige `APORTE_TOKEN`.
 - Solo totales anónimos: personas, pantallas, red de entrada (`/desde/<red>`), webs de origen, páginas públicas, dispositivo y país.
 - El panel no se cuenta. Desde el móvil de Bruno se puede apagar el recuento de sus propias visitas (`pc.v1.noContar`). Al entrar la primera vez se apaga solo.
+
+## Cámara y lector de códigos (diciembre de 2026)
+
+Bruno probó 6 códigos en el súper y no leyó ninguno. Además, la foto de la carta no coincidía con lo que se veía en el marco. Cambios:
+
+- **Lector:** zxing-cpp en WebAssembly (`vendor/zxing-wasm-3.1.8`) donde no hay `BarcodeDetector` (iPhone). El ZXing de JavaScript queda solo de respaldo. Se lee el trozo que se ve en el marco a la resolución de la cámara (antes, todo el fotograma reducido a 960 px). Se alterna con un paso de más nitidez, que en las pruebas duplica los códigos borrosos leídos.
+- **Cámara:** se pide más resolución (2560×1440 ideal) y enfoque, exposición y balance continuos donde el navegador deja elegirlos.
+- **Zoom:** 1×, 2× y 3×, más pellizco. Usa el zoom de verdad de la cámara si el navegador lo da; si no, recorta. El código empieza en 2×, para apuntar desde un palmo, donde los móviles enfocan bien (de muy cerca, muchos no enfocan).
+- **Otros controles:** linterna si se puede, y tocar para enfocar donde el navegador lo permite.
+- **Plan B en cualquier móvil:** «Hacer una foto del código» con la cámara del propio móvil, y se lee el código en la foto. Aparece destacado a los 8 s sin leer, con consejos.
+- **Foto de carta y etiqueta:** es exactamente lo que se ve en el marco (antes salía el fotograma entero). Además, «¿Sale borrosa? Usa la cámara del móvil».
+- **Producto sin ingredientes que el nombre ya describe** (un brik de «Leche entera»): es «Sí» sin pedir la foto (`NOMBRE_BASTA` en `classify.js`). Con alergias marcadas, solo vale para los de un único ingrediente.
