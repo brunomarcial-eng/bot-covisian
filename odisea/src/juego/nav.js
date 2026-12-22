@@ -1,0 +1,38 @@
+// Navegación de la guardia: rejilla de medio metro con altura por celda (calle, escalera, adarve y torre) y A*.
+const N8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+export class Nav {
+  constructor(col, x0 = -40, x1 = 40, z0 = -80, z1 = 2.4, e = 0.5) { this.col = col; this.e = e; this.x0 = x0; this.z0 = z0; this.nx = Math.round((x1 - x0) / e); this.nz = Math.round((z1 - z0) / e); const n = this.nx * this.nz; this.h = new Float32Array(n); this.lib = new Uint8Array(n); this.g = new Float32Array(n); this.de = new Int32Array(n); this.marca = new Uint32Array(n); this.cerr = new Uint32Array(n); this.vez = 0; }
+  construye() {
+    const { col } = this;
+    for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
+      const x = this.x0 + (i + 0.5) * this.e, z = this.z0 + (j + 0.5) * this.e, k = j * this.nx + i; let base = 0, esc = 0.45;
+      if (x > 13.7 && x < 26 && z > -7.4 && z < -5.6) { base = 7.05; esc = 0.05; } else if (x > 10.4 && x < 33 && z > -5.6 && z < -0.9) { base = 7; esc = 0.3; } else if (x > 3.8 && x < 10.2 && z > -7.5 && z < 2.2) { base = 11; esc = 0.2; }
+      const h = col.suelo(x, z, base, 0.02, esc); this.h[k] = h; this.lib[k] = (base > 0 && h < 0.05) || col.ocupado(x, z, 0.30, h + 0.50, h + 1.65) ? 0 : 1;
+    }
+    return this;
+  }
+  i(x, z) { const i = Math.floor((x - this.x0) / this.e), j = Math.floor((z - this.z0) / this.e); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
+  // Celda libre más cercana a un punto (y sirve para no confundir calle con adarve)
+  cerca(x, z, y = null, r = 5) {
+    const ci = Math.floor((x - this.x0) / this.e), cj = Math.floor((z - this.z0) / this.e); let m = -1, md = 1e9;
+    for (let j = Math.max(0, cj - r); j <= Math.min(this.nz - 1, cj + r); j++) for (let i = Math.max(0, ci - r); i <= Math.min(this.nx - 1, ci + r); i++) { const k = j * this.nx + i; if (!this.lib[k] || (y !== null && Math.abs(this.h[k] - y) > 1.35)) continue; const d = (i - ci) ** 2 + (j - cj) ** 2; if (d < md) { md = d; m = k; } }
+    return m;
+  }
+  xz(k) { return [this.x0 + (k % this.nx + 0.5) * this.e, this.z0 + (Math.floor(k / this.nx) + 0.5) * this.e]; }
+  // Las escaleras suben a lo largo de x: de lado (cambiando de fila) solo se admite un peldaño bajo
+  recta(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.25); let ant = null, fila = 0; for (let s = 0; s <= n; s++) { const t = n ? s / n : 0, k = this.i(ax + (bx - ax) * t, az + (bz - az) * t); if (k < 0 || !this.lib[k]) return false; const f = Math.floor(k / this.nx); if (ant !== null && Math.abs(this.h[k] - ant) > (f !== fila ? 0.3 : 0.55)) return false; ant = this.h[k]; fila = f; } return true; }
+  // Devuelve [[x,z],...] o null si no se puede llegar
+  ruta(ax, az, ay, bx, bz, by, tope = 20000) {
+    const A = this.cerca(ax, az, ay), B = this.cerca(bx, bz, by); if (A < 0 || B < 0) return null; if (this.recta(ax, az, bx, bz)) return [[bx, bz]];
+    const { nx, nz, h, lib, g, de, marca, cerr } = this, v = ++this.vez, bi = B % nx, bj = Math.floor(B / nx), H = (k) => { const x = Math.abs(k % nx - bi), y = Math.abs(Math.floor(k / nx) - bj); return Math.max(x, y) + 0.414 * Math.min(x, y); };
+    const mon = [A], fs = [H(A)]; g[A] = 0; de[A] = -1; marca[A] = v; let n = 0;
+    const mete = (k, f) => { let i = mon.length; mon.push(k); fs.push(f); while (i) { const p = (i - 1) >> 1; if (fs[p] <= f) break; mon[i] = mon[p]; fs[i] = fs[p]; i = p; } mon[i] = k; fs[i] = f; };
+    const saca = () => { const r = mon[0], k = mon.pop(), f = fs.pop(); if (mon.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= mon.length) break; if (c + 1 < mon.length && fs[c + 1] < fs[c]) c++; if (fs[c] >= f) break; mon[i] = mon[c]; fs[i] = fs[c]; i = c; } mon[i] = k; fs[i] = f; } return r; };
+    while (mon.length && n++ < tope) {
+      const k = saca(); if (k === B) { const r = []; let q = B; while (q >= 0) { r.push(this.xz(q)); q = de[q]; } r.reverse(); r[r.length - 1] = [bx, bz]; if (!lib[this.i(bx, bz)]) r[r.length - 1] = this.xz(B); const s = [r[0]]; let a = 0; while (a < r.length - 1) { let b = Math.min(r.length - 1, a + 40); while (b > a + 1 && !this.recta(...r[a], ...r[b])) b--; s.push(r[b]); a = b; } s.shift(); return s; }
+      if (cerr[k] === v) continue; cerr[k] = v; const i = k % nx, j = (k - i) / nx;
+      for (const [di, dj, c] of N8) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const q = b * nx + a; if (!lib[q] || cerr[q] === v || Math.abs(h[q] - h[k]) > (dj ? 0.3 : 0.55)) continue; if (di && dj && (!lib[j * nx + a] || !lib[b * nx + i])) continue; const w = g[k] + c; if (marca[q] === v && g[q] <= w) continue; marca[q] = v; g[q] = w; de[q] = k; mete(q, w + H(q)); }
+    }
+    return null;
+  }
+}

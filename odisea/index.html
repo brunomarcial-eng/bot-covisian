@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Odisea: El caballo</title>
+<meta name="claude:search" content="Videojuego en primera persona sobre la caída de Troya, primer canto de la Odisea. El jugador es Odiseo: viaja dentro del caballo de madera, baja de noche por una cuerda, elimina a la guardia con puñal, arco y espada, toma la torre, enciende la señal para la flota y abre las Puertas Esceas. Sigilo, escalada y combate, para ordenador, mando y móvil.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div class="capa" id="hud" hidden>
+  <canvas id="hudl"></canvas>
+  <div id="obj"><b></b><span></span></div>
+  <div id="pista" role="status"></div>
+  <div id="barras"><div class="bar" id="vida"><em></em><i></i></div><div class="bar" id="res"><i></i></div></div>
+  <div id="equipo"><b id="arma"></b><span id="flechas"></span><span id="vino"></span></div>
+  <div id="uso"><kbd><span id="usok">E</span></kbd><span id="usot"></span></div>
+  <div id="aviso" role="status"></div>
+  <div id="jefe"><b>Capitán de la guardia</b><div class="bar"><i></i></div></div>
+</div>
+<div class="capa"><div class="banda a"></div><div class="banda b"></div><div id="rotulo"><b></b><span></span></div><div id="sub" aria-live="polite"></div></div>
+<div id="tactil" hidden>
+  <div class="palanca"><div class="pomo"></div></div>
+  <div class="tb gr" id="t-atacar" data-a="atacar"><svg viewBox="0 0 24 24"><path d="M19.5 3.5l-1 5L9 18l-3-3 9.500-9.500zM4.500 13.500l6 6M7.500 16.500l-3.500 4"/></svg></div>
+  <div class="tb" id="t-apuntar" data-a="apuntar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.600"/></svg></div>
+  <div class="tb" id="t-esquivar" data-a="esquivar"><svg viewBox="0 0 24 24"><path d="M3 12h13M11 6l6 6-6 6M21 6v12"/></svg></div>
+  <div class="tb" id="t-saltar" data-a="saltar"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></svg></div>
+  <div class="tb" id="t-agachar" data-a="agachar"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg></div>
+  <div class="tb" id="t-cambiar" data-a="cambiar"><svg viewBox="0 0 24 24"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg></div>
+  <div class="tb pq" id="t-curar" data-a="curar"><svg viewBox="0 0 24 24"><path d="M10 3h4v4c3 1.500 4.500 4 4.500 7.500S16 21 12 21s-6.500-3-6.500-6.500S7 8.500 10 7z"/></svg></div>
+  <div class="tb pq" id="t-silbar" data-a="silbar"><svg viewBox="0 0 24 24"><path d="M5 9v6M10 6.500c2 3.500 2 7.500 0 11M15 4c3.500 5 3.500 11 0 16"/></svg></div>
+  <div class="tb pq" id="t-pausa" data-a="pausa"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></div>
+  <div class="tb" id="t-usar" data-a="usar"><span id="t-usart"></span></div>
+</div>
+<button id="saltar" type="button" hidden>Saltar la escena</button>
+
+<section class="menu" id="portada" hidden>
+  <div><h1>Odisea</h1><div class="canto">Canto primero: El caballo</div></div>
+  <div class="lista">
+    <button type="button" id="b-sigue" hidden>Continuar</button>
+    <button type="button" id="b-nueva" class="pral">Empezar</button>
+    <button type="button" data-abre="controles">Controles</button>
+    <button type="button" data-abre="opciones">Opciones</button>
+  </div>
+  <p class="pie">Mejor con auriculares.</p>
+</section>
+<section class="menu velo" id="pausa" hidden>
+  <h2>En pausa</h2>
+  <div class="lista">
+    <button type="button" id="b-seguir" class="pral">Seguir</button>
+    <button type="button" id="b-punto">Volver al último punto</button>
+    <button type="button" data-abre="controles">Controles</button>
+    <button type="button" data-abre="opciones">Opciones</button>
+    <button type="button" id="b-salir">Salir a la portada</button>
+  </div>
+</section>
+<section class="menu velo" id="opciones" hidden>
+  <h2>Opciones</h2>
+  <div class="ajustes">
+    <span>Dificultad</span><div class="op"><button type="button" data-op="dificultad" data-v="relato">Relato</button><button type="button" data-op="dificultad" data-v="guerra">Guerra</button></div>
+    <label for="o-sens">Sensibilidad</label><input id="o-sens" type="range" min="0.3" max="2.5" step="0.05">
+    <span>Eje vertical</span><div class="op"><button type="button" data-op="invertir" data-v="false">Normal</button><button type="button" data-op="invertir" data-v="true">Invertido</button></div>
+    <label for="o-vol">Volumen</label><input id="o-vol" type="range" min="0" max="1" step="0.05">
+    <span>Calidad</span><div class="op"><button type="button" data-op="calidad" data-v="auto">Automática</button><button type="button" data-op="calidad" data-v="baja">Baja</button><button type="button" data-op="calidad" data-v="media">Media</button><button type="button" data-op="calidad" data-v="alta">Alta</button></div>
+  </div>
+  <p class="pie" id="o-nota"></p>
+  <div class="lista"><button type="button" class="pral" data-atras>Volver</button></div>
+</section>
+<section class="menu velo" id="controles" hidden>
+  <h2>Controles</h2>
+  <dl class="teclas" id="teclas"></dl>
+  <div class="lista"><button type="button" class="pral" data-atras>Volver</button></div>
+</section>
+<section class="menu velo" id="victoria" hidden>
+  <div><h2>Troya ha caído</h2><div class="canto">Fin del canto primero</div></div>
+  <div class="balance"><dl class="cuentas" id="v-datos"></dl><div class="retos" id="v-retos"></div></div>
+  <div class="lista"><button type="button" id="b-portada" class="pral">Volver a la portada</button><button type="button" id="b-otra">Jugar otra vez</button></div>
+</section>
+<div id="fin" hidden><b>Has caído</b><div class="lista"><button type="button" class="pral" id="reintenta">Volver a intentarlo</button></div></div>
+<div id="girar"><b>Gira el móvil</b><span>Troya se recorre mejor en horizontal.<br>Toca la pantalla para seguir en vertical.</span></div>
+<div id="carga"><b>Diez años de guerra caben en una noche.</b><i><span></span></i><small>Cargando</small></div>
+<script type="module" src="src/principal.js"></script>
+</body>
+</html>
