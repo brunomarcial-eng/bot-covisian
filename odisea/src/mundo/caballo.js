@@ -46,19 +46,19 @@ export function construyeCaballo(C) {
 
   // ---------------------------------------------- cuello y cabeza
   const cl = tablazon([[0, 6.2, -2.4, 1.02, 1.25], [0, 7.15, -3.15, 0.86, 1.10], [0, 8.2, -3.75, 0.68, 0.92], [0, 9.2, -4.15, 0.54, 0.74], [0, 9.95, -4.35, 0.46, 0.62]], { tablas: 20, tramos: 12, hueco: 0.018, largo: 4.6, exp: 2.4 });
-  for (const j of [3, 7, 11]) { const p = []; for (let i = 0; i <= 24; i++) { const q = cl.pt(cl.marcos[j], i / 24 * TAU, 0.035); p.push([q.x, q.y, q.z]); } C.cuerda('sillar', p, 0.045, { lados: 6, tramos: 44, tinte: CUERDA }); }
+  for (const j of [3, 7, 11]) { const p = []; for (let i = 0; i <= 24; i++) { const q = cl.pt(cl.marcos[j], i / 24 * TAU, 0.035); p.push([q.x, q.y, q.z]); } C.cuerda('paja', p, 0.045, { lados: 6, tramos: 44, tinte: CUERDA }); }
   tablazon([[0, 10.25, -3.98, 0.40, 0.42], [0, 10.12, -4.45, 0.50, 0.60], [0, 9.72, -5.15, 0.44, 0.52], [0, 9.22, -5.85, 0.33, 0.37], [0, 8.86, -6.35, 0.30, 0.31], [0, 8.70, -6.58, 0.22, 0.22]], { tablas: 14, tramos: 12, hueco: 0.012, largo: 3.1, exp: 2.6 });
   tablazon([[0, 9.45, -4.75, 0.34, 0.24], [0, 8.95, -5.4, 0.25, 0.20], [0, 8.52, -6.0, 0.20, 0.15], [0, 8.38, -6.25, 0.12, 0.10]], { tablas: 10, tramos: 6, hueco: 0.012, largo: 2, exp: 2.6, pez: 2 });
   for (const s of [-1, 1]) {
     C.caja('madera', s * 0.30, 10.45, -4.22, 0.16, 0.62, 0.24, { r: 0.05, giro: s * 0.3, talud: 0.4, col: false, tinte: OSC, sub: 1 });
     const M = new THREE.Matrix4().makeRotationZ(-s * Math.PI / 2 + s * 0.12); C.torno('bronce', s * 0.47, 9.98, -4.86, [[0.0, 0.05], [0.10, 0.045], [0.155, 0.02], [0.175, -0.03]], { lados: 18, matriz: M }); C.torno('madera', s * 0.50, 9.985, -4.86, [[0, 0.045], [0.065, 0.03], [0.075, 0]], { lados: 12, matriz: M, tinte: [0.04, 0.04, 0.04] });
     C.caja('madera', s * 0.39, 10.16, -4.90, 0.14, 0.10, 0.62, { r: 0.03, giro: s * 0.12, tinte: OSC, col: false, base: true }); C.torno('madera', s * 0.20, 8.90, -6.50, [[0, 0.02], [0.06, 0.01], [0.07, -0.03]], { lados: 10, matriz: new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-1.9, 0, -s * 0.6)), tinte: [0.05, 0.05, 0.05] });
-    C.cuerda('sillar', [[s * 0.36, 9.05, -6.0], [s * 0.55, 8.6, -5.3], [s * 0.86, 7.9, -4.4], [s * 1.12, 7.35, -3.2]], 0.036, { tinte: CUERDA, tramos: 24 });
+    C.cuerda('paja', [[s * 0.36, 9.05, -6.0], [s * 0.55, 8.6, -5.3], [s * 0.86, 7.9, -4.4], [s * 1.12, 7.35, -3.2]], 0.036, { tinte: CUERDA, tramos: 24 });
   }
   { const p = []; for (let i = 0; i <= 20; i++) { const a = i / 20 * TAU; p.push([Math.cos(a) * 0.39, 9.05 + Math.sin(a) * 0.36, -6.02 + Math.sin(a) * 0.24]); } C.cuerda('bronce', p, 0.035, { tramos: 36 }); }
   // crines y cola de cabo de barco
-  for (let i = 0; i < 46; i++) { const t = i / 45, y = mezcla(10.45, 7.0, t), z = mezcla(-4.05, -2.05, Math.pow(t, 0.8)), s = i % 2 ? 1 : -1, l = R.entre(0.7, 1.35), w = mezcla(0.42, 0.72, t); C.cuerda('sillar', [[s * 0.02, y + 0.12, z + 0.02], [s * w * 0.75, y + 0.06, z + 0.02], [s * (w + 0.12), y - l * 0.5, z + R.entre(-0.1, 0.1)], [s * (w + 0.10 + R() * 0.08), y - l, z + R.entre(-0.2, 0.2)]], R.entre(0.026, 0.044), { tramos: 8, lados: 5, tinte: CUERDA.map((v) => v * R.entre(0.5, 0.95)) }); }
-  for (let i = 0; i < 26; i++) { const a = R() * 6.28, r = R() * 0.17, k = R.entre(0.7, 1); C.cuerda('sillar', [[Math.cos(a) * r * 0.4, 6.75, 3.75], [Math.cos(a) * r, 6.85, 4.35 + Math.sin(a) * r], [Math.cos(a) * r * 1.5, 5.6, 4.75 + Math.sin(a) * r * 1.5], [Math.cos(a) * r * 2.3, 6.4 - 3.4 * k, 4.6 + Math.sin(a) * r * 2.4]], R.entre(0.03, 0.05), { tramos: 12, lados: 5, tinte: CUERDA.map((v) => v * R.entre(0.45, 0.9)) }); }
+  for (let i = 0; i < 46; i++) { const t = i / 45, y = mezcla(10.45, 7.0, t), z = mezcla(-4.05, -2.05, Math.pow(t, 0.8)), s = i % 2 ? 1 : -1, l = R.entre(0.7, 1.35), w = mezcla(0.42, 0.72, t); C.cuerda('paja', [[s * 0.02, y + 0.12, z + 0.02], [s * w * 0.75, y + 0.06, z + 0.02], [s * (w + 0.12), y - l * 0.5, z + R.entre(-0.1, 0.1)], [s * (w + 0.10 + R() * 0.08), y - l, z + R.entre(-0.2, 0.2)]], R.entre(0.026, 0.044), { tramos: 8, lados: 5, tinte: CUERDA.map((v) => v * R.entre(0.5, 0.95)) }); }
+  for (let i = 0; i < 26; i++) { const a = R() * 6.28, r = R() * 0.17, k = R.entre(0.7, 1); C.cuerda('paja', [[Math.cos(a) * r * 0.4, 6.75, 3.75], [Math.cos(a) * r, 6.85, 4.35 + Math.sin(a) * r], [Math.cos(a) * r * 1.5, 5.6, 4.75 + Math.sin(a) * r * 1.5], [Math.cos(a) * r * 2.3, 6.4 - 3.4 * k, 4.6 + Math.sin(a) * r * 2.4]], R.entre(0.03, 0.05), { tramos: 12, lados: 5, tinte: CUERDA.map((v) => v * R.entre(0.45, 0.9)) }); }
   for (const y of [6.62, 5.4]) C.torno('sillar', 0, y - 0.05, y > 6 ? 4.36 : 4.76, [[0.20, 0], [0.24, 0.05], [0.20, 0.14]], { lados: 14, tinte: CUERDA });
 
   // ---------------------------------------------- patas y plataforma
@@ -75,7 +75,7 @@ export function construyeCaballo(C) {
   C.col.caja(0, 0, 1.86, 4.7, 0, 1.24);
   for (const z of [-3.5, -1.15, 1.15, 3.5]) { C.viga('madera', [-2.35, 0.66, z], [2.35, 0.66, z], 0.12, { tinte: PEZ }); for (const s of [-1, 1]) { const M = new THREE.Matrix4().makeRotationZ(Math.PI / 2), r = 0.66; C.torno('madera', s * 2.08, r, z, [[0, -0.20], [0.17, -0.20], [0.17, -0.12], [r - 0.03, -0.12], [r, -0.09], [r, 0.09], [r - 0.03, 0.12], [0.17, 0.12], [0.17, 0.20], [0, 0.20]], { lados: 24, matriz: M, tinte: [0.7, 0.64, 0.6] }); C.caja('madera', s * 2.21, r, z, 0.05, 0.10, r * 1.5, { base: true, col: false, tinte: PEZ, sub: 1 }); } }
   // maromas de arrastre abandonadas
-  for (const s of [-1, 1]) { const p = []; for (let i = 0; i < 9; i++) p.push([s * (1.2 + Math.sin(i * 1.3 + s) * 0.7), i ? 0.05 : 0.85, -4.6 - i * 1.1]); C.cuerda('sillar', p, 0.05, { tinte: CUERDA, tramos: 60 }); }
+  for (const s of [-1, 1]) { const p = []; for (let i = 0; i < 9; i++) p.push([s * (1.2 + Math.sin(i * 1.3 + s) * 0.7), i ? 0.05 : 0.85, -4.6 - i * 1.1]); C.cuerda('paja', p, 0.05, { tinte: CUERDA, tramos: 60 }); }
   // peldaños laterales para poder bajar de la plataforma
   C.caja('madera', 2.75, 0, 0, 0.7, 0.62, 1.1, { r: 0.02, veta: 2, tinte: OSC });
 }

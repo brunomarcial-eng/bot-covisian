@@ -43,12 +43,12 @@ export class Constructor {
 
   // Sólido de revolución: perfil [[radio, y], ...]
   torno(mat, x, y, z, perfil, op = {}) {
-    const g = this.cubo(mat), E = ESCALA[mat], N = op.lados || 14, o = g.p.length / 3, tin = op.tinte || [1, 1, 1], M = op.matriz, az = h3(x, y, z) * 5; let L = 0;
+    const g = this.cubo(mat), E = ESCALA[mat], N = op.fijo ? op.lados : Math.round((op.lados || 14) * 1.6), o = g.p.length / 3, tin = op.tinte || [1, 1, 1], M = op.matriz, az = h3(x, y, z) * 5; let L = 0;
     const v = new THREE.Vector3(), q = new THREE.Vector3();
     perfil.forEach((p, j) => {
       if (j) L += Math.hypot(p[0] - perfil[j - 1][0], p[1] - perfil[j - 1][1]);
       const a = perfil[Math.max(0, j - 1)], b = perfil[Math.min(perfil.length - 1, j + 1)]; let nr = b[1] - a[1], ny = a[0] - b[0]; const l = Math.hypot(nr, ny) || 1; nr /= l; ny /= l;
-      for (let i = 0; i <= N; i++) { const t = i / N * TAU, c = Math.cos(t), s = Math.sin(t), est = op.estrias ? 1 - 0.05 * Math.abs(Math.sin(t * op.estrias / 2)) : 1; v.set(c * p[0] * est, p[1], s * p[0] * est); q.set(c * nr, ny, s * nr); if (M) { v.applyMatrix4(M); q.transformDirection(M); } g.p.push(x + v.x, y + v.y, z + v.z); g.n.push(q.x, q.y, q.z); g.u.push(op.veta ? i / N * TAU * Math.max(0.1, perfil[0][0] || 0.1) / E + az : i / N * 2 + az, L / E + az); g.t.push(...tin); }
+      for (let i = 0; i <= N; i++) { const t = i / N * TAU, c = Math.cos(t), s = Math.sin(t), est = op.estrias ? 1 - 0.05 * Math.abs(Math.sin(t * op.estrias / 2)) : 1; v.set(c * p[0] * est, p[1], s * p[0] * est); q.set(c * nr, ny, s * nr); if (M) { v.applyMatrix4(M); q.transformDirection(M); } g.p.push(x + v.x, y + v.y, z + v.z); g.n.push(q.x, q.y, q.z); g.u.push(op.veta ? i / N * TAU * Math.max(0.1, perfil[0][0] || 0.1) / E + az : i / N * 2 + az, L / E + az); if (op.tonos) g.t.push(tin[0] * op.tonos[i], tin[1] * op.tonos[i], tin[2] * op.tonos[i]); else g.t.push(...tin); }
     });
     for (let j = 0; j < perfil.length - 1; j++) for (let i = 0; i < N; i++) { const a = o + j * (N + 1) + i, b = a + N + 1; g.i.push(a, b, a + 1, a + 1, b, b + 1); }
     if (op.radio) this.col.caja(x, z, op.radio * 0.88, op.radio * 0.88, y, y + (op.alto || perfil[perfil.length - 1][1]), op.giroCol || 0, op.colOp);
@@ -59,11 +59,18 @@ export class Constructor {
     const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); d.normalize();
     const M = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)), r2 = op.r2 ?? r, n = Math.max(1, Math.round(L / (op.sub || 1.2)));
     const p = [[0, 0], [r * 0.96, 0]]; for (let i = 0; i <= n; i++) p.push([mezcla(r, r2, i / n) * (1 + 0.05 * rv(i * 1.7, a[0], a[2])), L * i / n]); p.push([0, L]);
-    this.torno(mat, a[0], a[1], a[2], p, { lados: op.lados || 8, matriz: M, tinte: op.tinte, veta: true });
+    this.torno(mat, a[0], a[1], a[2], p, { lados: (op.lados || 8) + (r > 0.05 ? 4 : 0), fijo: true, matriz: M, tinte: op.tinte, veta: true });
   }
   // Cuerda por puntos (curva suave)
   cuerda(mat, pts, r, op = {}) {
-    const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), n = op.tramos || pts.length * 5, geo = new THREE.TubeGeometry(c, n, r, op.lados || 6, false); this.malla(mat, geo, null, { ...op, escUV: [n * 0.12, 0.3] });
+    const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), n = op.tramos || pts.length * 5, geo = new THREE.TubeGeometry(c, n, r, op.lados || 8, false); this.malla(mat, geo, null, { ...op, escUV: [n * 0.12, 0.3] });
+  }
+  // Soga de tres cabos retorcidos: los vértices siguen a los cabos, así los surcos salen limpios con pocos triángulos
+  soga(mat, pts, r, op = {}) {
+    const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), L = c.getLength(), paso = op.paso || r * 6.6, n = Math.ceil(L / paso * 12), k = 6 * 3, fr = c.computeFrenetFrames(n, false), d = r * 0.5, rs = r * 0.52, P = [], N = [], U = [], I = [], tonos = [], q = new THREE.Vector3(), e = new THREE.Vector3();
+    const R = (a) => { const f = ((a * 3 / (2 * Math.PI)) % 1 + 1) % 1 * 2 * Math.PI / 3 - Math.PI / 3; return d * Math.cos(f) + Math.sqrt(rs * rs - (d * Math.sin(f)) ** 2); };
+    for (let i = 0; i <= n; i++) { c.getPointAt(i / n, q); const g = i / n * L / paso * 2 * Math.PI, A = fr.normals[i], B = fr.binormals[i]; for (let j = 0; j <= k; j++) { const a = j / k * 2 * Math.PI, w = R(a), dw = (R(a + 0.02) - R(a - 0.02)) / 0.04, m = a + g, x = Math.cos(m), y = Math.sin(m), nx = w * x + dw * y, ny = w * y - dw * x; P.push(q.x + (A.x * x + B.x * y) * w, q.y + (A.y * x + B.y * y) * w, q.z + (A.z * x + B.z * y) * w); e.set(A.x * nx + B.x * ny, A.y * nx + B.y * ny, A.z * nx + B.z * ny).normalize(); N.push(e.x, e.y, e.z); U.push(a / 6.2832 * r * 42, i / n * L * 2.6); tonos.push(0.30 + 0.70 * Math.min(1, Math.max(0, (w / r - 0.54) / 0.42))); if (i < n && j < k) { const o = i * (k + 1) + j; I.push(o, o + 1, o + k + 1, o + 1, o + k + 2, o + k + 1); } } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); this.malla(mat, geo, null, { ...op, tonos });
   }
   // Cualquier geometría de three
   malla(mat, geo, M, op = {}) {

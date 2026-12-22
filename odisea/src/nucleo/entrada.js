@@ -1,8 +1,10 @@
 // Entrada unificada: teclado y ratón, mando y pantalla táctil producen las mismas acciones.
 import { limita } from './mates.js';
 
-const TECLAS = { KeyW: 'ade', ArrowUp: 'ade', KeyS: 'atr', ArrowDown: 'atr', KeyA: 'izq', ArrowLeft: 'izq', KeyD: 'der', ArrowRight: 'der', ShiftLeft: 'correr', ShiftRight: 'correr', KeyC: 'agachar', KeyX: 'agachar', Space: 'saltar', KeyE: 'usar', Enter: 'usar', KeyQ: 'esquivar', AltLeft: 'esquivar', Digit1: 'arma1', Digit2: 'arma2', Digit3: 'arma3', KeyR: 'curar', KeyF: 'curar', Escape: 'pausa', KeyP: 'pausa', KeyM: 'sonido', KeyG: 'silbar', KeyV: 'silbar', Tab: 'cambiar' };
-const BOTONES = ['saltar', 'esquivar', 'usar', 'cambiar', 'curar', 'atacar', 'apuntar', 'atacar', 'mapa', 'pausa', 'correr', 'agachar', 'arma1', 'silbar', 'arma2', 'arma3'];
+const TECLAS = { KeyW: 'ade', ArrowUp: 'ade', KeyS: 'atr', ArrowDown: 'atr', KeyA: 'izq', ArrowLeft: 'izq', KeyD: 'der', ArrowRight: 'der', ShiftLeft: 'correr', ShiftRight: 'correr', KeyC: 'agachar', KeyX: 'agachar', Space: 'saltar', KeyE: 'usar', Enter: 'usar', KeyQ: 'esquivar', AltLeft: 'esquivar', Digit1: 'arma1', Digit2: 'arma2', Digit3: 'punal', KeyF: 'punal', KeyV: 'punal', KeyR: 'curar', Escape: 'pausa', KeyP: 'pausa', KeyM: 'sonido', KeyG: 'silbar', Tab: 'cambiar' };
+const BOTONES = ['saltar', 'esquivar', 'usar', 'cambiar', 'curar', 'punal', 'apuntar', 'atacar', 'mapa', 'pausa', 'correr', 'agachar', 'cambiar', 'silbar', 'arma1', 'arma2'];
+
+const RATON = ['atacar', 'cambiar', 'apuntar', 'punal', 'punal']; // izquierdo, rueda, derecho y los dos laterales
 
 export class Entrada {
   constructor(lienzo) {
@@ -11,8 +13,8 @@ export class Entrada {
     on(window, 'keydown', (e) => { const a = TECLAS[e.code]; if (!a) return; if (this.enJuego || a === 'pausa') { if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'AltLeft') e.preventDefault(); } if (!e.repeat) this.pon('t:' + e.code, a, true); this.usa('teclado'); });
     on(window, 'keyup', (e) => { const a = TECLAS[e.code]; if (a) this.pon('t:' + e.code, a, false); });
     on(window, 'blur', () => this.suelta());
-    on(lienzo, 'mousedown', (e) => { if (this.tactil && performance.now() - this.tUlt < 800) return; this.usa('teclado'); if (!this.enJuego) return; if (!this.bloqueado) this.captura(); this.pon('r' + e.button, e.button === 2 ? 'apuntar' : e.button === 0 ? 'atacar' : 'cambiar', true); });
-    on(window, 'mouseup', (e) => this.pon('r' + e.button, e.button === 2 ? 'apuntar' : e.button === 0 ? 'atacar' : 'cambiar', false));
+    on(lienzo, 'mousedown', (e) => { if (this.tactil && performance.now() - this.tUlt < 800) return; this.usa('teclado'); if (!this.enJuego) return; if (!this.bloqueado) this.captura(); if (e.button) e.preventDefault(); this.pon('r' + e.button, RATON[e.button] || 'cambiar', true); });
+    on(window, 'mouseup', (e) => { if (this.enJuego && e.button > 2) e.preventDefault(); this.pon('r' + e.button, RATON[e.button] || 'cambiar', false); });
     on(document, 'mousemove', (e) => { if (!this.enJuego || (this.tactil && performance.now() - this.tUlt < 800)) return; if (this.bloqueado || this.libre) { this.dx += limita(e.movementX, -180, 180) * 0.0021 * this.sens; this.dy += limita(e.movementY, -180, 180) * 0.0021 * this.sens; } if (this.libre && !this.bloqueado) { const x = e.clientX / innerWidth; this.borde = x < 0.04 ? -1 : x > 0.96 ? 1 : 0; } });
     on(lienzo, 'contextmenu', (e) => e.preventDefault()); on(lienzo, 'wheel', (e) => { if (this.enJuego) { e.preventDefault(); this.rueda += Math.sign(e.deltaY); } }, { passive: false });
     on(document, 'pointerlockchange', () => { const b = document.pointerLockElement === lienzo; if (this.bloqueado && !b && this.enJuego) this.alSoltar?.(); this.bloqueado = b; if (b) this.libre = false; });
@@ -21,7 +23,7 @@ export class Entrada {
   usa(m) { if (this.modo !== m) { this.modo = m; this.alCambiar?.(m); } }
   // Si el marco no deja capturar el ratón, se juega con el ratón libre.
   captura() { if (this.tactil || this.bloqueado) return; try { const p = this.l.requestPointerLock?.(); if (p?.catch) p.catch(() => { this.libre = true; }); if (!this.l.requestPointerLock) this.libre = true; } catch { this.libre = true; } }
-  libera() { this.borde = 0; if (document.pointerLockElement) document.exitPointerLock(); }
+  libera() { this.borde = 0; this.bloqueado = false; if (document.pointerLockElement) document.exitPointerLock(); }
   pon(fuente, a, si) { (this.f[a] ||= new Set())[si ? 'add' : 'delete'](fuente); }
   suelta() { for (const a in this.f) this.f[a].clear(); this.jx = this.jy = 0; this.borde = 0; }
   mantiene(a) { return !!this.act[a]; } pulsa(a) { return !!this.act[a] && !this.antes[a]; } deja(a) { return !this.act[a] && !!this.antes[a]; }

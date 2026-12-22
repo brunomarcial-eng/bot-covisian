@@ -9,8 +9,9 @@ export class Figurante {
     this.J = J; const per = this.per = creaPersonaje(modelo, { detalle: op.detalle ?? J.cal.detalle, sombra: op.sombra ?? true }); this.ani = new Animador(per); this.p = { x: op.x, y: op.y, z: op.z }; this.g = op.g || 0; this.vx = 0; this.vz = 0; this.padre = op.padre || J.M.escena; this.fijo = !!op.padre; const a = op.armas || '';
     if (a.includes('l')) cuelga(per, 'lanza', 1); if (a.includes('e')) cuelga(per, 'espada', 1); if (a.includes('s')) cuelga(per, 'escudo', 0, GIRO_ESCUDO); if (a.includes('t')) this.tea = cuelga(per, 'tea', op.manoTea ?? 0);
     if (this.tea) { this.fuego = { x: op.x, y: op.y + 2, z: op.z, tam: 0.42, tipo: 'mano', luz: { on: true }, enc: 1 }; J.M.fuego.lista.push(this.fuego); J.M.fuego.refresca(); if (op.alumbra) { this.luz = { x: op.x, y: op.y + 2, z: op.z, f: 5, on: true }; J.lucesDin.push(this.luz); } }
-    this.ani.postura(op.pose || 'libre'); this.padre.add(per.raiz); per.raiz.scale.setScalar(op.talla || 1); if (op.lejos) per.detalle(false); for (let i = 0; i < 30; i++) this.ani.paso(0.05); this.lejos = op.lejos; this.control = op.control; J.figurantes.push(this); this.coloca(); sigueManos(per);
+    this.ani.postura(op.pose || 'libre'); this.padre.add(per.raiz); per.raiz.scale.setScalar(op.talla || 1); if (op.lejos) per.pon(2); for (let i = 0; i < 30; i++) this.ani.paso(0.05); this.lejos = op.lejos; this.control = op.control; J.figurantes.push(this); this.coloca(); sigueManos(per);
   }
+  dice(t) { this.ani.habla(Math.min(3, 0.3 + t * 0.7)); }
   coloca() { const r = this.per.raiz; r.position.set(this.p.x, this.p.y, this.p.z); r.rotation.y = this.g; }
   paso(dt) {
     this.control?.(this, dt); if (!this.fijo) { this.p.x += this.vx * dt; this.p.z += this.vz * dt; } this.coloca(); const s = Math.sin(this.g), k = Math.cos(this.g); this.ani.paso(dt, this.vx * k - this.vz * s, this.vx * s + this.vz * k, 0.3); sigueManos(this.per);

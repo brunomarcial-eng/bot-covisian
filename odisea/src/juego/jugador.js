@@ -7,12 +7,12 @@ export const ATAQUES = {
   reves: { dur: 0.56, golpe: 0.22, enlaza: 0.40, alcance: 2.35, arco: 0.95, dano: 26, res: 13, sig: 'estocada' },
   estocada: { dur: 0.66, golpe: 0.24, enlaza: 0.52, alcance: 2.75, arco: 0.45, dano: 34, res: 16, sig: 'tajo' },
   mazazo: { dur: 0.80, golpe: 0.20, enlaza: 0.62, alcance: 2.55, arco: 0.7, dano: 50, res: 27, pesado: true, sig: 'tajo' },
-  punalada: { dur: 0.40, golpe: 0.14, enlaza: 0.26, alcance: 1.75, arco: 0.6, dano: 17, res: 8, sig: 'punalada2' },
-  punalada2: { dur: 0.40, golpe: 0.14, enlaza: 0.26, alcance: 1.75, arco: 0.8, dano: 17, res: 8, sig: 'punalada' },
+  punalada: { dur: 0.38, golpe: 0.12, enlaza: 0.24, alcance: 1.85, arco: 0.7, dano: 19, res: 7, punal: true, sig: 'punalada2' },
+  punalada2: { dur: 0.38, golpe: 0.12, enlaza: 0.24, alcance: 1.85, arco: 0.85, dano: 19, res: 7, punal: true, sig: 'punalada' },
 };
 export class Jugador {
   constructor(J) { this.J = J; this.p = { x: 0, y: 0, z: 0 }; this.v = { x: 0, y: 0, z: 0 }; this.nuevo(); }
-  nuevo() { Object.assign(this, { g: Math.PI, cab: 0, modo: 'pie', vida: 100, res: 100, tRes: 0, vino: 3, flechas: 12, arma: 'punal', agachado: false, ojo: OJO, suelo: true, tAire: 0, caida: 0, vis: 0.2, luz: 0, fase: 0, bob: 0, temblor: 0, ladeo: 0, empujon: 0, tInv: 0, tAt: 0, at: null, carga: 0, bloquea: false, tBloq: 9, tension: 0, tirando: false, tCura: 0, tHerido: 0, dano: 0, esq: null, tEsq: 0, balX: 0, balY: 0, foco: 0, tCambio: 0, clavaX: 0, clavaY: 0, cooldownSalto: 0, sprint: false, silb: 0 }); this.v.x = this.v.y = this.v.z = 0; }
+  nuevo() { Object.assign(this, { g: Math.PI, cab: 0, modo: 'pie', vida: 100, res: 100, tRes: 0, vino: 3, flechas: 12, arma: 'espada', cola: null, tRueda: 0, tPunal: 0, tPide: 0, agachado: false, ojo: OJO, suelo: true, tAire: 0, caida: 0, vis: 0.2, luz: 0, fase: 0, bob: 0, temblor: 0, ladeo: 0, empujon: 0, tInv: 0, tAt: 0, at: null, carga: 0, bloquea: false, tBloq: 9, tension: 0, tirando: false, tCura: 0, tHerido: 0, dano: 0, esq: null, tEsq: 0, balX: 0, balY: 0, foco: 0, tCambio: 0, clavaX: 0, clavaY: 0, cooldownSalto: 0, sprint: false, silb: 0 }); this.v.x = this.v.y = this.v.z = 0; }
   coloca(x, y, z, g, cab = 0) { this.p.x = x; this.p.y = y; this.p.z = z; this.g = g; this.cab = cab; this.v.x = this.v.y = this.v.z = 0; this.suelo = true; this.modo = 'pie'; this.at = null; this.esq = null; this.caida = y; }
   get vivo() { return this.modo !== 'muerto'; }
   get alto() { return this.agachado ? 1.12 : 1.74; }
@@ -27,7 +27,7 @@ export class Jugador {
     if (this.modo !== 'muerto' && !J.bloqueo) { this.g -= giro.dx * lento; this.cab = limita(this.cab - giro.dy * lento, -1.42, 1.42); }
     this.balX = acerca(this.balX, giro.dx * lento / Math.max(dt, 1e-3), 10, dt); this.balY = acerca(this.balY, giro.dy * lento / Math.max(dt, 1e-3), 10, dt);
     // relojes
-    this.tInv -= dt; this.tCambio -= dt; this.tHerido -= dt; this.cooldownSalto -= dt; this.silb -= dt; this.dano = acerca(this.dano, 0, 1.7, dt); this.temblor = acerca(this.temblor, 0, 9, dt); this.empujon = acerca(this.empujon, 0, 8, dt); this.tRes -= dt;
+    this.tInv -= dt; this.tCambio -= dt; this.tRueda -= dt; this.tPunal -= dt; this.tPide -= dt; this.tHerido -= dt; this.cooldownSalto -= dt; this.silb -= dt; this.dano = acerca(this.dano, 0, 1.7, dt); this.temblor = acerca(this.temblor, 0, 9, dt); this.empujon = acerca(this.empujon, 0, 8, dt); this.tRes -= dt;
     if (this.tRes <= 0) this.res = Math.min(100, this.res + (this.bloquea ? 12 : 30) * dt);
     if (this.modo === 'muerto') { this.ojo = acerca(this.ojo, 0.28, 3.2, dt); this.ladeo = acerca(this.ladeo, 1.25, 3, dt); this.gravedad(dt); return; }
     if (this.modo === 'trepa') return this.pasoTrepa(dt);
@@ -111,26 +111,30 @@ export class Jugador {
     if (r.t > r.dur) { this.modo = 'pie'; this.suelo = true; this.caida = p.y; this.v.x = this.v.y = this.v.z = 0; if (r.tipo !== 'frontal') this.agachado = true; this.tInv = 0.2; }
   }
   // ---------------------------------------------------------------- armas
-  cambia(a) { if (this.arma === a || this.tCambio > 0) return; if (this.tCura > 0 || (this.at && this.at.t < this.at.d.golpe)) return; this.arma = a; this.at = null; this.carga = 0; this.tirando = false; this.tension = 0; this.bloquea = false; this.tCambio = 0.34; this.J.son.toca(a === 'arco' ? 'cuerda' : 'silbido', { vol: 0.2, tono: a === 'espada' ? 1.25 : 1.5 }); if (a === 'espada') this.J.son.toca('choque', { vol: 0.05, tono: 1.7 }); }
+  // Dos armas principales, espada y arco, que se alternan con un solo botón. Si el cambio pilla a mitad de un golpe
+  // queda en cola y sale en cuanto el golpe termina. El puñal no ocupa turno: tiene su propio botón.
+  cambia(a) { this.cola = null; if (this.arma === a) return; this.arma = a; this.at = null; this.carga = 0; this.tirando = false; this.tension = 0; this.bloquea = false; this.tCambio = 0.17; this.J.son.toca(a === 'arco' ? 'cuerda' : 'silbido', { vol: 0.2, tono: a === 'espada' ? 1.25 : 1.5 }); if (a === 'espada') this.J.son.toca('choque', { vol: 0.05, tono: 1.7 }); }
+  punal() { const q = this.J.accionRemate; this.tPunal = 0; this.carga = 0; this.tirando = false; this.tension = 0; this.aguante = 0; if (q) { q.haz(); return; } this.ataca(this.at?.d.punal ? this.at.d.sig : 'punalada'); }
   armas(dt, E) {
-    const { J } = this, L = ['punal', 'espada', 'arco']; if (E.pulsa('arma1')) this.cambia('punal'); if (E.pulsa('arma2')) this.cambia('espada'); if (E.pulsa('arma3')) this.cambia('arco'); const ru = J.rueda || (E.pulsa('cambiar') ? 1 : 0); if (ru) this.cambia(L[(L.indexOf(this.arma) + (ru > 0 ? 1 : 2)) % 3]);
+    const { J } = this; let q = E.pulsa('arma1') ? 'espada' : E.pulsa('arma2') ? 'arco' : null; const gira = J.rueda && this.tRueda <= 0; if (J.rueda) this.tRueda = 0.14; if (gira || E.pulsa('cambiar')) q = (this.cola || this.arma) === 'espada' ? 'arco' : 'espada'; if (q) this.cola = q; if (E.pulsa('punal')) this.tPunal = 0.28; if (E.pulsa('atacar')) this.tPide = 0.25;
+    if (this.cola && this.tCura <= 0 && !(this.at && this.at.t < this.at.d.golpe + 0.03)) this.cambia(this.cola);
     if (E.pulsa('silbar') && this.silb <= 0) { this.silb = 2.2; J.son.toca('llamada', { vol: 0.5 }); J.ruido(this.p.x, this.p.y, this.p.z, 15, 'silbido'); }
     // vino
     if (this.tCura > 0) { this.tCura -= dt; if (this.tCura <= 0.45 && !this.curado) { this.curado = true; this.vida = Math.min(100, this.vida + 55); J.son.toca('aliento', { vol: 0.4 }); } return; }
     if (E.pulsa('curar') && this.vino > 0 && this.vida < 99 && !this.at && !this.esq) { this.vino--; this.tCura = 1.35; this.curado = false; this.tirando = false; this.tension = 0; this.bloquea = false; J.son.toca('trago', { vol: 0.6, en: 0.35 }); return; }
-    if (this.tCambio > 0.1) return;
+    if (this.tPunal > 0 && !this.esq && this.res > 3 && !(this.at && this.at.t < (this.at.d.punal ? this.at.d.enlaza : this.at.d.golpe + 0.05))) { this.punal(); return; }
     // bloqueo
-    const b = this.arma !== 'arco' && E.mantiene('apuntar') && !this.at && !this.esq && this.res > 0; if (b && !this.bloquea) this.tBloq = 0; this.bloquea = b; this.tBloq += dt;
-    if (this.arma === 'arco') return this.arco(dt, E);
-    // golpes: pulsar = ligero; mantener = pesado
-    if (this.at) { const a = this.at; a.t += dt; if (!a.hecho && a.t >= a.d.golpe) { a.hecho = true; this.golpea(a.d); } if (a.t > 0.12 && E.pulsa('atacar')) a.otra = true; if (a.otra && a.t >= a.d.enlaza && this.res > 4) { this.ataca(a.d.sig); return; } if (a.t >= a.d.dur) this.at = null; return; }
+    const b = this.arma !== 'arco' && E.mantiene('apuntar') && !this.at && !this.esq && this.res > 0 && this.tCambio <= 0.05; if (b && !this.bloquea) this.tBloq = 0; this.bloquea = b; this.tBloq += dt;
+    if (this.at) { const a = this.at; a.t += dt; if (!a.hecho && a.t >= a.d.golpe) { a.hecho = true; this.golpea(a.d); } if (this.arma === 'espada') { if (a.t > 0.12 && E.pulsa('atacar')) a.otra = true; if (a.otra && a.t >= a.d.enlaza && this.res > 4) { this.ataca(a.d.punal ? 'tajo' : a.d.sig); return; } } if (a.t >= a.d.dur) { this.at = null; this.tPide = 0; } return; }
+    if (this.tCambio > 0.05) return; if (this.arma === 'arco') return this.arco(dt, E);
+    // espada: pulsar = tajo; mantener = golpe cargado
     if (this.esq) return;
-    if (E.pulsa('atacar') && this.res > 4) { const q = J.accionRemate; if (q) { q.haz(); return; } if (this.arma === 'punal') { this.ataca('punalada'); return; } this.carga = 1e-3; }
+    if (this.tPide > 0 && !this.carga && this.res > 4) { this.tPide = 0; const q = J.accionRemate; if (q) { q.haz(); return; } this.carga = 1e-3; }
     if (this.carga > 0) { this.carga += dt; if (!E.mantiene('atacar')) { const c = this.carga; this.carga = 0; this.ataca(c > 0.30 ? 'mazazo' : 'tajo'); } else if (this.carga > 1.1) { this.carga = 0; this.ataca('mazazo'); } }
   }
-  ataca(n) { const d = ATAQUES[n], { J } = this; this.gasta(d.res); this.bloquea = false; const o = J.objetivo(this, d.pesado ? 3.6 : 3.2, 0.75); this.at = { n, d, t: 0, hecho: false, otra: false, cerca: o ? o.d : 0 }; if (o) { const f = J.ent.modo === 'tactil' ? 1 : J.ent.modo === 'mando' ? 0.7 : 0.35; this.g += limita(difAng(this.g, o.ang) * f, -0.6, 0.6); } J.son.toca('silbido', { vol: d.pesado ? 0.6 : 0.4, tono: d.pesado ? 0.75 : this.arma === 'punal' ? 1.5 : 1, en: Math.max(0, d.golpe - 0.13) }); if (d.pesado) J.son.toca('grunido', { vol: 0.22, tono: 0.85 }); }
+  ataca(n) { const d = ATAQUES[n], { J } = this; this.gasta(d.res); this.bloquea = false; const o = J.objetivo(this, d.pesado ? 3.6 : 3.2, 0.75); this.at = { n, d, t: 0, hecho: false, otra: false, cerca: o ? o.d : 0 }; if (o) { const f = J.ent.modo === 'tactil' ? 1 : J.ent.modo === 'mando' ? 0.7 : 0.35; this.g += limita(difAng(this.g, o.ang) * f, -0.6, 0.6); } J.son.toca('silbido', { vol: d.pesado ? 0.6 : 0.4, tono: d.pesado ? 0.75 : d.punal ? 1.5 : 1, en: Math.max(0, d.golpe - 0.13) }); if (d.pesado) J.son.toca('grunido', { vol: 0.22, tono: 0.85 }); }
   golpea(d) {
-    const { J } = this, p = this.p; let n = 0; for (const gu of J.guardias) { if (gu.estado === 'muerto' || Math.abs(gu.p.y - p.y) > 1.6) continue; const dx = gu.p.x - p.x, dz = gu.p.z - p.z, q = Math.hypot(dx, dz); if (q > d.alcance + 0.3) continue; if (Math.abs(difAng(this.g, Math.atan2(dx, dz))) > (q < 1 ? 1.4 : d.arco)) continue; if (!J.col.libre(p.x, p.y + 1.2, p.z, gu.p.x, gu.p.y + 1.2, gu.p.z)) continue; gu.recibe(d.dano * (gu.estado === 'combate' ? 1 : 2.2), p.x, p.z, { pesado: d.pesado, arma: this.arma }); n++; if (this.arma === 'punal') break; }
+    const { J } = this, p = this.p; let n = 0; for (const gu of J.guardias) { if (gu.estado === 'muerto' || Math.abs(gu.p.y - p.y) > 1.6) continue; const dx = gu.p.x - p.x, dz = gu.p.z - p.z, q = Math.hypot(dx, dz); if (q > d.alcance + 0.3) continue; if (Math.abs(difAng(this.g, Math.atan2(dx, dz))) > (q < 1 ? 1.4 : d.arco)) continue; if (!J.col.libre(p.x, p.y + 1.2, p.z, gu.p.x, gu.p.y + 1.2, gu.p.z)) continue; gu.recibe(d.dano * (gu.estado === 'combate' ? 1 : 2.2), p.x, p.z, { pesado: d.pesado, punal: d.punal }); n++; if (d.punal) break; }
     if (n) { J.frena(d.pesado ? 0.10 : 0.065); this.tiembla(d.pesado ? 0.05 : 0.028); } else { const s = Math.sin(this.g) * Math.cos(this.cab), k = Math.cos(this.g) * Math.cos(this.cab), y = Math.sin(this.cab), t = J.col.rayo(p.x, this.ojos(), p.z, s, y, k, d.alcance - 0.5); if (t !== Infinity) { J.son.toca('choque', { vol: 0.3 }); J.fx.chispas(p.x + s * t, this.ojos() + y * t, p.z + k * t, -s, 0.4, -k, 9); this.tiembla(0.03); J.ruido(p.x, p.y, p.z, 9); } }
   }
   arco(dt, E) {
@@ -146,7 +150,7 @@ export class Jugador {
   // Devuelve 'esquiva' | 'parada' | 'bloqueo' | 'golpe'
   hiere(d, de, tipo) {
     const { J } = this; if (this.modo === 'muerto' || J.bloqueo) return 'esquiva'; if (tipo !== 'caida' && (this.tInv > 0 || this.modo === 'remate')) return 'esquiva'; const p = this.p;
-    if (de && this.bloquea && tipo !== 'caida') { const a = Math.atan2(de.x - p.x, de.z - p.z); if (Math.abs(difAng(this.g, a)) < 1.15) { const fx = p.x + Math.sin(this.g) * 0.6, fz = p.z + Math.cos(this.g) * 0.6; J.fx.chispas(fx, this.ojos() - 0.1, fz, 0, 0.5, 0, this.tBloq < 0.24 ? 26 : 12); if (this.tBloq < 0.24 && tipo !== 'proyectil') { J.son.toca('choque', { vol: 0.95, tono: 1.25 }); J.son.toca('escudo', { vol: 0.4 }); J.frena(0.12); this.tiembla(0.05); this.res = Math.min(100, this.res + 18); J.cuenta.paradas++; return 'parada'; } this.gasta(d * (tipo === 'romper' ? 1.7 : 0.95) * (this.arma === 'punal' ? 1.4 : 1)); J.son.toca('choque', { vol: 0.8 }); this.tiembla(0.06); if (this.res > 0) { if (tipo === 'romper') { this.vida -= d * 0.25; this.dano = 0.4; } return this.fin('bloqueo'); } d *= 0.6; J.son.toca('escudo', { vol: 0.9, tono: 0.8 }); J.hud.aviso('Guardia rota'); } }
+    if (de && this.bloquea && tipo !== 'caida') { const a = Math.atan2(de.x - p.x, de.z - p.z); if (Math.abs(difAng(this.g, a)) < 1.15) { const fx = p.x + Math.sin(this.g) * 0.6, fz = p.z + Math.cos(this.g) * 0.6; J.fx.chispas(fx, this.ojos() - 0.1, fz, 0, 0.5, 0, this.tBloq < 0.24 ? 26 : 12); if (this.tBloq < 0.24 && tipo !== 'proyectil') { J.son.toca('choque', { vol: 0.95, tono: 1.25 }); J.son.toca('escudo', { vol: 0.4 }); J.frena(0.12); this.tiembla(0.05); this.res = Math.min(100, this.res + 18); J.cuenta.paradas++; return 'parada'; } this.gasta(d * (tipo === 'romper' ? 1.7 : 0.95)); J.son.toca('choque', { vol: 0.8 }); this.tiembla(0.06); if (this.res > 0) { if (tipo === 'romper') { this.vida -= d * 0.25; this.dano = 0.4; } return this.fin('bloqueo'); } d *= 0.6; J.son.toca('escudo', { vol: 0.9, tono: 0.8 }); J.hud.aviso('Guardia rota'); } }
     this.vida -= d; J.cuenta.dano += d; this.dano = Math.min(1, 0.45 + d / 60); this.tHerido = 0.35; this.tCura = this.curado ? this.tCura : 0; this.tension = 0; this.tirando = false; if (!this.at?.d.pesado) this.at = null; this.carga = 0; this.tInv = 0.35; this.tiembla(0.09); this.empujon = -0.08; if (de) { J.hud.golpeDe(Math.atan2(de.x - p.x, de.z - p.z)); const a = Math.atan2(p.x - de.x, p.z - de.z); this.v.x += Math.sin(a) * 2.6; this.v.z += Math.cos(a) * 2.6; } J.son.toca('carne', { vol: 0.7 }); J.son.toca('grunido', { vol: 0.45, tono: 0.95 }); return this.fin('golpe');
   }
   fin(r) { if (this.vida <= 0) { this.vida = 0; this.modo = 'muerto'; this.at = null; this.J.alMorir(); } return r; }

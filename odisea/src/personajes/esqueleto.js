@@ -1,18 +1,21 @@
-// Esqueleto con cinemática inversa: las poses dicen dónde están manos y pies,
-// y brazos y piernas se resuelven solos.
+// Esqueleto con cinemática inversa: las poses dicen dónde están manos y pies, y brazos y piernas
+// se resuelven solos. Encima lleva lo que da vida: clavículas, dedos, párpados, mirada, falda y capa.
 import * as THREE from '../../vendor/three.min.js';
+import { REPOSO as R0, MANO } from '../datos/personajes.js';
 
-export const HUESOS = ['cadera', 'espalda', 'pecho', 'cuello', 'cabeza', 'brazoI', 'anteI', 'manoI', 'brazoD', 'anteD', 'manoD', 'musloI', 'piernaI', 'pieI', 'musloD', 'piernaD', 'pieD', 'capaA', 'capaB'];
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const HOMBRO = V(0.185, 1.425, -0.015), CODO = V(0.368, 1.207, -0.022), MUNECA = V(0.533, 1.008, 0.0);
-const MUSLO = V(0.095, 0.92, 0), RODILLA = V(0.112, 0.50, 0.012), TOBILLO = V(0.118, 0.085, -0.015);
-const esp = (v) => V(-v.x, v.y, v.z);
-export const REPOSO = [V(0, 0.96, 0), V(0, 1.08, 0), V(0, 1.26, -0.005), V(0, 1.49, -0.015), V(0, 1.575, 0.0),
-  HOMBRO, CODO, MUNECA, esp(HOMBRO), esp(CODO), esp(MUNECA), MUSLO, RODILLA, TOBILLO, esp(MUSLO), esp(RODILLA), esp(TOBILLO), V(0, 1.32, -0.15), V(0, 0.80, -0.24)];
-const INVERSAS = REPOSO.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z));
+export const HUESOS = ['cadera', 'espalda', 'pecho', 'cuello', 'cabeza', 'brazoI', 'anteI', 'manoI', 'brazoD', 'anteD', 'manoD', 'musloI', 'piernaI', 'pieI', 'musloD', 'piernaD', 'pieD', 'claviI', 'claviD', 'parpados', 'mandibula', 'ojoI', 'ojoD', 'faldaA', 'faldaT', 'faldaI', 'faldaD'];
+const CAPA0 = 27, DEDO0 = [39, 54], NH = 69, FILAS = 4, COLS = 3;
+const V = (x, y, z) => new THREE.Vector3(x, y, z), v3 = (a) => V(a[0], a[1], a[2]), esp = (v) => V(-v.x, v.y, v.z);
+const HOMBRO = v3(R0.hombro), CODO = v3(R0.codo), MUNECA = v3(R0.muneca), MUSLO = v3(R0.muslo), RODILLA = v3(R0.rodilla), TOBILLO = v3(R0.tobillo), CLAV = v3(R0.clavicula), OJO = v3(R0.ojo);
+const mixn = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Mismo corte de capa que en tools/esculpir.mjs
+const puntoCapa = (u, v) => { const a = u * mixn(1.34, 1.00, sm(0, 0.4, v)), r = mixn(0.166, 0.300, Math.pow(v, 0.9)), y = mixn(1.490, 0.36, v) - 0.055 * u * u * (1 - v); return V(Math.sin(a) * r, y, -Math.cos(a) * r * mixn(0.66, 0.80, v) + 0.006 - 0.045 * sm(0.1, 0.5, v) * (1 - v)); };
+export const REPOSO = [v3(R0.cadera), v3(R0.espalda), v3(R0.pecho), v3(R0.cuello), v3(R0.cabeza), HOMBRO, CODO, MUNECA, esp(HOMBRO), esp(CODO), esp(MUNECA), MUSLO, RODILLA, TOBILLO, esp(MUSLO), esp(RODILLA), esp(TOBILLO), CLAV, esp(CLAV), V(0, OJO.y, OJO.z), v3(R0.mandibula), OJO, esp(OJO), V(0, 1.02, 0.120), V(0, 1.02, -0.072), V(0.150, 1.02, 0.02), V(-0.150, 1.02, 0.02)];
+for (let f = 0; f < FILAS; f++) for (let c = 0; c < COLS; c++) REPOSO.push(puntoCapa(c - 1, 0.04 + 0.96 * f / 3));
+for (const s of [1, -1]) for (const p of MANO.p) REPOSO.push(V(p[0] * s, p[1], p[2]));
 
 // Base ortonormal (dirección, eje) -> cuaternión
-const _m = new THREE.Matrix4(), _x = V(), _y = V(), _z = V();
+const _m = new THREE.Matrix4(), _x = V(), _y = V(), _z = V(), EX = V(1, 0, 0), EY = V(0, 1, 0), EZ = V(0, 0, 1);
 const base = (dir, eje, q) => { _x.copy(dir).normalize(); _y.copy(eje).addScaledVector(_x, -eje.dot(_x)); if (_y.lengthSq() < 1e-8) _y.set(_x.y, -_x.x, 0.01).addScaledVector(_x, 0); _y.normalize(); _z.crossVectors(_x, _y); return q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); };
 const inv = (dir, eje) => base(dir, eje, new THREE.Quaternion()).invert();
 
@@ -20,28 +23,26 @@ const LADO = [1, -1].map((s) => {
   const h = V(HOMBRO.x * s, HOMBRO.y, HOMBRO.z), c = V(CODO.x * s, CODO.y, CODO.z), m = V(MUNECA.x * s, MUNECA.y, MUNECA.z);
   const dB = c.clone().sub(h), dA = m.clone().sub(c), polo = V(0.35 * s, 0, -1), ejeB = V().crossVectors(dB, polo);
   const dir = dA.clone().normalize(), palma = V(dir.y * s, -dir.x * s, 0).normalize();
-  // agarre: 8,3 cm por delante de la muñeca y 3 cm hacia la palma; el arma apunta a +z
-  const agarre = dir.clone().multiplyScalar(0.083).addScaledVector(palma, 0.030);
+  const agarre = dir.clone().multiplyScalar(0.081).addScaledVector(palma, 0.034); // centro del puño; el arma apunta a +z
   const mu = V(MUSLO.x * s, MUSLO.y, MUSLO.z), ro = V(RODILLA.x * s, RODILLA.y, RODILLA.z), to = V(TOBILLO.x * s, TOBILLO.y, TOBILLO.z);
   const dM = ro.clone().sub(mu), dP = to.clone().sub(ro), ejeP = V().crossVectors(V(0, -1, 0), V(0, 0, 1));
-  return {
-    lB: dB.length(), lA: dA.length(), iB: inv(dB, ejeB), iA: inv(dA, ejeB), iManoArma: inv(dA, V(0, 0, 1)), agarre, palma,
-    lM: dM.length(), lP: dP.length(), iM: inv(dM, ejeP), iP: inv(dP, ejeP),
-  };
+  return { lB: dB.length(), lA: dA.length(), iB: inv(dB, ejeB), iA: inv(dA, ejeB), iManoArma: inv(dA, V(0, 0, 1)), agarre, palma, dir, lM: dM.length(), lP: dP.length(), iM: inv(dM, ejeP), iP: inv(dP, ejeP) };
 });
 export const AGARRE = LADO.map((l, i) => l.agarre.clone().add(REPOSO[i ? 10 : 7]));
+export const LARGO = { muslo: LADO[0].lM, pierna: LADO[0].lP, brazo: LADO[0].lB, ante: LADO[0].lA };
+const iCapa = []; for (let f = 0; f < FILAS; f++) for (let c = 0; c < COLS; c++) { const P = (q, w) => REPOSO[CAPA0 + q * COLS + w], a = Math.min(f, FILAS - 2); iCapa.push(inv(P(a + 1, c).clone().sub(P(a, c)), P(f, 2).clone().sub(P(f, 0)))); }
 
 // ---------------------------------------------------------------- poses
 // cad: desplazamiento de cadera; c*: giros (rad) de cadera, espalda, pecho, cuello, cabeza
 // mi/md: agarre de cada mano (espacio del pecho, relativo a su articulación); wi/wd: hacia dónde apunta lo que empuña; pi/pd: hacia dónde va el codo
-// ti/td: tobillos (espacio del personaje); ri/rd: [cabeceo, giro] del pie; rot: volteo completo del cuerpo (caídas)
-const ESQ = { cad: 3, cr: 3, er: 3, pr: 3, kr: 3, hr: 3, mi: 3, wi: 3, pi: 3, md: 3, wd: 3, pd: 3, ti: 3, ri: 2, td: 3, rd: 2, rot: 3 };
+// ti/td: tobillos (espacio del personaje); ri/rd: [cabeceo, giro] del pie; rot: volteo completo del cuerpo; ho: hombros encogidos [izq, der]
+const ESQ = { cad: 3, cr: 3, er: 3, pr: 3, kr: 3, hr: 3, mi: 3, wi: 3, pi: 3, md: 3, wd: 3, pd: 3, ti: 3, ri: 2, td: 3, rd: 2, rot: 3, ho: 2 };
 export const OFS = {}; let _o = 0; for (const k in ESQ) { OFS[k] = _o; _o += ESQ[k]; }
 export const TAM = _o;
 const NEUTRA = {
   cad: [0, 0, 0], cr: [0, 0, 0], er: [0, 0, 0], pr: [0, 0, 0], kr: [0, 0, 0], hr: [0, 0, 0],
   mi: [0.27, -0.44, 0.09], wi: [0, 0, 1], pi: [0.5, 0, -1], md: [-0.27, -0.44, 0.09], wd: [0, 0, 1], pd: [-0.5, 0, -1],
-  ti: [0.115, 0.085, 0.0], ri: [0, 0.18], td: [-0.115, 0.085, 0.0], rd: [0, -0.18], rot: [0, 0, 0],
+  ti: [0.115, 0.085, 0.0], ri: [0, 0.18], td: [-0.115, 0.085, 0.0], rd: [0, -0.18], rot: [0, 0, 0], ho: [0, 0],
 };
 export function pose(o = {}, sobre = null) {
   const a = new Float32Array(TAM); if (sobre) a.set(sobre); else for (const k in ESQ) a.set(NEUTRA[k], OFS[k]);
@@ -55,27 +56,32 @@ const _S = V(), _T = V(), _D = V(), _P = V(), _E = V(), _K = V(), _A = V(), _W =
 const lee = (a, k, v) => v.set(a[OFS[k]], a[OFS[k] + 1], a[OFS[k] + 2]);
 const giro = (a, k, q) => q.setFromEuler(_e.set(a[OFS[k]], a[OFS[k] + 1], a[OFS[k] + 2], 'YXZ'));
 
-function dosHuesos(S, T, polo, l1, l2, codo) { // devuelve la articulación media
-  _D.subVectors(T, S); let d = _D.length(); const max = (l1 + l2) * 0.9995, min = Math.abs(l1 - l2) + 0.02;
-  if (d > max) { T.copy(S).addScaledVector(_D, max / d); d = max; } else if (d < min) { T.copy(S).addScaledVector(_D, min / (d || 1)); d = min; }
+function dosHuesos(S, T, polo, l1, l2, codo) { // devuelve la articulación media; se estira con suavidad, sin bloquearse de golpe
+  _D.subVectors(T, S); let d = _D.length(); const L = l1 + l2, da = L * 0.955, bl = L * 0.044, min = Math.abs(l1 - l2) + 0.03;
+  let n = d > da ? da + bl * (1 - Math.exp(-(d - da) / bl)) : d; if (n < min) n = min; T.copy(S).addScaledVector(_D, n / (d || 1)); d = n;
   _D.subVectors(T, S).normalize();
   _P.copy(polo).addScaledVector(_D, -polo.dot(_D)); if (_P.lengthSq() < 1e-6) _P.set(0, 0, 1).addScaledVector(_D, -_D.z); _P.normalize();
   const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
   return codo.copy(S).addScaledVector(_D, a).addScaledVector(_P, h);
 }
 
+const IDENT = new THREE.Matrix4(), HUESO1 = new THREE.Bone();
 export class Esqueleto {
   constructor() {
     this.raiz = new THREE.Group();
     this.p = REPOSO.map((v) => v.clone()); this.q = REPOSO.map(() => new THREE.Quaternion());
-    this.huesos = HUESOS.map((n) => { const b = new THREE.Bone(); b.name = n; b.matrixAutoUpdate = false; this.raiz.add(b); return b; });
-    this.esqueleto = new THREE.Skeleton(this.huesos, INVERSAS.map((m) => m.clone()));
-    this.capa = { a: 0, va: 0, b: 0, vb: 0 };
+    this.huesos = Array.from({ length: 17 }, () => ({ matrix: new THREE.Matrix4() })); // para colgar armas y flechas
+    const e = this.esqueleto = new THREE.Skeleton(Array(NH).fill(HUESO1), Array(NH).fill(IDENT)); e.update = () => { this.vuelca(e.boneMatrices); if (e.boneTexture) e.boneTexture.needsUpdate = true; };
+    this.cara = { par: 0, boca: 0, ox: 0, oy: 0 }; // párpados 0..1, boca 0..1, mirada en radianes (izquierda, abajo)
+    this.mano = [0, 1].map(() => ({ q: Float32Array.from(MANO.q.suelta), p: new Float32Array(45), v: true, n: 'suelta' }));
+    this.tela = { w: new Float32Array(FILAS * COLS * 3), a: new Float32Array(FILAS * COLS * 3), ini: false, resto: 0, x: 0, z: 0 }; this.fal = new Float32Array(4); this.falV = new Float32Array(4); this.conCapa = true;
     this.actual = pose(); this.aplica(this.actual);
   }
+  // Lleva los dedos hacia un gesto (suelta, puno, cerrada, abierta, indice, cuerda)
+  gesto(s, n, k = 1) { const M = this.mano[s]; if (M.n === n && M.v === false) return; const o = MANO.q[n], q = M.q; let dif = 0; for (let i = 0; i < 60; i += 4) { const sg = q[i] * o[i] + q[i + 1] * o[i + 1] + q[i + 2] * o[i + 2] + q[i + 3] * o[i + 3] < 0 ? -1 : 1; let l = 0; for (let c = 0; c < 4; c++) { const d = o[i + c] * sg - q[i + c]; dif += Math.abs(d); q[i + c] += d * k; l += q[i + c] ** 2; } l = 1 / Math.sqrt(l); for (let c = 0; c < 4; c++) q[i + c] *= l; } M.n = n; M.v = true; if (dif < 0.002) M.fin = true; else M.fin = false; }
 
-  // Aplica una pose (Float32Array). piernas=false deja las piernas sin calcular (brazos en primera persona).
-  aplica(a, dt = 0, viento = 0, velocidad = 0) {
+  // Aplica una pose (Float32Array).
+  aplica(a, dt = 0, viento = 0) {
     const p = this.p, q = this.q, R = REPOSO;
     giro(a, 'rot', _qRot);
     lee(a, 'cad', _T); p[0].copy(R[0]).add(_T); giro(a, 'cr', q[0]);
@@ -83,16 +89,18 @@ export class Esqueleto {
     hijo(1, 0, 'er'); hijo(2, 1, 'pr'); hijo(3, 2, 'kr'); hijo(4, 3, 'hr');
     // brazos
     for (let s = 0; s < 2; s++) {
-      const L = LADO[s], b = s ? 8 : 5;
-      _S.subVectors(R[b], R[2]).applyQuaternion(q[2]).add(p[2]); p[b].copy(_S);
-      lee(a, s ? 'md' : 'mi', _G).applyQuaternion(q[2]).add(p[2]);
+      const L = LADO[s], b = s ? 8 : 5, cl = 17 + s, sg = s ? -1 : 1;
+      // la clavícula acompaña: sube al levantar el brazo y avanza al alargarlo
+      lee(a, s ? 'md' : 'mi', _G); _S.subVectors(R[b], R[2]); _D.subVectors(_G, _S); const l = _D.length() || 1, al = Math.min(1, l / 0.55), up = _D.y / l, ad = _D.z / l, cr = -sg * _D.x / l;
+      const sube = 0.42 * sm(-0.35, 0.95, up) * al + a[OFS.ho + s], av = al * (0.30 * Math.max(0, ad) - 0.16 * Math.max(0, -ad) + 0.22 * Math.max(0, cr));
+      _A.subVectors(R[cl], R[2]).applyQuaternion(q[2]); p[cl].copy(p[2]).add(_A); q[cl].copy(q[2]).multiply(_q.setFromEuler(_e.set(0, -sg * av, sg * sube, 'YXZ')));
+      _S.subVectors(R[b], R[cl]).applyQuaternion(q[cl]).add(p[cl]); p[b].copy(_S);
+      _G.applyQuaternion(q[2]).add(p[2]);
       lee(a, s ? 'wd' : 'wi', _W).applyQuaternion(q[2]).normalize();
       lee(a, s ? 'pd' : 'pi', _K).applyQuaternion(q[2]);
       const qm = q[b + 2]; _F.subVectors(_G, _S).normalize();
       for (let it = 0; it < 3; it++) {
-        base(_F, _W, qm).multiply(L.iManoArma); // la mano sigue al antebrazo, el arma manda
-        // reconstruye con el eje del arma exacto
-        _x.copy(_W); _A.copy(_F).addScaledVector(_x, -_F.dot(_x)); if (_A.lengthSq() < 0.02) _A.set(0, -1, 0).addScaledVector(_x, _x.y); _A.normalize();
+        _A.copy(_F).addScaledVector(_W, -_F.dot(_W)); if (_A.lengthSq() < 0.02) _A.set(0, -1, 0).addScaledVector(_W, _W.y); _A.normalize(); // la mano sigue al antebrazo, el arma manda
         base(_A, _W, qm).multiply(L.iManoArma);
         _T.copy(L.agarre).applyQuaternion(qm); _T.subVectors(_G, _T);
         dosHuesos(_S, _T, _K, L.lB, L.lA, _E); _F.subVectors(_T, _E).normalize();
@@ -100,10 +108,7 @@ export class Esqueleto {
       p[b + 1].copy(_E); p[b + 2].copy(_T);
       _D.subVectors(_E, _S); _P.crossVectors(_D, _K); base(_D, _P, q[b]).multiply(L.iB);
       _D.subVectors(_T, _E); base(_D, _P, q[b + 1]).multiply(L.iA);
-      // el antebrazo acompaña la mitad de la torsión de la muñeca
-      _A.copy(L.palma).applyQuaternion(q[b + 1]); _W.copy(L.palma).applyQuaternion(qm); _D.normalize();
-      _W.addScaledVector(_D, -_W.dot(_D)).normalize(); _A.addScaledVector(_D, -_A.dot(_D)).normalize();
-      const ang = Math.atan2(_P.crossVectors(_A, _W).dot(_D), _A.dot(_W)); q[b + 1].premultiply(_q.setFromAxisAngle(_D, ang * 0.55));
+      this.torsion(s);
     }
     // piernas
     for (let s = 0; s < 2; s++) {
@@ -111,24 +116,74 @@ export class Esqueleto {
       _S.subVectors(R[b], R[0]).applyQuaternion(q[0]).add(p[0]); p[b].copy(_S);
       lee(a, s ? 'td' : 'ti', _T);
       q[b + 2].setFromEuler(_e.set(a[r], a[r + 1], 0, 'YXZ'));
-      _K.set(Math.sin(a[r + 1]) + (s ? -0.12 : 0.12), 0.25, Math.cos(a[r + 1]));
+      _K.set(Math.sin(a[r + 1]) + (s ? -0.10 : 0.10), 0.25, Math.cos(a[r + 1]));
       dosHuesos(_S, _T, _K, L.lM, L.lP, _E); p[b + 1].copy(_E); p[b + 2].copy(_T);
       _D.subVectors(_E, _S); _P.crossVectors(_D, _K); base(_D, _P, q[b]).multiply(L.iM);
       _D.subVectors(_T, _E); base(_D, _P, q[b + 1]).multiply(L.iP);
     }
-    // capa: dos muelles amortiguados
-    const c = this.capa;
-    if (dt > 0) {
-      const d = Math.min(dt, 0.04), obj = 0.10 + velocidad * 0.13 + viento * 0.12;
-      c.va += ((obj - c.a) * 40 - c.va * 7) * d; c.a += c.va * d; c.vb += ((c.a * 0.7 - c.b) * 30 - c.vb * 5) * d; c.b += c.vb * d;
-    }
-    hijo(17, 2, null); q[17].multiply(_q.setFromAxisAngle(_x.set(1, 0, 0), c.a)); hijo(18, 17, null); q[18].multiply(_q.setFromAxisAngle(_x.set(1, 0, 0), c.b));
+    if (a[OFS.rot] || a[OFS.rot + 1] || a[OFS.rot + 2]) for (let i = 0; i < 19; i++) { p[i].applyQuaternion(_qRot); q[i].premultiply(_qRot); }
+    this.actual = a; this.termina(dt, viento);
+  }
+  torsion(s) { // el antebrazo acompaña parte del giro de la muñeca
+    const L = LADO[s], b = s ? 8 : 5, q = this.q, p = this.p; _D.subVectors(p[b + 2], p[b + 1]).normalize(); _A.copy(L.palma).applyQuaternion(q[b + 1]); _W.copy(L.palma).applyQuaternion(q[b + 2]);
+    _W.addScaledVector(_D, -_W.dot(_D)).normalize(); _A.addScaledVector(_D, -_A.dot(_D)).normalize();
+    const ang = Math.atan2(_P.crossVectors(_A, _W).dot(_D), _A.dot(_W)); q[b + 1].premultiply(_q.setFromAxisAngle(_D, ang * 0.55));
+  }
+  // Orienta los huesos a partir de posiciones dadas (muñeco de física)
+  brazoDe(s, polo) { const L = LADO[s], b = s ? 8 : 5, p = this.p, q = this.q; _D.subVectors(p[b + 1], p[b]); _P.crossVectors(_D, polo); base(_D, _P, q[b]).multiply(L.iB); _D.subVectors(p[b + 2], p[b + 1]); base(_D, _P, q[b + 1]).multiply(L.iA); }
+  piernaDe(s, polo) { const L = LADO[s], b = s ? 14 : 11, p = this.p, q = this.q; _D.subVectors(p[b + 1], p[b]); _P.crossVectors(_D, polo); base(_D, _P, q[b]).multiply(L.iM); _D.subVectors(p[b + 2], p[b + 1]); base(_D, _P, q[b + 1]).multiply(L.iP); }
 
-    const cae = a[OFS.rot] || a[OFS.rot + 1] || a[OFS.rot + 2];
-    for (let i = 0; i < this.huesos.length; i++) {
-      if (cae) { p[i].applyQuaternion(_qRot); q[i].premultiply(_qRot); }
-      this.huesos[i].matrix.compose(p[i], q[i], UNO); this.huesos[i].matrixWorldNeedsUpdate = true;
+  // Todo lo que cuelga del cuerpo ya colocado: cara, dedos, falda, capa.
+  termina(dt, viento = 0) {
+    const p = this.p, q = this.q, R = REPOSO, C = this.cara;
+    for (let i = 19; i < 23; i++) { _A.subVectors(R[i], R[4]).applyQuaternion(q[4]); p[i].copy(p[4]).add(_A); }
+    q[19].copy(q[4]).multiply(_q.setFromAxisAngle(EX, Math.min(0.62, C.par * 0.62 + Math.max(-0.10, C.oy * 0.55)))); q[20].copy(q[4]).multiply(_q.setFromAxisAngle(EX, C.boca * 0.30));
+    _q.setFromEuler(_e.set(C.oy, C.ox, 0, 'YXZ')); q[21].copy(q[4]).multiply(_q); q[22].copy(q[21]);
+    for (let s = 0; s < 2; s++) { // dedos
+      const M = this.mano[s], h = s ? 10 : 7, qh = q[h], ph = p[h], sg = s ? -1 : 1, D = DEDO0[s], P0 = MANO.p, m = R0.muneca;
+      if (M.v) { for (let f = 0; f < 5; f++) for (let j = 0; j < 3; j++) { const i = f * 3 + j, r = P0[i]; if (!j) _A.set(r[0] - m[0], r[1] - m[1], r[2] - m[2]); else { const k = i - 1, a = P0[k]; _A.set(r[0] - a[0], r[1] - a[1], r[2] - a[2]).applyQuaternion(_q.fromArray(M.q, k * 4)); _A.x += M.p[k * 3]; _A.y += M.p[k * 3 + 1]; _A.z += M.p[k * 3 + 2]; } _A.toArray(M.p, i * 3); } M.v = !M.fin; }
+      for (let i = 0; i < 15; i++) { p[D + i].set(M.p[i * 3] * sg, M.p[i * 3 + 1], M.p[i * 3 + 2]).applyQuaternion(qh).add(ph); _q.set(M.q[i * 4], M.q[i * 4 + 1] * sg, M.q[i * 4 + 2] * sg, M.q[i * 4 + 3]); q[D + i].copy(qh).multiply(_q); }
     }
-    this.actual = a;
+    this.falda(dt); if (this.conCapa) this.capa(dt, viento);
+    for (let i = 0; i < 17; i++) this.huesos[i].matrix.compose(p[i], q[i], UNO);
+  }
+  falda(dt) { // cuatro paños con inercia que los muslos empujan
+    const p = this.p, q = this.q, R = REPOSO; _q2.copy(q[0]).invert(); const F = this.fal, W = this.falV;
+    _D.subVectors(p[12], p[11]).applyQuaternion(_q2); const a1 = Math.atan2(_D.z, Math.max(0.02, -_D.y)), l1 = Math.atan2(_D.x, Math.max(0.05, -_D.y)); _E.subVectors(p[15], p[14]).applyQuaternion(_q2); const a2 = Math.atan2(_E.z, Math.max(0.02, -_E.y)), l2 = Math.atan2(-_E.x, Math.max(0.05, -_E.y));
+    _A.set(0, -1, 0).applyQuaternion(_q2); const gz = Math.atan2(_A.z, Math.max(0.15, -_A.y)), gx = Math.atan2(_A.x, Math.max(0.15, -_A.y)), lim = (v, m) => Math.max(-m, Math.min(m, v));
+    const mx = Math.max(a1, a2), mn = Math.min(a1, a2), O0 = Math.max(mx * 0.93, lim(gz, 1.30)), O1 = Math.min(mn * 0.93, lim(gz, 1.30)), O2 = Math.max(l1 * 0.8, lim(gx, 0.8)), O3 = Math.max(l2 * 0.8, lim(-gx, 0.8));
+    if (dt > 0) { const d = Math.min(dt, 0.033); let n = 0; for (const o of [O0, O1, O2, O3]) { W[n] += ((o - F[n]) * 210 - W[n] * 13) * d; F[n] += W[n] * d; n++; } } else { F[0] = O0; F[1] = O1; F[2] = O2; F[3] = O3; W.fill(0); }
+    F[0] = Math.max(F[0], mx * 0.80, -0.05); F[1] = Math.min(F[1], mn * 0.80, 0.05); F[2] = Math.max(F[2], l1 * 0.6, -0.04); F[3] = Math.max(F[3], l2 * 0.6, -0.04);
+    for (let i = 0; i < 4; i++) { const k = 23 + i; _A.subVectors(R[k], R[0]).applyQuaternion(q[0]); p[k].copy(p[0]).add(_A); q[k].copy(q[0]).multiply(i < 2 ? _q.setFromAxisAngle(EX, -F[i]) : _q.setFromAxisAngle(EZ, i === 2 ? F[2] : -F[3])); }
+  }
+  capa(dt, viento) { // tela de 3 x 4 puntos: hereda el movimiento del cuerpo en el mundo y choca con él
+    const T = this.tela, W = T.w, A = T.a, r = this.raiz, g = r.rotation.y, c = Math.cos(g), s = Math.sin(g), e = r.scale.x || 1, X = r.position, p = this.p, q = this.q, R = REPOSO, N = FILAS * COLS;
+    const aM = (v, i, w) => { w[i] = X.x + e * (v.x * c + v.z * s); w[i + 1] = X.y + e * v.y; w[i + 2] = X.z + e * (-v.x * s + v.z * c); }, aL = (i, v) => { const x = (W[i] - X.x) / e, y = (W[i + 1] - X.y) / e, z = (W[i + 2] - X.z) / e; return v.set(x * c - z * s, y, x * s + z * c); };
+    const salto = Math.hypot(X.x - T.x, X.z - T.z) > 1.2; T.x = X.x; T.z = X.z;
+    if (!T.ini || salto) { for (let i = 0; i < N; i++) { _A.subVectors(R[CAPA0 + i], R[2]).applyQuaternion(q[2]).add(p[2]); aM(_A, i * 3, W); } A.set(W); T.ini = true; }
+    for (let i = 0; i < COLS; i++) { _A.subVectors(R[CAPA0 + i], R[2]).applyQuaternion(q[2]).add(p[2]); aM(_A, i * 3, W); }
+    if (dt > 0) {
+      T.resto = Math.min(0.05, T.resto + dt); const h = 1 / 60;
+      while (T.resto >= h) {
+        T.resto -= h; T.t = (T.t || 0) + h; const wx = Math.sin(T.t * 1.7 + X.x) * viento * 1.6, wz = (0.6 + Math.sin(T.t * 2.3 + X.z * 0.7)) * viento * 1.4;
+        for (let i = COLS * 3; i < N * 3; i += 3) { const f = i / 3 / COLS | 0; for (let k = 0; k < 3; k++) { const v = (W[i + k] - A[i + k]) * 0.955; A[i + k] = W[i + k]; W[i + k] += Math.max(-0.12, Math.min(0.12, v)) + (k === 1 ? -7.6 : k ? wz * f * 0.5 : wx * f * 0.5) * h * h; } }
+        for (let it = 0; it < 3; it++) {
+          const une = (i, j, l, fijo, soloMax) => { const a = i * 3, b = j * 3, dx = W[b] - W[a], dy = W[b + 1] - W[a + 1], dz = W[b + 2] - W[a + 2], d = Math.hypot(dx, dy, dz) || 1e-5; if (soloMax && d < l) return; const m = (d - l) / d, wa = fijo ? 0 : 0.5, wb = fijo ? 1 : 0.5; W[a] += dx * m * wa; W[a + 1] += dy * m * wa; W[a + 2] += dz * m * wa; W[b] -= dx * m * wb; W[b + 1] -= dy * m * wb; W[b + 2] -= dz * m * wb; };
+          for (let f = 1; f < FILAS; f++) for (let k = 0; k < COLS; k++) { const i = f * COLS + k; une(i - COLS, i, R[CAPA0 + i].distanceTo(R[CAPA0 + i - COLS]) * e, f === 1); if (k) une(i - 1, i, R[CAPA0 + i].distanceTo(R[CAPA0 + i - 1]) * e, false); if (k === 2) une(i - 2, i, R[CAPA0 + i].distanceTo(R[CAPA0 + i - 2]) * e * 0.8, false); }
+          for (let i = COLS; i < N; i++) { // el cuerpo empuja la tela hacia fuera
+            aL(i * 3, _A); let mueve = false; const cuerpo = (P, Q, r1, r2) => { _D.subVectors(Q, P); const t = Math.max(0, Math.min(1, _E.subVectors(_A, P).dot(_D) / (_D.lengthSq() || 1))); _E.copy(P).addScaledVector(_D, t); _P.subVectors(_A, _E); const d = _P.length(), rr = r1 + (r2 - r1) * t; if (d < rr) { _A.addScaledVector(_P, (rr - d) / (d || 1)); mueve = true; } };
+            cuerpo(p[0], p[2], 0.165, 0.140); cuerpo(p[11], p[12], 0.125, 0.085); cuerpo(p[14], p[15], 0.125, 0.085); if (i >= 2 * COLS) { cuerpo(p[12], p[13], 0.085, 0.07); cuerpo(p[15], p[16], 0.085, 0.07); } if (_A.y < 0.03) { _A.y = 0.03; mueve = true; } if (mueve) aM(_A, i * 3, W);
+          }
+        }
+      }
+    }
+    for (let i = 0; i < N; i++) aL(i * 3, p[CAPA0 + i]);
+    for (let f = 0; f < FILAS; f++) for (let k = 0; k < COLS; k++) { const i = CAPA0 + f * COLS + k, a = Math.min(f, FILAS - 2) * COLS + CAPA0 + k; _D.subVectors(p[a + COLS], p[a]); if (f > 0 && f < FILAS - 1) _D.add(_E.subVectors(p[a], p[a - COLS])); _W.subVectors(p[CAPA0 + f * COLS + 2], p[CAPA0 + f * COLS]); base(_D, _W, q[i]).multiply(iCapa[f * COLS + k]); }
+  }
+  // Escribe las matrices de los huesos: giro y traslación menos el reposo.
+  vuelca(m) {
+    const p = this.p, q = this.q, R = REPOSO;
+    for (let i = 0, o = 0; i < NH; i++, o += 16) { const { x, y, z, w } = q[i], P = p[i], r = R[i], a = 1 - 2 * (y * y + z * z), b = 2 * (x * y + w * z), c = 2 * (x * z - w * y), d = 2 * (x * y - w * z), e = 1 - 2 * (x * x + z * z), f = 2 * (y * z + w * x), g = 2 * (x * z + w * y), h = 2 * (y * z - w * x), k = 1 - 2 * (x * x + y * y); m[o] = a; m[o + 1] = b; m[o + 2] = c; m[o + 3] = 0; m[o + 4] = d; m[o + 5] = e; m[o + 6] = f; m[o + 7] = 0; m[o + 8] = g; m[o + 9] = h; m[o + 10] = k; m[o + 11] = 0; m[o + 12] = P.x - (a * r.x + d * r.y + g * r.z); m[o + 13] = P.y - (b * r.x + e * r.y + h * r.z); m[o + 14] = P.z - (c * r.x + f * r.y + k * r.z); m[o + 15] = 1; }
   }
 }
+void EY;
