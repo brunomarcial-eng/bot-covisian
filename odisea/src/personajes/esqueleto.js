@@ -176,7 +176,9 @@ export class Esqueleto {
           for (let f = 1; f < FILAS; f++) for (let k = 0; k < COLS; k++) { const i = f * COLS + k; une(i - COLS, i, R[CAPA0 + i].distanceTo(R[CAPA0 + i - COLS]) * e, f === 1); if (k) une(i - 1, i, R[CAPA0 + i].distanceTo(R[CAPA0 + i - 1]) * e, false); if (k === 2) une(i - 2, i, R[CAPA0 + i].distanceTo(R[CAPA0 + i - 2]) * e * 0.8, false); }
           for (let i = COLS; i < N; i++) { // el cuerpo empuja la tela hacia fuera
             aL(i * 3, _A); let mueve = false; const cuerpo = (P, Q, r1, r2) => { _D.subVectors(Q, P); const t = Math.max(0, Math.min(1, _E.subVectors(_A, P).dot(_D) / (_D.lengthSq() || 1))); _E.copy(P).addScaledVector(_D, t); _P.subVectors(_A, _E); const d = _P.length(), rr = r1 + (r2 - r1) * t; if (d < rr) { _A.addScaledVector(_P, (rr - d) / (d || 1)); mueve = true; } };
-            cuerpo(p[0], p[2], 0.165, 0.140); cuerpo(p[11], p[12], 0.125, 0.085); cuerpo(p[14], p[15], 0.125, 0.085); if (i >= 2 * COLS) { cuerpo(p[12], p[13], 0.085, 0.07); cuerpo(p[15], p[16], 0.085, 0.07); } if (_A.y < 0.03) { _A.y = 0.03; mueve = true; } if (mueve) aM(_A, i * 3, W);
+            { // tronco con coraza y falda: elipses por alturas, para que el manto caiga por fuera
+              const ax = p[2].x - p[0].x, ay = Math.max(0.05, p[2].y - p[0].y), az = p[2].z - p[0].z, t = (_A.y - p[0].y) / ay, al = _A.y - p[0].y; if (al > -0.42 && t < 1.9) { const f = al < 0 ? Math.pow(Math.min(1, -al / 0.50), 0.74) : 0, k = Math.max(0, Math.min(1, t)), rx = 0.200 + 0.068 * f + 0.022 * k, rz = 0.158 + 0.075 * f + 0.014 * k, cx = p[0].x + ax * Math.max(0, t), cz = p[0].z + az * Math.max(0, t) + (al < 0 ? 0.012 : 0), dx = _A.x - cx, dz = _A.z - cz, d = Math.hypot(dx / rx, dz / rz) || 1e-3; if (d < 1) { _A.x = cx + dx / d; _A.z = cz + dz / d; mueve = true; } }
+            } cuerpo(p[11], p[12], 0.125, 0.085); cuerpo(p[14], p[15], 0.125, 0.085); if (i >= 2 * COLS) { cuerpo(p[12], p[13], 0.085, 0.07); cuerpo(p[15], p[16], 0.085, 0.07); } if (_A.y < 0.03) { _A.y = 0.03; mueve = true; } if (mueve) aM(_A, i * 3, W);
           }
         }
       }

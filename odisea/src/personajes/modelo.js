@@ -236,7 +236,7 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0 } =
 const cara = (k, ...o) => ['cabeza_' + k, 'ojos_' + k, 'cejas_' + k, ...o.map((n) => n + '_' + k)], CUERPO = ['brazos', 'piernas', 'sandalias', 'tunica'], TRACIO = ['brazos', 'piernas', 'botas', 'tunica'], HOPLITA = ['cinturon', 'tiras', 'munequeras', 'grebas', 'correas'];
 export const VESTUARIO = {
   // Griegos: nombres homéricos, caras inventadas
-  odiseo: { piezas: [...CUERPO, ...cara('a', 'pelo', 'barba'), 'coraza_placas', ...HOPLITA, 'capa'], paleta: { 0: '#ab7858', 2: '#4d4a44', 3: '#20242a', 5: '#6a4c2b', 6: '#574632' } },
+  odiseo: { piezas: [...CUERPO, ...cara('a', 'pelo', 'barba'), 'cinta', 'coraza_placas', 'tahali', 'vaina', 'contera', 'fibulas', ...HOPLITA, 'capa'], paleta: { 0: '#ab7858', 1: '#17110d', 2: '#6e6350', 3: '#4a1026', 4: '#3a241a', 5: '#7a5630', 6: '#574632', 9: '#c08a35' } },
   diomedes: { piezas: [...CUERPO, ...cara('b', 'pelo', 'barba'), 'coraza_placas', 'hombreras', ...HOPLITA], paleta: { 0: '#8f5d40', 1: '#120d0b', 2: '#54483a', 5: '#634628' } },
   epeo: { piezas: [...CUERPO, ...cara('c', 'pelo', 'barba'), 'cinturon', 'munequeras'], paleta: { 0: '#ab7858', 1: '#6b635a', 2: '#5e4f3c', 6: '#55656b' } },
   neoptolemo: { piezas: [...CUERPO, ...cara('d', 'pelo'), 'coraza_placas', ...HOPLITA], paleta: { 0: '#b17d5c', 1: '#3a2415', 2: '#6a5d4a', 5: '#74512c', 6: '#5f4a22' } },
