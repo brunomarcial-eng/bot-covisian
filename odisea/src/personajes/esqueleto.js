@@ -36,13 +36,14 @@ const iCapa = []; for (let f = 0; f < FILAS; f++) for (let c = 0; c < COLS; c++)
 // cad: desplazamiento de cadera; c*: giros (rad) de cadera, espalda, pecho, cuello, cabeza
 // mi/md: agarre de cada mano (espacio del pecho, relativo a su articulación); wi/wd: hacia dónde apunta lo que empuña; pi/pd: hacia dónde va el codo
 // ti/td: tobillos (espacio del personaje); ri/rd: [cabeceo, giro] del pie; rot: volteo completo del cuerpo; ho: hombros encogidos [izq, der]
-const ESQ = { cad: 3, cr: 3, er: 3, pr: 3, kr: 3, hr: 3, mi: 3, wi: 3, pi: 3, md: 3, wd: 3, pd: 3, ti: 3, ri: 2, td: 3, rd: 2, rot: 3, ho: 2 };
+// qi/qd: cuánto se abre la rodilla respecto a donde apunta el pie
+const ESQ = { cad: 3, cr: 3, er: 3, pr: 3, kr: 3, hr: 3, mi: 3, wi: 3, pi: 3, md: 3, wd: 3, pd: 3, ti: 3, ri: 2, td: 3, rd: 2, rot: 3, ho: 2, qi: 1, qd: 1 };
 export const OFS = {}; let _o = 0; for (const k in ESQ) { OFS[k] = _o; _o += ESQ[k]; }
 export const TAM = _o;
 const NEUTRA = {
   cad: [0, 0, 0], cr: [0, 0, 0], er: [0, 0, 0], pr: [0, 0, 0], kr: [0, 0, 0], hr: [0, 0, 0],
   mi: [0.27, -0.44, 0.09], wi: [0, 0, 1], pi: [0.5, 0, -1], md: [-0.27, -0.44, 0.09], wd: [0, 0, 1], pd: [-0.5, 0, -1],
-  ti: [0.115, 0.085, 0.0], ri: [0, 0.18], td: [-0.115, 0.085, 0.0], rd: [0, -0.18], rot: [0, 0, 0], ho: [0, 0],
+  ti: [0.115, 0.085, 0.0], ri: [0, 0.18], td: [-0.115, 0.085, 0.0], rd: [0, -0.18], rot: [0, 0, 0], ho: [0, 0], qi: [0], qd: [0],
 };
 export function pose(o = {}, sobre = null) {
   const a = new Float32Array(TAM); if (sobre) a.set(sobre); else for (const k in ESQ) a.set(NEUTRA[k], OFS[k]);
@@ -117,6 +118,7 @@ export class Esqueleto {
       lee(a, s ? 'td' : 'ti', _T);
       q[b + 2].setFromEuler(_e.set(a[r], a[r + 1], 0, 'YXZ'));
       _K.set(Math.sin(a[r + 1]) + (s ? -0.10 : 0.10), 0.25, Math.cos(a[r + 1]));
+      const ab = a[OFS.qi + s]; if (ab) _K.applyQuaternion(_q.setFromAxisAngle(_D.subVectors(_T, _S).normalize(), ab));
       dosHuesos(_S, _T, _K, L.lM, L.lP, _E); p[b + 1].copy(_E); p[b + 2].copy(_T);
       _D.subVectors(_E, _S); _P.crossVectors(_D, _K); base(_D, _P, q[b]).multiply(L.iM);
       _D.subVectors(_T, _E); base(_D, _P, q[b + 1]).multiply(L.iP);

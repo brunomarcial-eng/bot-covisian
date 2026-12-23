@@ -36,6 +36,7 @@
   <div class="tb pq" id="t-pausa" data-a="pausa"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></div>
   <div class="tb" id="t-usar" data-a="usar"><span id="t-usart"></span></div>
 </div>
+<button id="pantalla" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="n" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg><span>Pantalla completa</span></button>
 <button id="saltar" type="button" hidden>Saltar la escena</button>
 
 <section class="menu" id="portada" hidden>
@@ -82,7 +83,7 @@
   <div class="lista"><button type="button" id="b-canto" class="pral">Seguir con el canto segundo</button><button type="button" id="b-portada">Volver a la portada</button><button type="button" id="b-otra">Jugar otra vez</button></div>
 </section>
 <div id="fin" hidden><b>Has caído</b><div class="lista"><button type="button" class="pral" id="reintenta">Volver a intentarlo</button></div></div>
-<div id="girar"><b>Gira el móvil</b><span>Troya se recorre mejor en horizontal.<br>Toca la pantalla para seguir en vertical.</span></div>
+<div id="girar" hidden><b>Gira el móvil</b><span>La partida te espera en horizontal.</span><div class="lista"><button type="button" class="pral" id="b-gira">Pantalla completa</button><button type="button" id="b-vertical">Seguir en vertical</button></div></div>
 <div id="carga"><b>Diez años de guerra caben en una noche.</b><i><span></span></i><small>Cargando</small></div>
 <script type="module" src="src/principal.js"></script>
 </body>
