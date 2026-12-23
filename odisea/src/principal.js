@@ -7,6 +7,7 @@ import { uMundo } from './graficos/materiales.js';
 import { cargaPiezas, uGlobal } from './personajes/modelo.js';
 import { Entrada } from './nucleo/entrada.js';
 import { Sonido } from './nucleo/sonido.js';
+import { Voces, QUIEN } from './nucleo/voces.js';
 import { limita, mezcla, acerca, difAng, suave, ruido1 } from './nucleo/mates.js';
 import { Nav } from './juego/nav.js';
 import { Jugador } from './juego/jugador.js';
@@ -25,7 +26,7 @@ import { uBlason } from './graficos/blasones.js';
 
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search);
 const guarda = { lee(k, d) { try { return JSON.parse(localStorage.getItem('odisea.' + k)) ?? d; } catch { return d; } }, pon(k, v) { try { localStorage.setItem('odisea.' + k, JSON.stringify(v)); } catch { /* sin almacenamiento: se juega igual */ } } };
-const op = { calidad: 'auto', sens: 1, volumen: 1, invertir: false, dificultad: 'guerra', ...guarda.lee('opciones', {}) };
+const op = { calidad: 'auto', sens: 1, volumen: 1, voces: true, invertir: false, dificultad: 'guerra', ...guarda.lee('opciones', {}) };
 const DIF = { relato: { vista: 0.68, ritmo: 0.86, dano: 0.55, punteria: 1.7, tropa: 1.35 }, guerra: { vista: 1, ritmo: 1, dano: 1, punteria: 1, tropa: 1 } };
 const tactil0 = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window && !matchMedia('(pointer:fine)').matches;
 function calidadAuto() { const n = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 4; if (tactil0) return /iPhone|iPad|Macintosh/.test(navigator.userAgent) || (n >= 8 && m >= 6) ? 'media' : 'baja'; return n >= 8 && m >= 8 ? 'alta' : n >= 4 ? 'media' : 'baja'; }
@@ -39,7 +40,7 @@ class Juego {
   cuentaNueva() { this.cuenta = { flechas: 0, paradas: 0, dano: 0, golpes: 0, esquivas: 0, sigilo: 0, aereos: 0, bajas: 0, alarmas: 0, muertes: 0, salto: false, ordenes: 0, perdidos: 0, t: 0 }; }
   async carga(avisa) {
     await cargaPiezas(); const M = this.M = await creaMundo(this.r, this.cal, (p, t) => avisa(p * 0.86, t)); M.uHorno = uMundo.uHorno; this.col = M.col; this.horno = M.horno; this.cielo = M.cielo; avisa(0.88, 'Despertando a la guardia'); await new Promise((r) => setTimeout(r));
-    this.nav = new Nav(M.col); for (const h of M.hojas) h.col.activa = true; for (const c of M.vientre.cajas) c.activa = false; M.vientre.tapa.activa = false; this.nav.construye(); this.ent = new Entrada(this.lienzo); this.son = new Sonido(); this.hud = new Interfaz(this); this.jug = new Jugador(this); this.brazos = new Brazos(this); this.flechas = new Proyectiles(this, M.escena); this.fx = new Efectos(M.escena); this.haces = new Haces(M.caballo); this.im = new Imagen(this.r, this.cal); this.cine = new Cine(this); this.tropa = new Tropa(this); this.ordenes = new Ordenes(this, M.escena); this.guion = new Guion(this); this.guion.guerra.sale();
+    this.nav = new Nav(M.col); for (const h of M.hojas) h.col.activa = true; for (const c of M.vientre.cajas) c.activa = false; M.vientre.tapa.activa = false; this.nav.construye(); this.ent = new Entrada(this.lienzo); this.son = new Sonido(); this.voces = new Voces(this.son); this.hud = new Interfaz(this); this.jug = new Jugador(this); this.brazos = new Brazos(this); this.flechas = new Proyectiles(this, M.escena); this.fx = new Efectos(M.escena); this.haces = new Haces(M.caballo); this.im = new Imagen(this.r, this.cal); this.cine = new Cine(this); this.tropa = new Tropa(this); this.ordenes = new Ordenes(this, M.escena); this.guion = new Guion(this); this.guion.guerra.sale();
     if (!Q.has('mudo')) await this.son.fabrica((p) => avisa(0.89 + 0.10 * p, 'Afinando la lira')); this.tamano(); this.menuEscena(); avisa(1, 'Listo');
   }
   tamano() { const w = innerWidth, h = innerHeight; this.im.tamano(w, h); this.hud.tamano(w, h); this.cam.aspect = w / h; this.fov = w < h ? 80 : 66; if (!this.cine.activa) this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); this.fx.u.uAlto.value = this.im.H; this.M.fuego.chispas.material.uniforms.uAlto.value = this.im.H; this.M.ceniza.paso(0, this.im.H); }
@@ -48,7 +49,11 @@ class Juego {
 
   // ------------------------------------------------------------ partida
   // Quien habla en los subtítulos mueve la boca, si está en escena
-  dicen(q, t) { const m = { Diomedes: 'diomedes', Epeo: 'epeo', 'Neoptólemo': 'neoptolemo', Troyano: 'aldeano', 'Deífobo': 'comandante', Menelao: 'menelao' }[q], s = Math.min(3, 0.3 + t.length * 0.055); if (this.batalla) { const h = this.tropa.l.find((g) => g.nombre === q) || (q === 'Deífobo' && this.jefe); if (h) { h.ani.habla(s); return; } } if (q === 'Capitán') { this.jefe?.ani.habla(s); return; } if (m) for (const f of this.figurantes) if (f.per.nombre === m) f.ani.habla(s); }
+  dicen(q, t) {
+    const m = { Diomedes: 'diomedes', Epeo: 'epeo', 'Neoptólemo': 'neoptolemo', Troyano: 'aldeano', 'Deífobo': 'comandante', Menelao: 'menelao' }[q], V = this.voces; let h = null, v = QUIEN[q];
+    if (this.batalla) h = this.tropa.l.find((g) => g.nombre === q) || (q === 'Deífobo' && this.jefe) || null; if (!h && q === 'Capitán') h = this.jefe; const op = { tipo: 'dialogo', eco: this.adentro ? 0.25 : 0.5 }; if (h) { if (h.voz) v = h.voz; if (!this.cine.activa) Object.assign(op, h.cabeza(), { ref: 9, max: 90 }); }
+    const d = V.di(v, t, op), s = d || Math.min(3, 0.3 + t.length * 0.055), b = d ? V.boca(v, t) : null; if (h) h.ani.habla(s, b); else if (m) for (const f of this.figurantes) if (f.per.nombre === m) f.ani.habla(s, b); return d;
+  }
   empieza(fase) { this.escenaMenu = false; this.pausado = false; this.arma0 = null; if (fase <= 0) { this.cuentaNueva(); this.hud.vistas.clear(); this.guion.borra(); this.guion.guerra.sale(); this.guion.luces(); this.guion.fase = -1; this.brazos.per.raiz.visible = true; this.cine.empieza(prologo(this), () => { this.punto(0); this.guion.prepara(0); this.hud.rotulo('El vientre del caballo', 'Canto primero', 3.6); this.entraJuego(); }); this.ent.enJuego = false; } else if (fase === 4) { this.cuentaNueva(); this.hud.vistas.clear(); this.guion.borra(); this.guion.fase = -1; this.guion.guerra.entra(); this.guion.guerra.luces(4); this.brazos.per.raiz.visible = true; this.fasePunto = 4; this.ent.enJuego = false; this.cine.empieza(arenga(this), () => { this.guion.prepara(4); this.hud.rotulo(NOMBRES[4], 'Canto segundo', 3.8); this.entraJuego(); }); } else { this.guion.prepara(fase); if (this.cine.activa) return; this.bloqueo = false; this.hud.cine(false); this.hud.rotulo(NOMBRES[fase], fase === 1 ? 'Troya, medianoche' : fase > 4 ? 'Canto segundo' : 'La noche avanza', 3); this.entraJuego(); } }
   entraJuego() { this.ent.enJuego = true; this.ent.suelta(); this.fundido = 1; this.tEntra = 0; if (this.ent.modo !== 'tactil') this.ent.captura(); }
   punto(f) { this.fasePunto = f; if (f > 0) guarda.pon('punto', { f, c: this.cuenta }); if (f === -1) guarda.pon('punto', null); }
@@ -68,7 +73,7 @@ class Juego {
   apaga(a) { if (!a.luz.on) return; this.horno.enciende(a.luz, false); this.son.toca('apagar', { x: a.x, y: a.y, z: a.z, vol: 0.9 }); this.ruido(a.x, a.y, a.z, 4.5); this.cuenta.fuegos = (this.cuenta.fuegos || 0) + 1; }
   alDescubrir() { this.cuenta.alarmas++; this.son.toca('alerta', { vol: 0.7 }); this.hud.aviso('Te han descubierto'); this.hud.pista('combate'); this.hud.pista('esquiva'); this.hud.pista('punal'); }
   alCuerpo() { this.son.toca('alerta', { vol: 0.4, tono: 0.8 }); this.hud.aviso('Han encontrado un cuerpo'); }
-  alCaer(g, o) { if (g.bando === 'g') return; if (o.de) this.cuenta.ayudas = (this.cuenta.ayudas || 0) + 1; else { this.cuenta.bajas++; if (this.batalla) this.tropa.anima(0.07); } if (o.sigilo) { this.cuenta.sigilo++; if (o.aereo) this.cuenta.aereos++; } this.guion.alCaer(g); }
+  alCaer(g, o) { if (g.bando === 'g') return; if (o.de) this.cuenta.ayudas = (this.cuenta.ayudas || 0) + 1; else { this.cuenta.bajas++; if (this.batalla) this.tropa.anima(0.07); } if (this.batalla && !this.cine.activa && Math.random() < 0.45) { const c = Math.random() < 0.35 && this.guardias.find((q) => q !== g && q.vivo && q.estado === 'combate' && Math.hypot(q.p.x - g.p.x, q.p.z - g.p.z) < 9); this.luego(0.45, () => (c && c.vivo ? c.di('baja') : this.tropa.dice(o.de ? 'mata' : 'bien'))); } if (o.sigilo) { this.cuenta.sigilo++; if (o.aereo) this.cuenta.aereos++; } this.guion.alCaer(g); }
   refuerzos(q) { const ju = this.jug, l = [[-14.4, -24], [14.4, -32], [0, -77], [-17.5, -77], [0.5, -39], [18, -9.2], [-14.5, -40]].map(([x, z]) => ({ x, z, d: Math.hypot(x - ju.p.x, z - ju.p.z) })).filter((c) => c.d > 16 && !this.col.libre(ju.p.x, ju.ojos(), ju.p.z, c.x, 1.5, c.z)).sort((a, b) => a.d - b.d); const c = l[0] || { x: 0, z: -77 }; this.hud.aviso('Acuden refuerzos'); for (const [i, t] of ['guardia', 'espada'].entries()) { const g = new Guardia(this, { tipo: t, x: c.x + i * 0.9, z: c.z }); this.guardias.push(g); g.alerta(false); } void q; }
   logro(k) { this.cuenta[k] = true; }
   lampara(si) { const l = this.M.fuego.lista; if (si && !this.lamp) { this.lamp = { x: -1.02, y: 4.93, z: -61.35, tam: 0.085, tipo: 'mano', halo: 1.1, luz: { on: true }, enc: 1 }; this.lampL = { x: -0.86, y: 5.08, z: -61.32, f: 1.7, on: true }; l.push(this.lamp); this.lucesDin.push(this.lampL); } else if (!si && this.lamp) { l.splice(l.indexOf(this.lamp), 1); const i = this.lucesDin.indexOf(this.lampL); if (i >= 0) this.lucesDin.splice(i, 1); this.lamp = null; } this.M.fuego.refresca(); }
@@ -110,7 +115,7 @@ class Juego {
     if (M.flota.visible) for (const n of M.flota.children) { const f = n.userData.f; n.position.y = -7.7 + Math.sin(this.t * 0.7 + f) * 0.35; n.rotation.z = Math.sin(this.t * 0.55 + f) * 0.05; }
     this.sonidos(comb.length, sos || det > 0.36, dtr); if (!this.escenaMenu) this.hud.paso(dtr); this.marcaJuego();
   }
-  // Con el silbido encendido, el toque o el disparo son una orden, no un golpe
+  // Con el botón de mando encendido, el toque o el disparo son una orden, no un golpe
   manda(E, ju) { const t = E.toque; E.toque = null; if (this.bloqueo || !ju.vivo) return; if (t && this.ordenes.da(t.x, t.y)) this.cuenta.ordenes++; if (this.ordenes.apunta && E.modo !== 'tactil' && E.pulsa('atacar')) { if (this.ordenes.da(innerWidth / 2, innerHeight / 2)) this.cuenta.ordenes++; E.traga = 'atacar'; E.act.atacar = false; } }
   // Contra cada griego atacan a la vez dos como mucho
   reparteTurnos(comb) { const s = this.turnosT; s.clear(); const n = new Map(); for (const g of comb.filter((q) => q.bl && q.bl !== this.jug && !q.k.lejos).map((q) => [q, Math.hypot(q.bl.p.x - q.p.x, q.bl.p.z - q.p.z)]).sort((a, b) => a[1] - b[1])) { const c = n.get(g[0].bl) || 0; if (c < 2) { s.add(g[0]); n.set(g[0].bl, c + 1); } } }
@@ -144,7 +149,7 @@ function muestraVictoria(j) {
   $('v-datos').replaceChildren(...(dos ? [['Tiempo', t], ['Troyanos abatidos por ti', c.bajas], ['Por tus hombres', c.ayudas || 0], ['Órdenes dadas', c.ordenes], ['Golpes desviados', c.paradas], ['Hombres perdidos', c.perdidos], ['Caídas', c.muertes]] : [['Tiempo', t], ['Troyanos abatidos', c.bajas], ['En silencio', c.sigilo], ['Golpes desviados', c.paradas], ['Flechas disparadas', c.flechas], ['Veces descubierto', c.alarmas], ['Caídas', c.muertes]]).flatMap(([a, b]) => { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = b; return [x, y]; }));
   $('v-retos').replaceChildren(...(dos ? [['No pierdas a ningún hombre', !c.perdidos], ['Que no caiga ningún estandarte', !c.estandartes], ['Desvía diez golpes', c.paradas >= 10], ['Derriba a cinco con el escudo', (c.escudazos || 0) >= 5], ['Termina sin caer', c.muertes === 0]] : [['Que nadie te descubra antes de la señal', c.sinAlarma], ['Elimina a seis guardias en silencio', c.sigilo >= 6], ['Cae desde lo alto sobre un guardia', c.aereos > 0], ['Salta desde la torre al carro de paja', c.salto], ['Termina sin caer', c.muertes === 0]]).map(([q, ok]) => { const d = document.createElement('div'); d.className = ok ? 'si' : 'no'; d.textContent = q; return d; })); abre('victoria');
 }
-const guardaOp = () => { guarda.pon('opciones', op); if (!J) return; J.ent.sens = op.sens; J.ent.invertir = op.invertir === true || op.invertir === 'true'; J.dif = DIF[op.dificultad]; J.son.nivel(op.volumen); };
+const guardaOp = () => { guarda.pon('opciones', op); if (!J) return; J.ent.sens = op.sens; J.ent.invertir = op.invertir === true || op.invertir === 'true'; J.dif = DIF[op.dificultad]; J.son.nivel(op.volumen); J.voces.on = op.voces !== false; if (!J.voces.on) J.voces.calla(); };
 // Con el móvil en vertical la partida espera; al volver a horizontal, sigue sola.
 const vertical = matchMedia('(orientation:portrait) and (max-width:640px)');
 function giro() { const v = vertical.matches && !J.escenaMenu && !J.enVertical && (tactil0 || J.ent.modo === 'tactil'); if (!v && $('girar').hidden) return; $('girar').hidden = !v; if (v && !J.pausado) { J.pausado = J.girado = true; J.ent.suelta(); J.son.ctx?.suspend?.(); } else if (!v && J.girado) { J.girado = false; J.pausado = false; J.son.ctx?.resume?.(); } }
@@ -176,4 +181,4 @@ async function arranca() {
     if (++cuenta > 90 && L.length >= 45) mide();
   }; requestAnimationFrame(cuadro);
 }
-window.lista = arranca().then(() => 'ok').catch((e) => { console.error(e); $('carga').querySelector('small').textContent = 'No se ha podido cargar el juego: ' + (e?.message || e); return 'error ' + (e?.stack || e); });
+window.lista = arranca().then(() => { if (!Q.has('mudo')) setTimeout(() => J.voces.carga(), 250); return 'ok'; }).catch((e) => { console.error(e); $('carga').querySelector('small').textContent = 'No se ha podido cargar el juego: ' + (e?.message || e); return 'error ' + (e?.stack || e); });

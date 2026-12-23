@@ -104,7 +104,7 @@ export class Animador {
   get enCurso() { return this.accion ? this.nombre : null; }
   // Encaja un golpe que empuja hacia (x, z) en el espacio del personaje.
   impulso(x, z, f = 1) { const v = this.impV; this.hayImp = true; v[OFS.pr] += z * 5.2 * f; v[OFS.pr + 2] -= x * 5.0 * f; v[OFS.er] += z * 3.0 * f; v[OFS.er + 2] -= x * 3.0 * f; v[OFS.er + 1] += (Math.random() - 0.5) * 5 * f; v[OFS.hr] -= z * 7 * f; v[OFS.hr + 2] += x * 6 * f; v[OFS.cad] += x * 0.9 * f; v[OFS.cad + 2] += z * 0.9 * f; v[OFS.cad + 1] -= 0.5 * f; for (const m of ['mi', 'md']) { v[OFS[m]] -= x * 1.6 * f; v[OFS[m] + 1] += 0.7 * f; v[OFS[m] + 2] -= z * 1.8 * f; } this.par = 1.6; this.grito = Math.max(this.grito, 0.25); }
-  habla(t) { this.tHabla = t; }
+  habla(t, boca = null) { this.tHabla = t; this.boca = boca; this.durB = t; } // boca: apertura grabada con la voz, 20 por segundo
   grita(t = 0.4) { this.grito = t; }
   get giroCabeza() { const P = this.pose; return P[OFS.cr + 1] + P[OFS.er + 1] + P[OFS.pr + 1] + P[OFS.kr + 1] + P[OFS.hr + 1]; }
 
@@ -173,7 +173,7 @@ export class Animador {
   }
   rostro(dt, r) {
     const C = this.per.esq.cara; C.ox = this.ojo[0]; C.oy = this.ojo[1]; this.tPar -= dt; if (this.tPar < 0) { this.par = 1.9; this.tPar = 1.6 + Math.random() * 3.8; } this.par = Math.max(0, this.par - dt * 11); const duerme = this.nomPos === 'duerme'; C.par = duerme ? 1 : Math.min(1, this.par > 1 ? 1.9 - this.par + 0.1 : this.par) + 0.05;
-    this.tHabla -= dt; this.grito -= dt; const q = this.reloj; const b = this.grito > 0 ? Math.min(1, this.grito * 6) * 0.9 : this.tHabla > 0 ? Math.max(0, ruido1(q * 9.5) * 0.9 - 0.18) * (0.6 + 0.6 * ruido1(q * 3.1)) : duerme ? 0.30 + 0.1 * r : this.esfuerzo * (0.25 + 0.12 * r); C.boca = acerca(C.boca, b, 24, dt);
+    this.tHabla -= dt; this.grito -= dt; const q = this.reloj; const b = this.grito > 0 && !(this.boca && this.tHabla > 0) ? Math.min(1, this.grito * 6) * 0.9 : this.tHabla > 0 && this.boca ? (this.boca.charCodeAt(Math.min(this.boca.length - 1, Math.floor((this.durB - this.tHabla) * 20 + 0.5))) - 48) * 0.092 : this.tHabla > 0 ? Math.max(0, ruido1(q * 9.5) * 0.9 - 0.18) * (0.6 + 0.6 * ruido1(q * 3.1)) : duerme ? 0.30 + 0.1 * r : this.esfuerzo * (0.25 + 0.12 * r); C.boca = acerca(C.boca, b, 24, dt);
   }
   gestos(dt) { const E = this.per.esq, k = 1 - Math.exp(-13 * dt), G = GESTO[this.nomPos]; for (let m = 0; m < 2; m++) { let g = 'suelta'; if (this.per.armas) for (const a of this.per.armas) if (a.userData.mano === m && a.visible && !a.userData.suelta) g = 'puno'; if (this.accion) { const n = this.nombre; if (n === 'dispara' && m) g = this.t > 0.25 && this.t < 1.46 ? 'cuerda' : 'abierta'; else if (n === 'agarrado') g = this.t < 0.6 ? 'cerrada' : 'suelta'; else if (n === 'cuerno' && !m) g = 'cerrada'; else if (n === 'mazazo') g = 'puno'; } else if (G && !this.caida) g = G[m]; E.gesto(m, g, k); } }
 

@@ -3,7 +3,7 @@ import { Guardia, TIPOS } from './guardia.js';
 import { acercaAng } from '../nucleo/mates.js';
 
 export class Comandante extends Guardia {
-  constructor(J, op) { super(J, op); this.k = { ...TIPOS.comandante }; this.nombre = 'Deífobo'; this.titulo = 'Deífobo, hijo de Príamo'; this.etapa = 1; this.inv = 0; for (const m of this.per.armas) if (m.userData.nombre === 'espada') { this.espada2 = m; m.visible = false; } }
+  constructor(J, op) { super(J, op); this.k = { ...TIPOS.comandante }; this.nombre = 'Deífobo'; this.voz = 'de'; this.titulo = 'Deífobo, hijo de Príamo'; this.etapa = 1; this.inv = 0; for (const m of this.per.armas) if (m.userData.nombre === 'espada') { this.espada2 = m; m.visible = false; } }
   get minVida() { return this.etapa === 1 ? 0.66 * TIPOS.comandante.vida : this.etapa === 2 ? 0.33 * TIPOS.comandante.vida : 1; }
   mira3() { if (this.estado !== 'muerto' && this.etapa < 4 && this.vida <= this.minVida + 0.01) { if (this.etapa === 3) this.vence(); else this.cambia(); } }
   recibe(dano, x, z, op = {}) {

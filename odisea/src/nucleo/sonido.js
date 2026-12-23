@@ -1,5 +1,5 @@
 // Todo el sonido se sintetiza aquí: pasos, bronce, fuego, mar, multitud y una partitura propia que
-// cambia con la acción. No hay grabaciones ni voces.
+// cambia con la acción. Las voces son lo único grabado: están en voces.js.
 import { azar, limita, TAU } from './mates.js';
 
 const FS = 32000, R = azar(42), ru = () => R() * 2 - 1;
@@ -64,7 +64,7 @@ export class Sonido {
     if (this.ctx) { this.ctx.resume?.(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { this.ctx = new AC({ latencyHint: 'interactive' }); } catch { return; } const c = this.ctx; c.resume?.();
     for (const k in this.b) this.b[k] = this.b[k].map((d) => { const a = c.createBuffer(1, d.length, FS); a.copyToChannel(d, 0); return a; });
-    const g = (v, a) => { const n = c.createGain(); n.gain.value = v; n.connect(a); return n; }; const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3.5; comp.connect(c.destination); this.maestro = g(this.silencio ? 0 : 0.9 * this.vol, comp); this.fx = g(1, this.maestro); this.amb = g(0.8, this.maestro); this.mus = g(0.62, this.maestro);
+    const g = (v, a) => { const n = c.createGain(); n.gain.value = v; n.connect(a); return n; }; const comp = this.comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3.5; const lim = c.createDynamicsCompressor(), sale = this.sale = g(1.1, c.destination); lim.threshold.value = -5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.09; comp.connect(g(0.72, lim)); lim.connect(sale); /* tope: que nada sature */ this.maestro = g(this.silencio ? 0 : 0.9 * this.vol, comp); this.fx = g(1, this.maestro); this.amb = g(0.8, this.maestro); this.voz = g(1.9, this.maestro); this.mus = g(0.55, this.maestro);
     const rev = c.createConvolver(), fr = c.sampleRate, ir = c.createBuffer(2, Math.floor(2.4 * fr), fr); /* la reverberación exige la frecuencia del dispositivo */ for (let q = 0; q < 2; q++) { const d = ir.getChannelData(q); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / fr; l += (Math.random() * 2 - 1 - l) * (0.75 * Math.exp(-t * 1.1) + 0.06); d[i] = l * Math.exp(-t / 0.42) * (t < 0.012 ? 0.2 : 1); } } rev.buffer = ir; this.rev = g(0.34, rev); rev.connect(this.maestro); this.revM = g(0.5, rev);
     this.listo = true; this.musica(); if (this.pend) for (const [k, v] of Object.entries(this.pend)) this.bucle(k, v);
   }
@@ -78,6 +78,15 @@ export class Sonido {
     if (op.x !== undefined) { const p = c.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = op.ref || 2.4; p.rolloffFactor = 1.1; if (p.positionX) { p.positionX.value = op.x; p.positionY.value = op.y ?? 1; p.positionZ.value = op.z; } else p.setPosition(op.x, op.y ?? 1, op.z); g.connect(p); sal = p; }
     sal.connect(op.mus ? this.mus : this.fx); sal.connect(op.mus ? this.revM : this.rev); s.start(c.currentTime + (op.en || 0)); return s;
   }
+  // Una voz ya descomprimida: con sitio en la escena o, si no lo tiene, de frente. Devuelve cómo callarla.
+  suelta(b, op) {
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = op.tono || 1; g.gain.value = op.vol ?? 1; s.connect(g); let sal = g;
+    if (op.x !== undefined) { const p = c.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = op.ref || 5; p.rolloffFactor = 1; if (p.positionX) { p.positionX.value = op.x; p.positionY.value = op.y ?? 1.6; p.positionZ.value = op.z; } else p.setPosition(op.x, op.y ?? 1.6, op.z); g.connect(p); sal = p; }
+    sal.connect(this.voz); const r = c.createGain(); r.gain.value = op.eco ?? 0.5; sal.connect(r); r.connect(this.rev); s.start();
+    return () => { g.gain.setTargetAtTime(0, c.currentTime, 0.03); try { s.stop(c.currentTime + 0.15); } catch { /* ya había acabado */ } };
+  }
+  // Mientras habla alguien importante, la música y el griterío se apartan un poco
+  aparta(d, k = 0.33) { const t = this.ctx.currentTime; this.finAp = Math.max(this.finAp || 0, t + d); for (const [n, v] of [[this.amb, 0.8], [this.mus, 0.55], [this.fx, 1]]) { n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(v * k, t, 0.06); n.gain.setTargetAtTime(v, this.finAp, 0.35); } }
   bucle(n, vol, tono = 1) { // ambiente continuo con volumen suave
     if (!this.listo) { (this.pend ||= {})[n] = vol; return; } const c = this.ctx; let q = this.capas[n]; if (!q) { if (vol <= 0.001) return; const s = c.createBufferSource(); s.buffer = this.b[n][0]; s.loop = true; const g = c.createGain(); g.gain.value = 0; s.connect(g); g.connect(this.amb); s.start(0, Math.random() * s.buffer.duration); q = this.capas[n] = { s, g, v: 0 }; }
     if (Math.abs(q.v - vol) > 0.004) { q.v = vol; q.g.gain.setTargetAtTime(vol, c.currentTime, 0.35); } if (q.t !== tono) { q.t = tono; q.s.playbackRate.setTargetAtTime(tono, c.currentTime, 0.2); }

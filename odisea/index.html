@@ -14,7 +14,14 @@
   <canvas id="hudl"></canvas>
   <div id="obj"><b></b><span></span></div>
   <div id="pista" role="status"></div>
-  <div id="barras"><div class="bar" id="vida"><em></em><i></i></div><div class="bar" id="res"><i></i></div></div>
+  <div id="barras"><svg id="vida" viewBox="0 0 104 126" role="img" aria-label="Vida"><defs>
+      <linearGradient id="cb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe6a6"/><stop offset=".35" stop-color="#e2a552"/><stop offset=".7" stop-color="#a8642a"/><stop offset="1" stop-color="#6d3b1a"/></linearGradient><linearGradient id="cr" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#e8573a"/><stop offset=".6" stop-color="#b52f1f"/><stop offset="1" stop-color="#7d1c15"/></linearGradient>
+      <clipPath id="ckv"><rect id="ck1" y="6" width="104" height="130"/></clipPath><clipPath id="ckm"><rect id="ck2" y="6" width="104" height="130"/></clipPath>
+      <path id="cpen" d="M91 38C85 14 57 0 33 11 10 22 0 52 4 85c1 14 6 26 14 33 6-12 5-24 5-37 0-24 9-42 26-49 14-5 30-3 42 6Z"/><path id="ccas" d="M96 58C95 41 81 29 62 29 39 29 26 45 26 67c0 15 3 25-5 38 10 5 23 3 31-4l4-10c3 13 12 25 28 32 5-11 6-22 3-32 0-4 1-7 1-10-2-4-5-6-10-6-6 0-11-3-14-8 6-5 15-6 23-3l4 9c2 8 5 14 9 18 1-11 0-23-4-33Z"/></defs>
+      <g class="hueco"><use href="#cpen"/><use href="#ccas"/></g><g class="pierde" clip-path="url(#ckm)"><use href="#cpen"/><use href="#ccas"/></g>
+      <g clip-path="url(#ckv)"><use href="#cpen" fill="url(#cr)"/><path d="M80 24 74 33M68 14 65 29M53 9 54 28M38 10 43 32M25 17 34 38M14 29 28 46M7 44 24 57M4 60 22 68M4 76 22 78M6 92 22 88M11 106 21 98" fill="none" stroke="#5e130e" stroke-width="1.6" opacity=".75"/><path d="M89 40C77 31 62 29 49 34 33 41 24 58 24 80" fill="none" stroke="#ffdf98" stroke-width="3.4"/>
+        <use href="#ccas" fill="url(#cb)"/><path d="M33 62c2-14 12-24 27-26-12 6-19 15-21 29Z" fill="#fff3cf" opacity=".7"/><g fill="none" stroke="#5b2f12" stroke-width="2" stroke-linecap="round"><path d="M92 57C78 50 62 54 57 66c2 10 12 14 20 13M57 91c4 11 12 21 25 27M27 100c8 3 17 2 23-4M71 98c5-4 11 1 8 6-3 4-9 1-7-3"/></g><path d="M34 77v0M34.500 84v0M35 91v0" stroke="#ffe9b4" stroke-width="3.600" stroke-linecap="round"/></g>
+      <g class="linea"><use href="#cpen"/><use href="#ccas"/></g></svg><div class="bar" id="res"><i></i></div></div>
   <div id="equipo"><div><b class="e">Espada</b><b class="a">Arco</b></div><span id="flechas"></span><span id="vino"></span></div>
   <div id="uso"><kbd><span id="usok">E</span></kbd><span id="usot"></span></div>
   <div id="aviso" role="status"></div>
@@ -67,6 +74,7 @@
     <label for="o-sens">Sensibilidad</label><input id="o-sens" type="range" min="0.3" max="2.5" step="0.05">
     <span>Eje vertical</span><div class="op"><button type="button" data-op="invertir" data-v="false">Normal</button><button type="button" data-op="invertir" data-v="true">Invertido</button></div>
     <label for="o-vol">Volumen</label><input id="o-vol" type="range" min="0" max="1" step="0.05">
+    <span>Voces</span><div class="op"><button type="button" data-op="voces" data-v="true">Sí</button><button type="button" data-op="voces" data-v="false">No</button></div>
     <span>Calidad</span><div class="op"><button type="button" data-op="calidad" data-v="auto">Automática</button><button type="button" data-op="calidad" data-v="baja">Baja</button><button type="button" data-op="calidad" data-v="media">Media</button><button type="button" data-op="calidad" data-v="alta">Alta</button></div>
   </div>
   <p class="pie" id="o-nota"></p>

@@ -1,15 +1,15 @@
 // Los hombres de Odiseo: siguen, cubren, empujan y pelean. Obedecen siempre; lo que cambia es su empuje.
 import { Guardia } from './guardia.js';
+import { GRIEGOS as GRITOS } from '../datos/frases.js';
 import { sigueManos } from '../personajes/armas.js';
 import { limita, mezcla, acercaAng, difAng } from '../nucleo/mates.js';
 
 const NOMBRES = ['Euríloco', 'Polites'], OTROS = ['Perimedes', 'Macareo', 'Eurílao', 'Ántifo', 'Licaón', 'Estenelao', 'Hipsenor', 'Climeno'];
-const GRITOS = { lugar: ['¡Allá vamos!', '¡Con él, aprisa!', '¡A ese lado!'], blanco: ['¡Es nuestro!', '¡A por ese!', '¡Todos a una!'], arqueros: ['¡Tensad! ¡Soltad!', '¡A los del tejado!', '¡Que no asomen!'], vuelve: ['¡Contigo, Odiseo!', '¡Al lado del rey!'], baja: ['¡Ha caído uno de los nuestros!', '¡Cerrad el hueco!'], cubre: ['¡Escudos!', '¡Flechas! ¡Cubríos!'], empuja: ['¡Empujad!', '¡Ya cede!', '¡Una más!'] };
 // Sitio de cada uno alrededor de Odiseo: [a su izquierda, hacia delante]
 const FILA = { m: [[2.0, 0.1], [-2.0, 0.1], [3.3, -1.0], [-3.3, -1.0], [1.4, -2.0]], a: [[-1.3, -2.9], [1.5, -3.3], [0, -4.2]] };
 
 export class Griego extends Guardia {
-  constructor(J, op) { super(J, { ...op, estado: 'combate' }); this.bando = 'g'; this.nombre = op.nombre || 'Griego'; this.fijo = !!op.fijo; this.tDec = Math.random() * 0.3; this.tMal = 0; this.cd = Math.random(); }
+  constructor(J, op) { super(J, { ...op, estado: 'combate' }); this.bando = 'g'; this.nombre = op.nombre || 'Griego'; this.fijo = !!op.fijo; this.voz = { 'Euríloco': 'eu', Polites: 'po' }[this.nombre] || (this.id % 2 ? 'g0' : 'g1'); this.tDec = Math.random() * 0.3; this.tMal = 0; this.cd = Math.random(); }
   fuerza() { return this.J.tropa.fuerza(this); }
   anclaje() { return this.J.tropa.sitio(this); }
   // Elige a quién atacar según la orden que haya
@@ -70,7 +70,8 @@ export class Tropa {
     const mira = (b, x) => { if (!b.vivo || b.estado === 'guion') return; const d = Math.hypot(b.p.x - q.p.x, b.p.z - q.p.z), dy = Math.abs(b.p.y - q.p.y); if (r && d > 3.6 && Math.hypot(b.p.x - q.op.x, b.p.z - q.op.z) > r) return; let c = d + dy * (q.k.lejos ? 0.3 : 2.4) + cuantos(b) * (q.k.lejos ? 1 : 2.1) + x - (b === q.bl ? 2.2 : 0); if (q.k.lejos && !J.col.libre(q.p.x, q.ojos(), q.p.z, b.p.x, b.ojos(), b.p.z)) c += 16; if (c < mc) { mc = c; m = b; } };
     if (!J.bloqueo) mira(ju, q.k.jefe ? -9 : q.op.fijado ? -14 : -1.2); for (const g of this.l) if (g.tMal <= 0) mira(g, q.k.jefe ? 4 : 0); return m;
   }
-  ordena(o) { this.orden = o; for (const g of this.l) { g.tDec = Math.random() * 0.18; g.quieto = false; g.ruta = null; } this.fila.clear(); this.reparte(); this.dice(o.tipo === 'sigue' ? 'vuelve' : o.empuja ? 'empuja' : o.tipo === 'blanco' ? (o.alto ? 'arqueros' : 'blanco') : 'lugar', null, 0.55); }
+  // d: lo que tarda Odiseo en decirlo; contestan cuando acaba
+  ordena(o, d = 0) { this.orden = o; for (const g of this.l) { g.tDec = Math.random() * 0.18; g.quieto = false; g.ruta = null; } this.fila.clear(); this.reparte(); this.dice(o.tipo === 'sigue' ? 'vuelve' : o.empuja ? 'empuja' : o.tipo === 'blanco' ? (o.alto ? 'arqueros' : 'blanco') : 'lugar', null, d || !this.J.voces.lista ? Math.max(0.55, d + 0.12) : 0); }
   reparte() { const m = [], a = []; for (const g of this.l) if (g.vivo) (g.k.lejos ? a : m).push(g); m.forEach((g, i) => this.fila.set(g, FILA.m[i % FILA.m.length])); a.forEach((g, i) => this.fila.set(g, FILA.a[i % FILA.a.length])); this.nm = m.length; }
   // Dónde le toca estar ahora mismo
   sitio(g) {
@@ -83,7 +84,11 @@ export class Tropa {
   }
   // Nadie se queda atrás: si anda perdido y no se le ve, aparece cerca
   rezaga(g, dt) { if (this.orden.tipo !== 'sigue' || !this.suelo) { g.lejos = 0; return; } const d = Math.hypot(g.p.x - this.suelo.x, g.p.z - this.suelo.z); g.lejos = d > 20 || (d > 9 && g.sinRuta) ? (g.lejos || 0) + dt : 0; if (g.lejos < 2.5) return; const v = this.J.hud.proyecta(g.p.x, g.p.y + 1, g.p.z); if (v.d && v.x > -40 && v.x < innerWidth + 40 && d < 45) return; const a = this.gir + Math.PI + (Math.random() - 0.5), k = this.J.nav.cerca(this.suelo.x + Math.sin(a) * 6, this.suelo.z + Math.cos(a) * 6, this.suelo.y, 6); if (k < 0) return; const q = this.J.nav.xz(k); g.p.x = q[0]; g.p.z = q[1]; g.p.y = g.sueloEn(q[0], q[1], this.suelo.y + 0.3); g.ruta = null; g.lejos = 0; }
-  dice(q, g, v = 0) { const { J } = this; if (q === 'mal') { J.hud.grito(g.nombre, '¡Estoy tocado! ¡Dadme un respiro!', 2.2); return; } if (J.t < this.tDicho && !v) return; this.tDicho = J.t + 7; const L = GRITOS[q], h = this.l.filter((x) => x.vivo && x !== g).sort((a, b) => (b.fijo ? 1 : 0) - (a.fijo ? 1 : 0) + (Math.random() - 0.5) * 1.6)[0]; if (!L || !h) return; J.luego(v, () => { if (!h.vivo) return; J.hud.grito(h.nombre, L[Math.floor(Math.random() * L.length)], 2); h.ani.habla(1.2); J.son.toca('grunido', { x: h.p.x, y: h.p.y + 1.6, z: h.p.z, vol: 0.6, tono: 1.2 }); }); }
+  // q: qué se dice; g: quién (en 'mal') o quién no puede ser; v: con cuánto retraso
+  dice(q, g, v = 0) {
+    const { J } = this, L = GRITOS[q], V = J.voces, di = (h, s) => { const t = V.elige(h.voz, L), c = h.cabeza(), d = V.di(h.voz, t, { x: c.x, y: c.y, z: c.z, ref: 6, max: 48 }); J.hud.grito(h.nombre, t, Math.max(s, d)); h.ani.habla(d || 1.2, d ? V.boca(h.voz, t) : null); if (!d) J.son.toca('grunido', { x: c.x, y: c.y, z: c.z, vol: 0.6, tono: 1.2 }); };
+    if (q === 'mal') { di(g, 2.2); return; } if (!L || (J.t < this.tDicho && !v)) return; this.tDicho = J.t + 7; const h = this.l.filter((x) => x.vivo && x !== g).sort((a, b) => (b.fijo ? 1 : 0) - (a.fijo ? 1 : 0) + (Math.random() - 0.5) * 1.6)[0]; if (h) J.luego(v, () => { if (h.vivo) di(h, 2); });
+  }
   paso(dt) {
     const { J } = this, ju = J.jug; this.lluvia -= dt; this.tFiesta -= dt; let pel = false; for (const g of J.guardias) if (g.vivo && g.estado !== 'guion') { pel = true; break; } this.peligro = pel; this.tInac += dt; if (pel && this.tInac > 9) this.empuje = Math.max(0.2, this.empuje - 0.018 * dt); else if (!pel) this.empuje += (0.5 - this.empuje) * (1 - Math.exp(-0.05 * dt));
     if (ju.vivo) { const y = J.col.suelo(ju.p.x, ju.p.z, ju.p.y, 0.1, 0.5), k = J.nav.i(ju.p.x, ju.p.z); if (k >= 0 && J.nav.lib[k] && Math.abs(J.nav.h[k] - y) < 0.6 && Math.abs(ju.p.y - y) < 1) { const s = this.suelo || (this.suelo = {}); s.x = ju.p.x; s.y = ju.p.y; s.z = ju.p.z; } this.gir += difAng(this.gir, ju.g) * (1 - Math.exp(-1.1 * dt)); }

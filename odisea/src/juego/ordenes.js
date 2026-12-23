@@ -1,11 +1,10 @@
-// Mandar con un solo botón: se enciende el silbido y se toca un sitio, una puerta o un enemigo.
+// Mandar con un solo botón: Odiseo llama a los suyos y se toca un sitio, una puerta o un enemigo.
 // Volver a pulsarlo encendido llama a todos de vuelta.
 import * as THREE from '../../vendor/three.min.js';
 import { uGlobal } from '../personajes/modelo.js';
+import { ODISEO as VOZ } from '../datos/frases.js';
 
 const _v = new THREE.Vector3(), _o = new THREE.Vector3();
-const VOZ = { lugar: ['¡Allí! ¡Tomad ese sitio!', '¡A ese punto, aprisa!', '¡Plantaos allí!'], blanco: ['¡A ese!', '¡Todos a por él!', '¡Derribadlo!'], alto: ['¡Arqueros, a lo alto!', '¡Barred ese tejado!', '¡Flechas allá arriba!'], empuja: ['¡A la barricada! ¡Empujad!', '¡Echadla abajo!'], vuelve: ['¡Conmigo!', '¡A mí, itacenses!', '¡Cerrad filas!'] };
-const una = (l) => l[Math.floor(Math.random() * l.length)];
 
 export class Ordenes {
   constructor(J, escena) {
@@ -13,14 +12,16 @@ export class Ordenes {
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTiempo: uGlobal.uTiempo, uA: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float uTiempo,uA; void main(){ float d=length(v), a=atan(v.y,v.x); float an=smoothstep(.05,.0,abs(d-.80))*.9+smoothstep(.02,.0,abs(d-.60))*.5*step(.2,fract(a*1.2732+uTiempo*.35)); float on=smoothstep(.10,.0,abs(d-fract(uTiempo*.7)))*(1.-fract(uTiempo*.7))*.6; gl_FragColor=vec4(vec3(1.,.46,.13)*(an+on)*uA*1.7,1.); }' });
     this.aro = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), mat); this.aro.visible = false; this.aro.renderOrder = 9; escena.add(this.aro);
   }
+  // Odiseo da la voz; si no hay voces (o está hablando en un diálogo) queda el silbido de siempre
+  voz(L, s, silbo) { const { J } = this, V = J.voces, t = V.elige('od', L), d = V.lista && V.hablando('od') !== 'dialogo' ? V.di('od', t, { tipo: 'orden', vol: 0.95 }) : 0; if (!d && silbo) J.son.toca('llamada', silbo); if (s) J.hud.grito('Odiseo', t, Math.max(s, d)); return d; }
   limpia() { this.on = this.apunta = false; this.marca = null; this.aro.visible = false; this.pinta(); }
   pinta() { this.J.hud.mando(this.on, this.apunta); }
   // Pulsar el botón: encender o, si ya lo está, llamar a todos
   pulsa() {
     const { J } = this; if (this.on && (this.apunta || J.ent.modo === 'tactil')) { this.vuelve(true); return; }
-    this.on = this.apunta = true; J.son.toca('llamada', { vol: 0.7 }); J.jug.silba?.(); J.hud.pista(J.ent.modo === 'tactil' ? 'ordenT' : 'orden'); this.pinta();
+    this.on = this.apunta = true; this.voz(VOZ.llama, 0, { vol: 0.7 }); J.jug.silba?.(); J.hud.pista(J.ent.modo === 'tactil' ? 'ordenT' : 'orden'); this.pinta();
   }
-  vuelve(voz) { const { J } = this; this.on = this.apunta = false; this.marca = null; J.tropa.ordena({ tipo: 'sigue' }); if (voz) { J.son.toca('llamada', { vol: 0.6, tono: 0.8 }); J.hud.grito('Odiseo', una(VOZ.vuelve), 1.6); J.hud.aviso('A tu lado', 1.2); } this.pinta(); }
+  vuelve(voz) { const { J } = this; this.on = this.apunta = false; this.marca = null; const d = voz ? this.voz(VOZ.vuelve, 1.6, { vol: 0.6, tono: 0.8 }) : 0; J.tropa.ordena({ tipo: 'sigue' }, d); if (voz) J.hud.aviso('A tu lado', 1.2); this.pinta(); }
   cumplida() { if (this.J.tropa.orden.tipo === 'sigue') return; this.vuelve(false); this.J.hud.aviso('Objetivo caído. Vuelven contigo.', 1.6); }
   // Tocar la pantalla en (px, py) con el botón encendido
   da(px, py) {
@@ -36,13 +37,13 @@ export class Ordenes {
   }
   aEnemigo(g) {
     const { J } = this, alto = g.p.y - (J.tropa.suelo?.y ?? 0) > 1.7, grupo = alto || g.k.lejos ? J.guardias.filter((q) => q.vivo && Math.abs(q.p.y - g.p.y) < 1.5 && Math.hypot(q.p.x - g.p.x, q.p.z - g.p.z) < 9 && q.k.lejos === g.k.lejos) : null;
-    this.pon({ tipo: 'blanco', obj: g, grupo, alto }, una(alto ? VOZ.alto : VOZ.blanco), alto ? 'Disparan arriba' : 'Van a por él'); this.marca = { g, t: alto ? 'Disparad' : 'Atacad' }; return true;
+    this.pon({ tipo: 'blanco', obj: g, grupo, alto }, alto ? VOZ.alto : VOZ.blanco, alto ? 'Disparan arriba' : 'Van a por él'); this.marca = { g, t: alto ? 'Disparad' : 'Atacad' }; return true;
   }
   aLugar(x, z, L, y = null) {
     const { J } = this, k = J.nav.cerca(x, z, y !== null && y > 1.2 ? y : L?.sy ?? (y !== null ? Math.max(0, y) : null), 9); if (k < 0) { J.hud.aviso('No pueden llegar ahí', 1.2); return false; } const q = J.nav.xz(k), sy = J.nav.h[k], s = J.tropa.suelo || J.jug.p, g = L?.g ?? Math.atan2(q[0] - s.x, q[1] - s.z);
-    this.pon({ tipo: 'lugar', x: L?.empuja ? x : q[0], y: sy, z: L?.empuja ? z : q[1], g, empuja: !!L?.empuja, L }, una(L?.empuja ? VOZ.empuja : VOZ.lugar), L ? L.nombre : 'Van hacia allí'); this.marca = { x: q[0], y: sy, z: q[1], t: L?.corto || 'Aquí', L }; this.aro.position.set(q[0], sy + 0.06, q[1]); return true;
+    this.pon({ tipo: 'lugar', x: L?.empuja ? x : q[0], y: sy, z: L?.empuja ? z : q[1], g, empuja: !!L?.empuja, L }, L?.empuja ? VOZ.empuja : VOZ.lugar, L ? L.nombre : 'Van hacia allí'); this.marca = { x: q[0], y: sy, z: q[1], t: L?.corto || 'Aquí', L }; this.aro.position.set(q[0], sy + 0.06, q[1]); return true;
   }
-  pon(o, voz, txt) { const { J } = this; this.dadas++; this.apunta = false; this.tM = 0; J.tropa.ordena(o); J.hud.grito('Odiseo', voz, 1.8); J.hud.aviso(txt, 1.3); J.son.toca('tambor', { vol: 0.5, tono: 1.3 }); J.hud.visto?.('orden'); J.hud.visto?.('ordenT'); this.pinta(); }
+  pon(o, voz, txt) { const { J } = this; this.dadas++; this.apunta = false; this.tM = 0; J.tropa.ordena(o, this.voz(voz, 1.8)); J.hud.aviso(txt, 1.3); J.son.toca('tambor', { vol: 0.5, tono: 1.3 }); J.hud.visto?.('orden'); J.hud.visto?.('ordenT'); this.pinta(); }
   paso(dt) {
     this.tM += dt; const a = this.aro, M = this.marca, u = a.material.uniforms.uA, meta = M && M.x !== undefined ? 1 : 0; u.value += (meta - u.value) * (1 - Math.exp(-8 * dt)); a.visible = u.value > 0.02; if (M && M.g && !M.g.vivo) this.marca = this.J.tropa.orden.obj?.vivo ? { ...M, g: this.J.tropa.orden.obj } : null;
   }

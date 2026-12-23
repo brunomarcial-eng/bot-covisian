@@ -1,0 +1,28 @@
+// Todo lo que se dice suelto en el juego: órdenes de Odiseo, gritos de sus hombres y frases de los troyanos.
+// tools/voces.py graba estas frases y las de los diálogos; si se cambia un texto hay que volver a grabarlo.
+export const ODISEO = {
+  llama: ['¡Itacenses!', '¡Escuchad!', '¡Atentos!'],
+  lugar: ['¡Atacad ahí!', '¡Allí! ¡Tomad ese sitio!', '¡A ese punto, aprisa!', '¡Plantaos allí!'],
+  blanco: ['¡Atacad a ese!', '¡A por él!', '¡Todos a por él!', '¡Derribadlo!'],
+  alto: ['¡Arqueros, a lo alto!', '¡Disparad ahí arriba!', '¡Flechas a ese tejado!'],
+  empuja: ['¡A la barricada! ¡Empujad!', '¡Echadla abajo!'],
+  vuelve: ['¡Conmigo!', '¡A mí, itacenses!', '¡Volved a mi lado!', '¡Cerrad filas!'],
+};
+export const GRIEGOS = {
+  lugar: ['¡Allá vamos!', '¡Vamos, aprisa!', '¡A ese lado!'], blanco: ['¡Es nuestro!', '¡A por ese!', '¡Todos juntos!'], arqueros: ['¡Tensad! ¡Soltad!', '¡A los del tejado!', '¡Que no asomen!'], vuelve: ['¡Contigo, Odiseo!', '¡Al lado del rey!', '¡Ya vamos!'],
+  baja: ['¡Ha caído uno de los nuestros!', '¡Cerrad el hueco!'], cubre: ['¡Escudos!', '¡Flechas! ¡Cubríos!'], empuja: ['¡Empujad!', '¡Ya se mueve!', '¡Una más!'], mal: ['¡Estoy tocado! ¡Dadme un respiro!', '¡Me han dado! ¡Cubridme!'],
+  mata: ['¡Uno menos!', '¡Ese ya no se levanta!', '¡Por Ítaca!'], bien: ['¡Buen golpe, Odiseo!', '¡Así se hace!', '¡Seguid al rey!'], rey: ['¡Cubrid a Odiseo!', '¡Han herido al rey!'], gana: ['¡Victoria!', '¡Corren! ¡Miradlos correr!'],
+};
+export const TROYANOS = {
+  sospecha: ['¿Quién anda ahí?', '¿Has oído eso?', 'Juraría que algo se ha movido.', '¿Qué ha sido eso?'], investiga: ['Voy a echar un vistazo.', 'Sal a la luz.', 'Aquí hay alguien.', 'Quédate ahí. Voy a mirar.'],
+  combate: ['¡Griegos! ¡Griegos en la ciudad!', '¡A las armas!', '¡Un griego, aquí!', '¡Alarma! ¡Venid todos!'], vuelve: ['Será el viento.', 'Nada. Las ratas del banquete.', 'Demasiado vino.', 'Aquí no hay nadie.'],
+  cuerpo: ['¡Por Apolo, está muerto!', '¡Nos atacan! ¡Hay un muerto!', '¡Aquí hay sangre!', '¡Han matado a uno!'], busca: ['¿Dónde se ha metido?', 'No puede andar lejos.', 'Mirad en las sombras.', '¡Sal, cobarde!'], silbido: ['¿Quién silba a estas horas?', '¿Eres tú, Glauco?', '¿Y ese silbido?', '¿Quién llama?'],
+  ronda: ['Diez años, y se marchan de noche, como ladrones.', 'Mañana duermo hasta mediodía.', 'Guardadme algo de vino.', 'Ese caballo me da mala espina.', 'Ni un barco en la playa. Todavía no me lo creo.', 'Mi mujer no me va a reconocer.', 'Qué frío hace esta noche.', 'Se acabó la guerra. Por fin.'],
+  batalla: ['¡Por Troya!', '¡Por Príamo!', '¡Aguantad la línea!', '¡Que no pasen!', '¡Atrás, griegos!', '¡Matadlos a todos!', '¡Defended la calle!', '¡A ellos!'],
+  baja: ['¡Han matado a Glauco!', '¡No retrocedáis!', '¡Nos están barriendo!', '¡Venganza!'], reta: ['¡Ven aquí, Odiseo!', '¡Ese es Odiseo! ¡Matadlo!', '¡Tu cabeza es mía!', '¡No saldrás de Troya!'],
+};
+// Los que mandan tienen las suyas; lo que no esté aquí no lo dicen
+export const JEFES = {
+  'Capitán': { combate: ['¡Un griego! ¡Traedme su cabeza!', '¡A mí la guardia!'], sospecha: ['¿Quién va?'], investiga: ['Yo mismo iré a mirar.'], vuelve: ['Nada. Seguid vigilando.'], busca: ['¡Encontradlo!'], cuerpo: ['¡Tenemos un muerto! ¡Buscad!'], silbido: ['¿Quién silba?'] },
+  'Deífobo': { batalla: ['¡Por Príamo!', '¡Troya no cae esta noche!', '¡Ven, mentiroso!', '¡Mi padre te espera entre los muertos!'], reta: ['¡Ven, mentiroso!', '¡Levanta ese escudo, Odiseo!'] },
+};

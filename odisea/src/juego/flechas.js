@@ -1,20 +1,21 @@
-// Flechas y jabalinas: vuelo con caída, impacto en paredes, antorchas, guardias o en Odiseo.
+// Flechas y jabalinas: vuelo con caída, impacto en paredes, antorchas, escudos, guardias o en Odiseo.
+// Las flechas clavadas se recogen al pasar: del suelo, de los caídos y de los escudos, sean de quien sean.
 import * as THREE from '../../vendor/three.min.js';
 import { geoArma } from '../personajes/armas.js';
 import { materialPersonaje } from '../personajes/modelo.js';
-const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _d = new THREE.Vector3(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _d = new THREE.Vector3(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3(), CUPO = 3; // flechas que aguanta un escudo antes de soltar la primera
 export class Proyectiles {
-  constructor(J, escena) { this.J = J; this.mat = materialPersonaje({ paleta: { 4: '#5a3d26' }, detalle: false }); this.l = []; const pon = (n, c) => { for (let i = 0; i < c; i++) { const m = new THREE.Mesh(geoArma(n), this.mat); m.visible = false; m.castShadow = true; escena.add(m); this.l.push({ m, n, e: 0, t: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), rel: new THREE.Matrix4() }); } }; pon('flecha', 44); pon('lanza', 8); }
+  constructor(J, escena) { this.J = J; this.mat = materialPersonaje({ paleta: { 4: '#5a3d26' }, detalle: false }); this.l = []; const pon = (n, c) => { for (let i = 0; i < c; i++) { const m = new THREE.Mesh(geoArma(n), this.mat); m.visible = false; m.castShadow = true; escena.add(m); this.l.push({ m, n, e: 0, t: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), rel: new THREE.Matrix4() }); } }; pon('flecha', J.cal.rango < 1 ? 48 : 64); pon('lanza', 8); }
   limpia() { for (const f of this.l) { f.e = 0; f.m.visible = false; f.m.matrixAutoUpdate = true; } }
-  dispara(n, x, y, z, dx, dy, dz, vel, dano, de) { let f = null; for (const q of this.l) if (q.n === n && (!f || q.e === 0 && f.e !== 0 || (q.e === f.e && q.t > f.t))) f = q; f.e = 1; f.t = 0; f.p.set(x, y, z); f.v.set(dx * vel, dy * vel, dz * vel); f.dano = dano; f.de = de; f.zum = false; f.m.visible = true; f.m.matrixAutoUpdate = true; f.gu = null; this.orienta(f); return f; }
+  dispara(n, x, y, z, dx, dy, dz, vel, dano, de) { let f = null; for (const q of this.l) if (q.n === n && (!f || q.e === 0 && f.e !== 0 || (q.e === f.e && q.t > f.t))) f = q; f.e = 1; f.t = 0; f.p.set(x, y, z); f.v.set(dx * vel, dy * vel, dz * vel); f.dano = dano; f.de = de; f.zum = false; f.m.visible = true; f.m.matrixAutoUpdate = true; f.gu = null; f.sop = null; this.orienta(f); return f; }
   orienta(f) { _d.copy(f.v).normalize(); f.m.quaternion.setFromUnitVectors(_z, _d); f.m.position.copy(f.p); }
   paso(dt) {
     const { J } = this, ju = J.jug;
     for (const f of this.l) {
       if (!f.e) continue; f.t += dt;
       if (f.e === 2) { // clavada: sigue al cuerpo o se recoge
-        if (f.gu) { if (f.gu.quitado) { f.e = 0; f.m.visible = false; continue; } f.m.matrix.multiplyMatrices(f.gu.per.raiz.matrixWorld, f.gu.per.esq.huesos[f.hu].matrix).multiply(f.rel); f.m.matrixWorldNeedsUpdate = true; f.p.setFromMatrixPosition(f.m.matrix); }
-        if (f.n === 'flecha' && !f.de && f.t > 0.6 && ju.vivo && ju.flechas < 20 && (!f.gu || f.gu.estado === 'muerto')) { const d = (f.p.x - ju.p.x) ** 2 + (f.p.z - ju.p.z) ** 2; if (d < 1.7 && Math.abs(f.p.y - ju.p.y - 0.6) < 1.7) { f.e = 0; f.m.visible = false; ju.flechas++; J.son.toca('cuerda', { vol: 0.35, tono: 1.4 }); J.hud.aviso('Flecha recuperada'); } }
+        if (f.gu) { if (f.gu.quitado) { this.alSuelo(f); continue; } if (f.sop) f.m.matrix.multiplyMatrices(f.sop.matrixWorld, f.rel); else f.m.matrix.multiplyMatrices(f.gu.per.raiz.matrixWorld, f.gu.per.esq.huesos[f.hu].matrix).multiply(f.rel); f.m.matrixWorldNeedsUpdate = true; f.p.setFromMatrixPosition(f.m.matrix); }
+        if (f.n === 'flecha' && f.t > 0.6 && ju.vivo && !J.bloqueo && this.esMia(f)) { const d = (f.p.x - ju.p.x) ** 2 + (f.p.z - ju.p.z) ** 2, y = f.p.y - ju.p.y; if (d < 3.4 && y > -0.9 && y < 2.4) { f.e = 0; f.m.visible = false; f.gu = f.sop = null; ju.flechas++; J.son.toca('cuerda', { vol: 0.35, tono: 1.4 }); J.hud.masFlechas(1); } }
         continue;
       }
       const n = Math.ceil(f.v.length() * dt / 0.9) || 1, h = dt / n;
@@ -22,17 +23,28 @@ export class Proyectiles {
         f.v.y -= (f.n === 'lanza' ? 9.8 : 7.2) * h; const L = f.v.length() * h; _d.copy(f.v).normalize(); const t = J.col.rayo(f.p.x, f.p.y, f.p.z, _d.x, _d.y, _d.z, L); let tb = t, gu = null, cab = false;
         const troya = f.de && f.de.bando !== 'g'; if (!troya) for (const g of J.guardias) { if (g.estado === 'muerto' || Math.abs(g.p.x - f.p.x) > L + 2 || Math.abs(g.p.z - f.p.z) > L + 2) continue; const c = g.cabeza(), r = this.choca(f.p, _d, L, c.x, c.y + 0.07, c.z, 0.16); if (r < tb) { tb = r; gu = g; cab = true; } for (const [hh, rr] of [[1.25, 0.27], [0.95, 0.27], [0.55, 0.22], [0.2, 0.18]]) { const q = this.choca(f.p, _d, L, g.p.x, g.p.y + hh * g.escalaY(), g.p.z, rr); if (q < tb - 0.02) { tb = q; gu = g; cab = false; } } }
         else { if (J.batalla) for (const g of J.tropa.l) { if (!g.vivo || g.estado === 'guion' || Math.abs(g.p.x - f.p.x) > L + 2 || Math.abs(g.p.z - f.p.z) > L + 2) continue; const r = Math.min(this.choca(f.p, _d, L, g.p.x, g.p.y + 1.25, g.p.z, 0.3), this.choca(f.p, _d, L, g.p.x, g.p.y + 0.7, g.p.z, 0.26)); if (r < tb - 0.02) { tb = r; gu = g; } }
-          if (ju.vivo) { let r = this.choca(f.p, _d, L, ju.p.x, ju.ojos() - 0.35, ju.p.z, 0.34); r = Math.min(r, this.choca(f.p, _d, L, ju.p.x, ju.p.y + 0.6, ju.p.z, 0.30)); if (r < tb) { gu = null; const q = ju.hiere(f.dano, { x: f.p.x, z: f.p.z }, 'proyectil'); if (q !== 'esquiva') { if (q === 'bloqueo') { f.v.set(-_d.x * 3, 2, -_d.z * 3); f.de = f.de; f.e = 3; } else { f.e = 0; f.m.visible = false; } break; } } if (!f.zum && Math.hypot(f.p.x - ju.p.x, f.p.y - ju.ojos(), f.p.z - ju.p.z) < 2.2) { f.zum = true; J.son.toca('silbido', { vol: 0.5, tono: 1.8 }); } } }
+          if (ju.vivo) { let r = this.choca(f.p, _d, L, ju.p.x, ju.ojos() - 0.35, ju.p.z, 0.34); r = Math.min(r, this.choca(f.p, _d, L, ju.p.x, ju.p.y + 0.6, ju.p.z, 0.30)); if (r < tb) { gu = null; const q = ju.hiere(f.dano, { x: f.p.x, z: f.p.z }, 'proyectil'); if (q !== 'esquiva') { if (q === 'bloqueo') { f.v.set(-_d.x * 3, 2, -_d.z * 3); f.e = 3; f.t = 0; } else { f.e = 0; f.m.visible = false; } break; } } if (!f.zum && Math.hypot(f.p.x - ju.p.x, f.p.y - ju.ojos(), f.p.z - ju.p.z) < 2.2) { f.zum = true; J.son.toca('silbido', { vol: 0.5, tono: 1.8 }); } } }
         for (const a of J.M.T.antorchas) if (a.apagable && a.luz.on && a.tam < 0.6) { const r = this.choca(f.p, _d, Math.min(L, tb), a.x, a.y + 0.05, a.z, 0.24); if (r < Infinity) J.apaga(a); }
         if (f.e !== 1) break;
-        if (gu && troya && gu.hiere(f.dano, { x: f.p.x - _d.x * 4, z: f.p.z - _d.z * 4 }, 'proyectil') === 'bloqueo') { f.p.addScaledVector(_d, Math.max(0, tb - 0.25)); f.v.set(-_d.x * 3, 2, -_d.z * 3); f.e = 3; f.t = 0; break; }
-        if (gu) { f.p.addScaledVector(_d, tb); this.orienta(f); f.e = 2; f.t = 0; if (!troya) gu.recibe(f.dano * (f.de ? (cab ? 1.3 : 1) : cab ? (gu.k.jefe ? 1.6 : 3.4) : gu.estado === 'combate' ? 1 : 1.9), f.p.x - _d.x * 6, f.p.z - _d.z * 6, { flecha: true, cab, desde: J.jug.p, de: f.de }); f.hu = cab ? 4 : f.p.y - gu.p.y > 0.95 ? 2 : 0; gu.per.raiz.updateMatrixWorld(); _m.multiplyMatrices(gu.per.raiz.matrixWorld, gu.per.esq.huesos[f.hu].matrix).invert(); f.m.updateMatrix(); f.rel.multiplyMatrices(_m, f.m.matrix); f.gu = gu; f.m.matrixAutoUpdate = false; if (!f.de) J.hud.marca(cab); }
+        if (gu && troya && gu.hiere(f.dano, { x: f.p.x - _d.x * 4, z: f.p.z - _d.z * 4 }, 'proyectil') === 'bloqueo') { f.p.addScaledVector(_d, Math.max(0, tb - 0.25)); if (this.enEscudo(f, gu)) break; f.v.set(-_d.x * 3, 2, -_d.z * 3); f.e = 3; f.t = 0; break; }
+        if (gu) { f.p.addScaledVector(_d, tb); this.orienta(f); f.e = 2; f.t = 0; if (!troya && gu.recibe(f.dano * (f.de ? (cab ? 1.3 : 1) : cab ? (gu.k.jefe ? 1.6 : 3.4) : gu.estado === 'combate' ? 1 : 1.9), f.p.x - _d.x * 6, f.p.z - _d.z * 6, { flecha: true, cab, desde: J.jug.p, de: f.de }) === 'bloqueo' && this.enEscudo(f, gu)) break; f.hu = cab ? 4 : f.p.y - gu.p.y > 0.95 ? 2 : 0; gu.per.raiz.updateMatrixWorld(); _m.multiplyMatrices(gu.per.raiz.matrixWorld, gu.per.esq.huesos[f.hu].matrix).invert(); f.m.updateMatrix(); f.rel.multiplyMatrices(_m, f.m.matrix); f.gu = gu; f.m.matrixAutoUpdate = false; if (!f.de) J.hud.marca(cab); }
         else if (t !== Infinity) { f.p.addScaledVector(_d, t - (f.n === 'lanza' ? 1.1 : 0.32)); this.orienta(f); f.e = 2; f.t = 0; J.son.toca('flecha_clava', { x: f.p.x, y: f.p.y, z: f.p.z, vol: 0.9 }); J.fx.polvo(f.p.x, f.p.y, f.p.z, 2, 0.4); if (!f.de) J.ruido(f.p.x, f.p.y, f.p.z, 9, 'golpe'); }
         else { f.p.addScaledVector(_d, L); const y = J.col.altura(f.p.x, f.p.z); if (f.p.y < y) { f.p.y = y; f.p.addScaledVector(_d, f.n === 'lanza' ? -1.1 : -0.3); this.orienta(f); f.e = 2; f.t = 0; J.son.toca('flecha_clava', { x: f.p.x, y, z: f.p.z, vol: 0.6, tono: 0.8 }); if (!f.de) J.ruido(f.p.x, y, f.p.z, 8, 'golpe'); } }
       }
       if (f.e === 1) { this.orienta(f); if (f.t > 6) { f.e = 0; f.m.visible = false; } }
-      if (f.e === 3) { f.v.y -= 9.8 * dt; f.p.addScaledVector(f.v, dt); f.m.position.copy(f.p); f.m.rotateX(9 * dt); if (f.t > 0.9) { f.e = 0; f.m.visible = false; } }
+      if (f.e === 3) { f.v.y -= 9.8 * dt; f.p.addScaledVector(f.v, dt); f.m.position.copy(f.p); f.m.rotateX(9 * dt); if (f.v.y < 0 && f.p.y < J.col.suelo(f.p.x, f.p.z, f.p.y + 0.3, 0.05, 0.4) + 0.06) this.alSuelo(f); else if (f.t > 4) { f.e = 0; f.m.visible = false; } }
     }
+  }
+  // Las de un vivo no se tocan, salvo que las lleve en el escudo un compañero. Las que lleva un griego en el cuerpo se quedan con él.
+  esMia(f) { const g = f.gu; if (!g) return true; if (f.sop) return g.bando === 'g' || g.estado === 'muerto'; return g.bando !== 'g' && g.estado === 'muerto'; }
+  // Queda tumbada donde cae
+  alSuelo(f) { f.gu = f.sop = null; f.e = 2; f.t = 0; f.p.y = this.J.col.suelo(f.p.x, f.p.z, f.p.y + 0.3, 0.05, 0.4) + 0.02; const a = Math.random() * 6.28; f.v.set(Math.sin(a), 0.03, Math.cos(a)); f.m.matrixAutoUpdate = true; this.orienta(f); }
+  // Clavada en el escudo de g, donde la trayectoria corta el disco
+  enEscudo(f, g) {
+    const s = g.escudo; if (!s || !s.visible || f.n !== 'flecha') return false; const M = s.matrixWorld, G = s.geometry; g.per.raiz.updateMatrixWorld(true); if (!G.boundingBox) G.computeBoundingBox(); const b = G.boundingBox, t = b.getSize(_p), eje = t.x < t.y && t.x < t.z ? 0 : t.y < t.z ? 1 : 2, r = Math.max(t.x, t.y, t.z) / 2;
+    b.getCenter(_c).applyMatrix4(M); _n.setFromMatrixColumn(M, eje).normalize(); let k = _n.dot(_d); if (k > 0) { _n.negate(); k = -k; } if (k > -0.35) _d.lerp(_n.clone().negate(), 0.7).normalize(); k = _n.dot(_d);
+    const h = _p.subVectors(_c, f.p).dot(_n) / k; _p.copy(f.p).addScaledVector(_d, h).sub(_c); const l = _p.length(); if (l > r * 0.72) _p.multiplyScalar(r * (0.25 + 0.45 * Math.random()) / l); f.p.copy(_c).add(_p).addScaledVector(_n, 0.03).addScaledVector(_d, -0.28); f.v.copy(_d); this.orienta(f); f.m.updateMatrix(); f.rel.copy(M).invert().multiply(f.m.matrix);
+    let n = 0, v = null; for (const q of this.l) if (q !== f && q.e === 2 && q.sop === s) { n++; if (!v || q.t > v.t) v = q; } if (n >= CUPO) this.alSuelo(v); f.e = 2; f.t = 0; f.gu = g; f.sop = s; f.m.matrixAutoUpdate = false; return true;
   }
   choca(o, d, L, x, y, z, r) { const ax = x - o.x, ay = y - o.y, az = z - o.z, b = ax * d.x + ay * d.y + az * d.z; if (b < -r) return Infinity; const c = ax * ax + ay * ay + az * az - b * b; if (c > r * r) return Infinity; const t = b - Math.sqrt(r * r - c); return t <= L ? Math.max(0, t) : Infinity; }
 }
