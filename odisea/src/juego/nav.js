@@ -6,7 +6,7 @@ export class Nav {
     const { col } = this; this.sucio = true;
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
       const x = this.x0 + (i + 0.5) * this.e, z = this.z0 + (j + 0.5) * this.e, k = j * this.nx + i; let base = 0, esc = 0.45;
-      if (this.bases) { [base, esc] = this.bases(x, z); const h = col.suelo(x, z, base, 0.02, esc); this.h[k] = h; this.lib[k] = h < base - 0.6 || col.ocupado(x, z, 0.30, h + 0.50, h + 1.65) ? 0 : 1; continue; }
+      if (this.bases) { [base, esc] = this.bases(x, z); const h = col.suelo(x, z, base, 0.02, esc); this.h[k] = h; this.lib[k] = h < base - 0.6 || col.ocupado(x, z, 0.30, h + 0.42, h + 1.65) ? 0 : 1; continue; }
       if (x > 13.7 && x < 26 && z > -7.4 && z < -5.6) { base = 7.05; esc = 0.05; } else if (x > 10.4 && x < 33 && z > -5.6 && z < -0.9) { base = 7; esc = 0.3; } else if (x > 3.8 && x < 10.2 && z > -7.5 && z < 2.2) { base = 11; esc = 0.2; }
       else if (z < -80.1) { const gr = Math.abs(x) < 5.45 && z > -87.05; base = gr ? Math.max(0, Math.min(4.8, (-80.4 - z) / 0.4125 * 0.3)) : 4.9; esc = gr ? 0.4 : 0.3; }
       const h = col.suelo(x, z, base, 0.02, esc); this.h[k] = h; this.lib[k] = (base > 0 && h < 0.05) || col.ocupado(x, z, 0.30, h + 0.50, h + 1.65) ? 0 : 1;

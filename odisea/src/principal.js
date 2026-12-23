@@ -24,6 +24,7 @@ import { Tropa } from './juego/tropa.js';
 import { Ordenes } from './juego/ordenes.js';
 import { arenga } from './juego/cine.js';
 import { desembarco } from './juego/cine3.js';
+import { Carro } from './juego/carro.js';
 import { Haces } from './graficos/haces.js';
 import { uBlason } from './graficos/blasones.js';
 
@@ -64,10 +65,19 @@ class Juego {
     const d = V.di(v, t, op), s = d || Math.min(3, 0.3 + t.length * 0.055), b = d ? V.boca(v, t) : null; if (h) h.ani.habla(s, b); else if (m) for (const f of this.figurantes) if (f.per.nombre === m) f.ani.habla(s, b); return d;
   }
   // Ísmaro se carga la primera vez que se pisa; mientras, la pantalla de carga
+  // Prepara en la tarjeta gráfica todo lo que saldrá en el canto (también los carros) mientras se ve la pantalla de carga: así no hay tirones en plena batalla
+  async calienta() {
+    const M = this.M, c = this.cam, r = this.r; try {
+      const w = (M.tibio ||= new Carro(M.raiz, this.col, { capas: ['negro', 'tordo'] })); w.pon(2, 14, 0.5); w.ver(true); c.position.set(0, 3.2, 27); c.up.set(0, 1, 0); c.lookAt(0, 1, 0); c.updateMatrixWorld();
+      if (r.compileAsync) { r.setRenderTarget(this.im.rt); const p = r.compileAsync(M.escena, c); r.setRenderTarget(null); await Promise.race([p.catch(() => {}), new Promise((z) => setTimeout(z, 15000))]); }
+      this.dibuja(); w.ver(false); // el carro se queda guardado, invisible, para que sus materiales sigan listos
+    } catch (e) { console.warn('calienta', e); r.setRenderTarget(null); M.tibio?.ver(false); }
+  }
   async viaja() {
-    if (this.mundos[3]) { this.usaMundo(3); return true; } const c = $('carga'), b = c.querySelector('i span'), t = c.querySelector('small'); b.style.width = '0%'; t.textContent = 'Rumbo a Ísmaro'; c.classList.remove('fuera'); this.pausado = this.viajando = true; await new Promise((r) => setTimeout(r, 60));
+    if (this.mundos[3]) { this.usaMundo(3); return true; } const c = $('carga'), b = c.querySelector('i span'), t = c.querySelector('small'); b.style.width = '0%'; t.textContent = 'Rumbo a Ísmaro'; { const f = c.querySelector('p, b, h1, h2, blockquote'); if (f) f.innerHTML = 'Vencer es una cosa.<br>Marcharse a tiempo, otra.'; } c.classList.remove('fuera'); this.pausado = this.viajando = true; await new Promise((r) => setTimeout(r, 60));
     try { await this.levanta(3, (p, q) => { b.style.width = Math.round(p * 100) + '%'; if (q) t.textContent = q; }); } catch (e) { console.error(e); t.textContent = 'No se ha podido cargar Ísmaro: ' + (e?.message || e) + '. Vuelve a cargar la página; tu avance está guardado.'; return false; }
-    this.pausado = this.viajando = false; if (!document.hidden) this.son.ctx?.resume?.(); this.usaMundo(3); c.classList.add('fuera'); return true;
+    this.usaMundo(3); b.style.width = '98%'; t.textContent = 'Enganchando los caballos'; await new Promise((r) => setTimeout(r, 30)); await this.calienta();
+    this.pausado = this.viajando = false; if (!document.hidden) this.son.ctx?.resume?.(); c.classList.add('fuera'); return true;
   }
   async empieza(fase) {
     if (fase < 9) { this.usaMundo(1); this.arranca(fase); return true; } if (this.viajando || !await this.viaja()) return false;

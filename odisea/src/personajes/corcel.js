@@ -13,7 +13,7 @@ export async function cargaCorceles() {
   const at = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 4, true), aColor: new THREE.BufferAttribute(integra(b, C.c, C.v, 4, false), 4, true), skinIndex: new THREE.BufferAttribute(integra(b, C.i, C.v, 4, false), 4), skinWeight: new THREE.BufferAttribute(integra(b, C.w, C.v, 4, false), 4, true) };
   geos = C.t.map((l, k) => { const g = new THREE.BufferGeometry(); for (const a in at) g.setAttribute(a, at[a]); g.setIndex(new THREE.BufferAttribute(integra(b, C.k[k], l, 1, true), 1)); g.boundingSphere = new THREE.Sphere(new V3(0, 1.1, 0.1), 1.7); return g; });
 }
-const CAPAS = { castano: ['#5b3219', '#1a110c'], tordo: ['#8d877c', '#3b3835'], bayo: ['#86592f', '#1d130c'], negro: ['#2b211b', '#0f0c0a'], alazan: ['#74391a', '#5a2c15'] };
+const CAPAS = { castano: ['#5b3219', '#1a110c'], tordo: ['#8d877c', '#3b3835'], bayo: ['#86592f', '#1d130c'], negro: ['#43342a', '#14100d'], alazan: ['#74391a', '#5a2c15'] };
 function materialCorcel(capa) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }), [a, b] = CAPAS[capa] || CAPAS.castano;
   const u = { uPelo: { value: new THREE.Color(a) }, uCrin: { value: new THREE.Color(b) }, uRuido, uDetalle: uGlobal.uDetalle, uRelleno: uGlobal.uRelleno, uTordo: { value: capa === 'tordo' ? 1 : 0 } }; m.userData.u = u;

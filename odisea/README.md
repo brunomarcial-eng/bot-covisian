@@ -1,6 +1,6 @@
-# Odisea: La caída de Troya
+# Odisea
 
-Videojuego en primera persona sobre la *Odisea*. Eres Odiseo. En el primer canto entras en Troya dentro del caballo de madera y abres sus puertas; en el segundo tomas la ciudad al frente de tus hombres. Funciona en el navegador, con teclado y ratón, mando o pantalla táctil.
+Videojuego en primera persona sobre la *Odisea*. Eres Odiseo. En el primer canto entras en Troya dentro del caballo de madera y abres sus puertas; en el segundo tomas la ciudad al frente de tus hombres; en el tercero saqueas la tierra de los cícones y aprendes lo que cuesta no marcharse a tiempo. Funciona en el navegador, con teclado y ratón, mando o pantalla táctil.
 
 ## Jugar
 
@@ -28,6 +28,16 @@ Después entra en `http://localhost:8000`. Abrir `index.html` con doble clic no 
 4. **Las gradas.** Trepa por los tejados, corta las sogas de la empalizada y sube hasta el palacio.
 5. **La casa de Deífobo.** Duelo contra el comandante troyano, en tres etapas.
 
+## Canto tercero: Los cícones (unos 10 a 15 minutos)
+
+1. **El desembarco.** Despeja el llano y lleva el ariete hasta la puerta de Ísmaro bajo las flechas de la muralla.
+2. **Ísmaro.** Libera a los cautivos del corral, carga el botín de tres almacenes y decide ante el sacerdote Marón.
+3. **Las naves.** Al alba vuelven los cícones: defiende tres barcos de los hombres con teas y de los carros de guerra, y apaga lo que arda.
+4. **El jefe de los cícones.** Eufemo, primero en su carro y luego a pie.
+5. **Al mar.** Has ganado la batalla y no sirve de nada: corre a la playa, empuja la nave y zarpa.
+
+A un carro no se le para: se esquiva de lado y se tira al auriga, tú o tus arqueros si se lo señalas con una orden.
+
 ### Mandar a tus hombres
 
 Todo se hace con el botón de las ondas. Al pulsarlo, Odiseo llama a los suyos y el botón se queda encendido en naranja; mientras lo esté, toca la pantalla (o apunta y haz clic) en un enemigo, un tejado, una puerta o un sitio, y tus hombres van. Si lo pulsas otra vez, vuelven a tu lado. Los escudos los levantan solos. Aguantan sin ti, pero no ganan sin ti.
@@ -54,7 +64,7 @@ La vida es el casco de la esquina: se vacía de arriba abajo y, cuando queda poc
 | Alternar espada y arco | Rueda o Tab (1 y 2, directo) | Y |
 | Puñal: golpe rápido sin soltar el arma, o eliminar en silencio | F | RB |
 | Beber vino | R | LB |
-| Silbar a un guardia (canto primero) o dar órdenes (canto segundo) | G | Cruceta abajo |
+| Silbar a un guardia (canto primero) o dar órdenes (cantos segundo y tercero) | G | Cruceta abajo |
 | Pausa | Esc | Start |
 
 En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y los botones aparecen en pantalla.
@@ -63,19 +73,21 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 
 - `src/nucleo`: matemáticas, entrada, pantalla completa, sonido y narrador. Efectos y música se sintetizan en el navegador; el narrador está grabado y se carga aparte.
 - `src/graficos`: texturas procedurales, materiales, cielo, fuego, haces de luz y posproceso.
-- `src/mundo`: Troya, el caballo, la playa, las colisiones y la luz de las antorchas calculada al cargar.
+- `src/mundo`: Troya, el caballo, la playa, Ísmaro y las naves, las colisiones y la luz de las antorchas calculada al cargar.
 - `src/personajes`: esqueleto de 69 huesos, vestuario, armas, movimiento humano capturado y adaptado (`clips.js`), con pies clavados al suelo, y caídas con física.
 - `src/juego`: jugador, guardia, flechas, navegación, interfaz, cinemáticas y guion.
 - `src/datos/personajes.js`: modelos ya esculpidos. Se generan con `tools/esculpir.mjs` a partir de una base anatómica libre (`tools/base`), en cuatro niveles de detalle.
+- `src/datos/corcel.js`: los caballos de los carros. Se esculpen con `tools/corcel.mjs`.
 - `src/datos/movimiento.js`: movimientos capturados, preparados con `tools/movimiento.mjs`.
 - `src/datos/frases.js`: lo que se grita en combate, solo en subtítulos.
 - `src/datos/voces.js`: las grabaciones del narrador. Se hacen con `tools/frases.mjs` y `tools/voces.py`; si cambias una de sus frases, hay que volver a grabarla.
 - `src/juego/guerra.js`, `tropa.js`, `ordenes.js` y `comandante.js`: el canto segundo, los hombres de Odiseo, las órdenes y el duelo final.
-- `tools/prueba.mjs`: juega partidas completas sola, usando solo los controles. `node tools/prueba.mjs guerra 4 7` empieza en el canto segundo con la semilla 7; las zonas son las fases 4 a 8.
+- `src/juego/saqueo.js`, `carro.js`, `carros.js` y `cine3.js`: el canto tercero, los carros y sus cinemáticas. Ísmaro se carga la primera vez que se entra.
+- `tools/prueba.mjs`: juega partidas completas sola, usando solo los controles. `node tools/prueba.mjs guerra 4 7` empieza en el canto segundo con la semilla 7; las zonas son las fases 4 a 8, y las del canto tercero, 9 a 13.
 
 ## Derechos
 
-El argumento viene de la tradición homérica, de dominio público. Homero cuenta el caballo y nombra la casa de Deífobo (*Odisea*, VIII); la barricada, las zonas y los combates concretos son invención del juego. Los personajes, sus caras, el vestuario, la arquitectura, los diálogos, la música y el diseño del caballo son originales. No se usa ningún material de películas ni la imagen de ningún actor.
+El argumento viene de la tradición homérica, de dominio público. Homero cuenta el caballo y nombra la casa de Deífobo (*Odisea*, VIII); la barricada, las zonas y los combates concretos son invención del juego. El canto tercero sigue la *Odisea*, IX, 39-61: el saqueo de Ísmaro, los hombres que no quisieron marcharse, los refuerzos que llegan al alba, los seis caídos de cada nave y la triple llamada a los muertos; Marón y su vino están en IX, 196-211. Eufemo aparece en la *Ilíada* (II, 846) como jefe de los cícones aliados de Troya; que vuelva a casa a tiempo de esta batalla, el ariete, los cautivos y el duelo son añadidos. Los personajes, sus caras, el vestuario, la arquitectura, los diálogos, la música y el diseño del caballo son originales. No se usa ningún material de películas ni la imagen de ningún actor.
 
 Los cuerpos parten de la malla base de MakeHuman, publicada como dominio público (CC0 1.0), y están modificados: proporciones, rasgos, barbas y peinados son propios. El detalle está en `tools/base/CC0-LICENCIA.md`.
 

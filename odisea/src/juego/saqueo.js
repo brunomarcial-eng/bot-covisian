@@ -23,7 +23,7 @@ export class Saqueo {
 
   // ------------------------------------------------------------ el decorado
   entra(mom = 'egeo') { const { J } = this, { M } = J; J.batalla = true; document.body.classList.add('batalla'); J.dentro = false; J.adentro = null; this.cielo(mom); M.ceniza.meta = 0; M.fuego.espeso(false); J.fx.dia = true; J.jug.escudo = true; M.flota.visible = true; }
-  cielo(mom) { const { J } = this, { M } = J, n = mom === 'noche'; J.noche = n; M.uHorno.value = n ? 1 : 0; M.cielo.pon(mom); M.cielo.radioSombra(J.cal.radioSombra); }
+  cielo(mom) { const { J } = this, { M } = J, n = mom === 'noche'; J.noche = n; M.uHorno.value = n ? 1 : 0; M.cielo.pon(mom); if (mom === 'tarde') M.cielo.exposicion *= 1.28; M.cielo.radioSombra(J.cal.radioSombra); }
   sale() { const { J } = this; J.batalla = false; this.fase = 0; this.etJefe = 0; document.body.classList.remove('batalla'); J.tropa?.vacia(); J.ordenes?.limpia(); this.quitaCarros(); this.apagaNaves(); J.fx.dia = false; J.jug.escudo = false; }
   quitaCarros() { for (const c of this.J.carros) c.quita(); this.J.carros.length = 0; }
   luces(l) { const { J } = this; J.horno.varias(J.M.T.antorchas.map((a) => [a.luz, l.includes(a)])); }
