@@ -6,11 +6,19 @@ import { PIEL as TEXTURAS } from '../datos/piel.js';
 import { Esqueleto } from './esqueleto.js';
 
 let piezas = null;
+const EDAD = { a: 100, b: 92, c: 190, d: 36, e: 105, f: 84 }; // cuánto se marcan arrugas y poros en cada cara (128: como están esculpidos)
 const integra = (b, o, n, c, dos) => { // deshace la codificación por diferencias
   const m = n * c, sal = dos ? new Uint16Array(m) : new Uint8Array(m);
   for (let k = 0; k < c; k++) { let v = 0; for (let i = 0; i < n; i++) { const q = o + k * n + i; if (dos) { const z = b[q] | (b[q + m] << 8); v = (v + ((z >>> 1) ^ -(z & 1))) & 0xffff; } else v = (v + b[q]) & 255; sal[i * c + k] = v; } }
   return sal;
 };
+// Dirección de la hebra en cada vértice: hacia dónde crece la v de su mechón (tres o dos vértices por anillo)
+function hebras({ v: n, pos, uv }) {
+  const x = new Uint8Array(n * 3).fill(128), cel = (i) => uv[i * 2] >> 11; for (let i = 0; i < n; i++) {
+    if (!uv[i * 2 + 1]) continue; let a = i, b = i; for (const k of [3, 2]) { if (i + k < n && uv[(i + k) * 2] === uv[i * 2] && uv[(i + k) * 2 + 1] > uv[i * 2 + 1]) b = i + k; if (i >= k && uv[(i - k) * 2] === uv[i * 2] && uv[(i - k) * 2 + 1] < uv[i * 2 + 1]) a = i - k; if (a !== b) break; } if (cel(a) !== cel(b)) continue;
+    const d = [0, 1, 2].map((c) => pos[b * 3 + c] - pos[a * 3 + c]), l = Math.hypot(...d) || 1; for (let c = 0; c < 3; c++) x[i * 3 + c] = Math.round(d[c] / l * 127 + 128);
+  } return x;
+}
 export async function cargaPiezas() {
   if (piezas) return;
   const crudo = Uint8Array.from(atob(BIN), (c) => c.charCodeAt(0));
@@ -19,7 +27,8 @@ export async function cargaPiezas() {
   for (const p of PARTES) {
     const q = integra(b, p.p, p.v, 3, true), pos = new Float32Array(p.v * 3), n = integra(b, p.no, p.v, 3, true), nor = new Int16Array(p.v * 3);
     for (let i = 0; i < pos.length; i++) { pos[i] = p.min[i % 3] + q[i] / 65535 * (p.max[i % 3] - p.min[i % 3]); nor[i] = (n[i] - 1023) * 32; }
-    piezas[p.n] = { v: p.v, mat: p.mat, pos, nor, x: p.x, uv: p.u === undefined ? null : integra(b, p.u, p.v, 2, true), col: integra(b, p.c, p.v, 4, false), idx: integra(b, p.i, p.v, 4, false), pes: integra(b, p.w, p.v, 4, false), t: p.t.map((n2, k) => integra(b, p.k[k], n2, 1, true)) };
+    piezas[p.n] = { v: p.v, mat: p.mat, edad: p.n.startsWith('cabeza_') ? EDAD[p.n.slice(7)] : undefined, pos, nor, x: p.x, uv: p.u === undefined ? null : integra(b, p.u, p.v, 2, true), col: integra(b, p.c, p.v, 4, false), idx: integra(b, p.i, p.v, 4, false), pes: integra(b, p.w, p.v, 4, false), t: p.t.map((n2, k) => integra(b, p.k[k], n2, 1, true)) };
+    if (p.mat === 1 && p.u !== undefined) piezas[p.n].x = hebras(piezas[p.n]);
   }
 }
 
@@ -47,7 +56,7 @@ export function geometria(lista) {
   const ind = [0, 1, 2, 3].map((k) => new (n > 65535 ? Uint32Array : Uint16Array)(ps.reduce((a, p) => a + p.t[k].length, 0))), oi = [0, 0, 0, 0]; let o = 0;
   for (const p of ps) {
     pos.set(p.pos, o * 3); col.set(p.col, o * 4); idx.set(p.idx, o * 4); pes.set(p.pes, o * 4); if (p.uv) uv.set(p.uv, o * 2);
-    for (let i = 0; i < p.v; i++) for (let c = 0; c < 4; c++) { const q = (o + i) * 4 + c; if (c < 3) nor[q] = p.nor[i * 3 + c]; mat[q] = c ? (p.x ? p.x[i * 3 + c - 1] : 128) : p.mat; }
+    for (let i = 0; i < p.v; i++) for (let c = 0; c < 4; c++) { const q = (o + i) * 4 + c; if (c < 3) nor[q] = p.nor[i * 3 + c]; mat[q] = c ? (p.x ? p.x[i * 3 + c - 1] : p.edad ?? 128) : p.mat; }
     for (let k = 0; k < 4; k++) { const t = p.t[k], s = ind[k]; for (let i = 0; i < t.length; i++) s[oi[k]++] = t[i] + o; }
     o += p.v;
   }
@@ -113,20 +122,24 @@ const PATRON = /* glsl */`
  else if(vOjo.x>.9&&mt==4){ // por dentro, tablas
   float tb=q.x/.082, fi=floor(tb), fr=fract(tb), ra=smoothstep(0.,.05,fr)*smoothstep(1.,.95,fr); vec4 v=r4(vec3(q.x*110.,q.y*20.,q.z*7.+fi*3.7)), h=r4(q*16.); bas=mix(vec3(.135,.078,.040),vec3(.40,.255,.140),v.w)*(.72+.5*h31(vec3(fi,4.,9.)))*(.75+.45*h.w)*mix(.30,1.,ra); rug=.74; gr=v.xyz*vec3(110.,20.,7.)*.0004; espec=.7; mt=11; }
  if(mt==6){ // ojo: blanco húmedo, limbo, iris con fibras y pupila
-  vec3 o=normalize(vOjo*2.-1.); float r=acos(clamp(o.z,-1.,1.)), w=max(fwidth(r),.012), a=atan(o.y,o.x); float fib=.55+.75*n3(vec3(cos(a)*5.,sin(a)*5.,r*14.))+.35*(n3(vec3(cos(a)*17.,sin(a)*17.,2.))-.5);
+  vec3 o=normalize(vOjo*2.-1.); float r=acos(clamp(o.z,-1.,1.))*1.08, w=max(fwidth(r),.012), a=atan(o.y,o.x); float fib=.55+.75*n3(vec3(cos(a)*5.,sin(a)*5.,r*14.))+.35*(n3(vec3(cos(a)*17.,sin(a)*17.,2.))-.5);
   vec3 iris=uPal[6]*fib*mix(1.7,.85,smoothstep(.17,.36,r)); iris=mix(iris,iris*.18,smoothstep(.31,.395,r)); vec3 esc=mix(vec3(.60,.55,.50),vec3(.46,.20,.15),.55*smoothstep(.55,1.15,r)*(.6+.6*n3(o*9.)));
   bas=mix(iris,esc,smoothstep(.375-w,.375+w,r)); bas*=smoothstep(.165-w,.165+w,r)*.985+.015; bas*=vCol.a; rug=.06; }
  // gr: relieve fino (se apaga pronto). gm: relieve grande, pliegues y abolladuras, que se conserva hasta lejos.
  float dOjo=length(vViewPosition), cerca=uDetalle*clamp(1.5-dOjo*.16,0.,1.), medio=uDetalle*clamp(2.2-dOjo*.10,0.,1.); vec3 gm=vec3(0.); vec3 POLVO=vec3(.112,.092,.070);
  if(mt==0){ // piel: poros, pliegues, manchas, venas en brazos y piernas, sudor y polvo
   vec4 g=r4(q*150.), m=r4(q*31.), b=r4(q*9.); float miembro=max(smoothstep(.235,.27,abs(q.x)),1.-smoothstep(.62,.68,q.y)); gr=g.xyz*(150.*.00016)+m.xyz*(31.*.0004);
-  vec2 ux=dFdx(vPiel),uy=dFdy(vPiel); if(vPiel.x+vPiel.y>.002){ float ca=step(.5,vPiel.x); vec4 t=texture(uPielR,vPiel); vec2 pd=(t.xy*255.-128.)/127.*mix(uPielE.x,uPielE.y,ca)*.001; hh=vec2(dot(pd,ux*vec2(2.,1.)),dot(pd,uy*vec2(2.,1.)))*medio; bas*=texture(uPielC,vPiel).rgb*1.5; espec*=.4+.6*t.b; miembro=0.; gr*=.35; if(ca<.5&&vPiel.y>.924&&vPiel.x<.125){ rug=.30; espec=1.; } }
+  vec2 ux=dFdx(vPiel),uy=dFdy(vPiel); if(vPiel.x+vPiel.y>.002){ float ca=step(.5,vPiel.x); vec4 t=texture(uPielR,vPiel); vec2 pd=(t.xy*255.-128.)/127.*mix(uPielE.x,uPielE.y,ca)*.001; hh=vec2(dot(pd,ux*vec2(2.,1.)),dot(pd,uy*vec2(2.,1.)))*medio*mix(vOjo.x*2.,1.,ca); bas*=texture(uPielC,vPiel).rgb*1.5; espec*=.4+.6*t.b; miembro=0.; gr*=.35; if(ca<.5&&vPiel.y>.924&&vPiel.x<.125){ rug=.30; espec=1.; } }
   bas*=mix(vec3(.80,.74,.71),vec3(1.16,1.15,1.14),m.w)*(.88+.24*g.w); bas*=mix(vec3(1.),vec3(1.05,.93,.90),smoothstep(.45,.75,b.w)); 
   #if DETALLE>1
-  vec4 p=r4(q*430.), c=c4(q*330.); gr+=p.xyz*(430.*.000075)+c.xyz*(330.*.000085); bas*=.90+.13*c.w; rug+=(p.w-.5)*.10;
+  vec4 p=r4(q*430.), c=c4(q*330.); float fi=vPiel.x+vPiel.y>.002?.35:1.; gr+=(p.xyz*(430.*.000075)+c.xyz*(330.*.000085))*fi; bas*=.90+.13*c.w; rug+=(p.w-.5)*.10;
   vec4 v=r4(vec3(q.x*20.,q.y*13.,q.z*24.)+m.xyz*.10); float ve=smoothstep(.055,.0,abs(v.w-.5))*miembro; gr+=v.xyz*sign(.5-v.w)*ve*.045; bas*=mix(vec3(1.),vec3(.80,.88,.92),ve*.9);
   #endif
   float suc=smoothstep(.50,.80,b.w*.55+m.w*.35+g.w*.12+.20*(1.-smoothstep(.05,.45,q.y))+.05*miembro); bas=mix(bas,POLVO*(.7+.6*g.w),suc*.55); rug+=.20*suc+(m.w-.5)*.10-.13*smoothstep(.55,.35,b.w); espec*=.85+.4*g.w-.4*suc; }
+ else if(mt==1&&vPiel.x+vPiel.y>.002){ // mechón: hebras a lo largo, brillo sobre la hebra y borde deshilachado
+  float X=vPiel.x*32., id=floor(X), u=clamp((X-id-.04)/.92,0.,1.), v=vPiel.y, lej=clamp(1.7-fwidth(u)*9.,0.,1.); vec4 h=r4(vec3(u*6.+id*3.1,v*1.1+id*1.7,id*.37)), h2=r4(vec3(u*21.+id*5.3,v*2.2,id*.71)); float H=mix(.5,h.w*.55+h2.w*.45,mix(.35,1.,lej));
+  hh=(h.x*6.*.0010+h2.x*21.*.00055)*vec2(dFdx(u),dFdy(u))*medio*lej; gHebra=normalize(vOjo+vec3(1e-5));
+  bas*=mix(.42,1.55,smoothstep(.28,.74,H))*mix(.70,1.12,v); rug=.62; espec=.35; float e=abs(2.*u-1.); gAlfa=smoothstep(.10,.34,H+.74-1.02*e*e*e-.80*smoothstep(.40,1.,v)*(.55+.45*e)-(1.-lej)*.12); }
  else if(mt==1){ vec4 p=r4(vec3(q.x*430.,q.y*60.,q.z*430.)); gr=p.xyz*vec3(430.,60.,430.)*.00028; bas*=.70+1.7*p.w*p.w; rug+=.12*(p.w-.5); espec=1.; }
  else if(mt==2||mt==3){ // lana y lino: caída, arrugas, hilo irregular, cenefas, desgaste y barro
   vec4 w=r4(q*9.), a=r4(vec3(q.x*21.,q.y*5.5,q.z*21.)+w.xyz*.35), g=r4(vec3(q.x*62.,q.y*31.,q.z*62.)); gm=a.xyz*vec3(21.,5.5,21.)*.0052+g.xyz*vec3(62.,31.,62.)*.00085;
@@ -170,6 +183,7 @@ const PIEL = /* glsl */`
 void RE_Direct_Piel(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
  vec3 esp=reflectedLight.directSpecular; RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); reflectedLight.directSpecular=mix(esp,reflectedLight.directSpecular,gEspec);
  if(vMat<.5){ float nl=dot(geometryNormal,directLight.direction); vec3 k=vec3(.34,.18,.12), w=clamp((nl+k)/(1.+k),0.,1.); w=w*w*(1.+k*.5); reflectedLight.directDiffuse+=max(w-clamp(nl,0.,1.),0.)*directLight.color*BRDF_Lambert(material.diffuseColor)*.85; }
+ else if(vMat<1.5){ float gh=dot(gHebra,gHebra); if(gh>.5){ vec3 hv=normalize(directLight.direction+geometryViewDir); float th=dot(gHebra,hv), s1=pow(max(1.-th*th,0.),42.), th2=th+.12, s2=pow(max(1.-th2*th2,0.),11.); float nl=clamp(dot(geometryNormal,directLight.direction)*.7+.3,0.,1.); reflectedLight.directSpecular+=directLight.color*nl*(s1*.035+s2*.30*material.diffuseColor); } }
  else if(vMat>1.5&&vMat<3.5){ float b=1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.); reflectedLight.directDiffuse+=b*b*b*.35*clamp(dot(geometryNormal,directLight.direction)*.6+.4,0.,1.)*directLight.color*BRDF_Lambert(material.diffuseColor); }
 }
 #undef RE_Direct
@@ -179,7 +193,7 @@ void RE_Direct_Piel(const in IncidentLight directLight,const in vec3 geometryPos
 export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0 } = {}) {
   const pal = COL.map((c, i) => new THREE.Color(paleta[i] || c)); { const p = pal[0], l = p.r * 0.2126 + p.g * 0.7152 + p.b * 0.0722; p.lerp(new THREE.Color(l, l, l), 0.30).multiplyScalar(1.12); } // tez morena, no anaranjada
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1 });
-  const niv = detalle === false ? 0 : detalle === true ? 2 : detalle; m.defines = { DETALLE: niv };
+  const niv = detalle === false ? 0 : detalle === true ? 2 : detalle; m.defines = { DETALLE: niv }; m.alphaToCoverage = niv > 0;
   const luces = { uLuzP: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLuzC: { value: [new THREE.Vector3(), new THREE.Vector3()] } };
   const u = { ...luces, uPal: { value: pal }, uRM: { value: RM.map((r) => new THREE.Vector2(...r)) }, uSangre: { value: manchas }, uFlash: { value: 0 }, uTiempo: uGlobal.uTiempo, uDetalle: uGlobal.uDetalle, uBorde: uGlobal.uBorde, uRelleno: uGlobal.uRelleno, uRuido, uCel, uBlason, uPielR, uPielC, uPielE, uEsc: { value: 0 }, uZig: { value: 0 } };
   m.userData.u = u;
@@ -187,11 +201,15 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0 } =
     Object.assign(s.uniforms, u, uMundoRef);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aColor; attribute vec4 aMat; attribute vec2 aUv; varying vec2 vPiel; varying vec4 vCol; varying float vMat; varying vec3 vRest; varying vec3 vMunP; varying vec3 vOjo;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n vMunP=(modelMatrix*vec4(transformed,1.)).xyz;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol=vec4(aColor.rgb*1.992,aColor.a); vMat=aMat.x; vOjo=aMat.yzw/255.; vRest=position; vPiel=aUv;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uBlason,uPielR,uPielC; uniform vec2 uPielE; varying highp vec2 vPiel; uniform float uEsc,uZig; uniform vec3 uPal[10]; uniform vec2 uRM[10]; uniform float uSangre,uFlash,uTiempo,uDetalle,uBorde,uRelleno; varying vec4 vCol; varying float vMat; varying highp vec3 vRest; varying vec3 vMunP; varying vec3 vOjo; float gEspec=1.,gHoja=0.; uniform vec3 uLuzP[2],uLuzC[2],uDinP[3],uDinC[3];\n${RUIDO}`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol=vec4(aColor.rgb*1.992,aColor.a); vMat=aMat.x; vOjo=aMat.x>.5&&aMat.x<1.5?hebra:aMat.yzw/255.; vRest=position; vPiel=aUv;')
+      .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n vec3 hebra=aMat.yzw/127.5-1.;\n#ifdef USE_SKINNING\n hebra=(skinMatrix*vec4(hebra,0.)).xyz;\n#endif\n hebra=normalMatrix*hebra;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uBlason,uPielR,uPielC; uniform vec2 uPielE; varying highp vec2 vPiel; uniform float uEsc,uZig; uniform vec3 uPal[10]; uniform vec2 uRM[10]; uniform float uSangre,uFlash,uTiempo,uDetalle,uBorde,uRelleno; varying vec4 vCol; varying float vMat; varying highp vec3 vRest; varying vec3 vMunP; varying vec3 vOjo; float gEspec=1.,gHoja=0.,gAlfa=1.; vec3 gHebra=vec3(0.); uniform vec3 uLuzP[2],uLuzC[2],uDinP[3],uDinC[3];\n${RUIDO}`)
       .replace('#include <color_fragment>', `${PATRON}
         float sg=smoothstep(.62-.3*uSangre,.70-.3*uSangre,n3(q*14.)*.7+n3(q*47.)*.3)*step(.01,uSangre)*(mt>9?.35:1.); bas=mix(bas,vec3(.055,.004,.003),sg*.9); rug=mix(rug,.28,sg);
-        diffuseColor.rgb=bas; gEspec=espec;`)
+        diffuseColor.rgb=bas; gEspec=espec;
+        #if DETALLE>0
+        diffuseColor.a=vMat>.5&&vMat<1.5?gAlfa:1.;
+        #endif`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${PIEL}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(rug,.06,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
@@ -218,33 +236,33 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0 } =
 const cara = (k, ...o) => ['cabeza_' + k, 'ojos_' + k, 'cejas_' + k, ...o.map((n) => n + '_' + k)], CUERPO = ['brazos', 'piernas', 'sandalias', 'tunica'], TRACIO = ['brazos', 'piernas', 'botas', 'tunica'], HOPLITA = ['cinturon', 'tiras', 'munequeras', 'grebas', 'correas'];
 export const VESTUARIO = {
   // Griegos: nombres homéricos, caras inventadas
-  odiseo: { piezas: [...CUERPO, ...cara('a', 'pelo', 'barba'), 'coraza_placas', ...HOPLITA, 'capa'], paleta: { 0: '#a06c4b', 2: '#4d4a44', 3: '#20242a', 5: '#6a4c2b', 6: '#4b5a4e' } },
+  odiseo: { piezas: [...CUERPO, ...cara('a', 'pelo', 'barba'), 'coraza_placas', ...HOPLITA, 'capa'], paleta: { 0: '#ab7858', 2: '#4d4a44', 3: '#20242a', 5: '#6a4c2b', 6: '#574632' } },
   diomedes: { piezas: [...CUERPO, ...cara('b', 'pelo', 'barba'), 'coraza_placas', 'hombreras', ...HOPLITA], paleta: { 0: '#8f5d40', 1: '#120d0b', 2: '#54483a', 5: '#634628' } },
   epeo: { piezas: [...CUERPO, ...cara('c', 'pelo', 'barba'), 'cinturon', 'munequeras'], paleta: { 0: '#ab7858', 1: '#6b635a', 2: '#5e4f3c', 6: '#55656b' } },
   neoptolemo: { piezas: [...CUERPO, ...cara('d', 'pelo'), 'coraza_placas', ...HOPLITA], paleta: { 0: '#b17d5c', 1: '#3a2415', 2: '#6a5d4a', 5: '#74512c', 6: '#5f4a22' } },
-  griego: { piezas: [...CUERPO, ...cara('d', 'barba'), 'casco_colmillos', 'casco_colmillos_borde', 'coraza_placas', ...HOPLITA, 'capa'], paleta: { 2: '#8e2318', 3: '#861c13', 5: '#8d6430' }, otro: 'griegoB' },
+  griego: { piezas: [...CUERPO, ...cara('f', 'barba'), 'casco_colmillos', 'casco_colmillos_borde', 'coraza_placas', ...HOPLITA, 'capa'], paleta: { 2: '#8e2318', 3: '#861c13', 5: '#8d6430' }, otro: 'griegoB' },
   griegoB: { piezas: [...CUERPO, ...cara('b', 'barba'), 'casco_colmillos', 'casco_colmillos_borde', 'coraza_placas', 'hombreras', ...HOPLITA], paleta: { 0: '#8b5a3e', 1: '#1a110c', 2: '#a02c1c', 3: '#7d1a12', 5: '#7c5628' } },
-  menelao: { piezas: [...CUERPO, ...cara('c', 'pelo', 'barba'), 'coraza_placas', 'hombreras', ...HOPLITA, 'capa'], paleta: { 0: '#b98463', 1: '#7a3c17', 2: '#7a2418', 3: '#8c1f15', 5: '#a2762f' } },
-  comandante: { piezas: [...CUERPO, ...cara('a', 'barba'), 'casco_capitan', 'porta_penacho', 'penacho_capitan', 'coraza_escamas', 'hombreras', ...HOPLITA, 'capa'], paleta: { 0: '#935f43', 1: '#0f0c0b', 2: '#17335f', 3: '#1d4b92', 5: '#c08a2e', 6: '#3f4a4d' } },
+  menelao: { piezas: [...CUERPO, ...cara('e', 'pelo', 'barba'), 'coraza_placas', 'hombreras', ...HOPLITA, 'capa'], paleta: { 0: '#b98463', 1: '#43220f', 2: '#7a2418', 3: '#8c1f15', 5: '#a2762f' } },
+  comandante: { piezas: [...CUERPO, ...cara('b', 'barba'), 'casco_capitan', 'porta_penacho', 'penacho_capitan', 'coraza_escamas', 'hombreras', ...HOPLITA, 'capa'], paleta: { 0: '#935f43', 1: '#0f0c0b', 2: '#17335f', 3: '#1d4b92', 5: '#c08a2e', 6: '#3f4a4d' } },
   // Troyanos
-  guardia: { piezas: [...CUERPO, ...cara('a'), 'barba_e', 'casco_troyano', 'porta_penacho', 'penacho', 'coraza_escamas', ...HOPLITA], paleta: { 0: '#986548', 2: '#26466f', 3: '#1d3c6c' }, otro: 'guardiaB' },
-  guardiaB: { piezas: [...CUERPO, ...cara('d', 'barba'), 'casco_troyano', 'porta_penacho', 'penacho', 'coraza_escamas', ...HOPLITA], paleta: { 0: '#a57150', 1: '#2b1b10', 2: '#2f4c63', 3: '#1a3560' } },
+  guardia: { piezas: [...CUERPO, ...cara('e', 'barba'), 'casco_troyano', 'porta_penacho', 'penacho', 'coraza_escamas', ...HOPLITA], paleta: { 0: '#986548', 2: '#26466f', 3: '#1d3c6c' }, otro: 'guardiaB' },
+  guardiaB: { piezas: [...CUERPO, ...cara('f', 'barba'), 'casco_troyano', 'porta_penacho', 'penacho', 'coraza_escamas', ...HOPLITA], paleta: { 0: '#a57150', 1: '#2b1b10', 2: '#2f4c63', 3: '#1a3560' } },
   guardia2: { piezas: [...CUERPO, ...cara('b', 'barba'), 'casco_troyano', 'coraza_escamas', 'hombreras', 'cinturon', 'tiras', 'munequeras', 'correas', 'capa'], paleta: { 0: '#83553b', 2: '#2c4a5e', 3: '#1f3f70' } },
-  arquero: { piezas: [...CUERPO, ...cara('c', 'pelo', 'barba'), 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#9d6a4b', 1: '#2a1d15', 2: '#3f5a70', 3: '#22405f' }, otro: 'arqueroB' },
+  arquero: { piezas: [...CUERPO, ...cara('f', 'pelo', 'barba'), 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#9d6a4b', 1: '#2a1d15', 2: '#3f5a70', 3: '#22405f' }, otro: 'arqueroB' },
   arqueroB: { piezas: [...CUERPO, ...cara('d', 'pelo', 'barba'), 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#8f5e42', 1: '#17100c', 2: '#46596a', 3: '#28415a' } },
   capitan: { piezas: [...CUERPO, ...cara('c', 'barba'), 'casco_capitan', 'porta_penacho', 'penacho_capitan', 'coraza_placas', 'hombreras', ...HOPLITA, 'capa'], paleta: { 0: '#935f43', 1: '#15100e', 2: '#16294a', 3: '#1f4684', 5: '#8f6a30', 6: '#3f4a4d' } },
   // Cícones de Tracia: pelo rojizo, gorro de zorro, botas altas, manto de dibujos y pelta de media luna
   cicon: { piezas: [...TRACIO, ...cara('b', 'barba'), 'gorro', 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#b07f5f', 1: '#4a2a15', 2: '#8d6a26', 3: '#33402a', 4: '#3c2414' }, otro: 'ciconB', zeira: 1 },
-  ciconB: { piezas: [...TRACIO, ...cara('d', 'barba'), 'gorro', 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#a87756', 1: '#5f3b1c', 2: '#5d6132', 3: '#4a2a18', 4: '#3a2618' }, zeira: 1 },
-  ciconE: { piezas: [...TRACIO, ...cara('a', 'barba'), 'gorro', 'coraza_escamas', 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#a5734f', 1: '#38200f', 2: '#6d5a24', 3: '#26352a', 4: '#33200f', 8: '#7d6a45' }, otro: 'ciconF', zeira: 1 },
+  ciconB: { piezas: [...TRACIO, ...cara('f', 'barba'), 'gorro', 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#a87756', 1: '#5f3b1c', 2: '#5d6132', 3: '#4a2a18', 4: '#3a2618' }, zeira: 1 },
+  ciconE: { piezas: [...TRACIO, ...cara('e', 'barba'), 'gorro', 'coraza_escamas', 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#a5734f', 1: '#38200f', 2: '#6d5a24', 3: '#26352a', 4: '#33200f', 8: '#7d6a45' }, otro: 'ciconF', zeira: 1 },
   ciconF: { piezas: [...TRACIO, ...cara('c', 'barba'), 'gorro', 'coraza_escamas', 'hombreras', 'cinturon', 'tiras', 'munequeras'], paleta: { 0: '#b1805e', 1: '#553116', 2: '#8a4f1f', 3: '#33402a', 5: '#7d6236', 8: '#75603c' } },
   ciconA: { piezas: [...TRACIO, ...cara('d', 'barba'), 'gorro', 'cinturon', 'munequeras'], paleta: { 0: '#b58665', 1: '#65401f', 2: '#97823f', 4: '#3b2616' }, otro: 'ciconC' },
-  ciconC: { piezas: [...TRACIO, ...cara('c', 'barba'), 'gorro', 'cinturon', 'munequeras', 'capa'], paleta: { 0: '#a87856', 1: '#402513', 2: '#6f7440', 3: '#5a2c1a' }, zeira: 1 },
+  ciconC: { piezas: [...TRACIO, ...cara('e', 'barba'), 'gorro', 'cinturon', 'munequeras', 'capa'], paleta: { 0: '#a87856', 1: '#402513', 2: '#6f7440', 3: '#5a2c1a' }, zeira: 1 },
   eufemo: { piezas: [...TRACIO, ...cara('c', 'barba'), 'casco_capitan', 'porta_penacho', 'penacho_capitan', 'coraza_placas', 'hombreras', 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#a4724f', 1: '#5c3216', 2: '#26402c', 3: '#a9761f', 5: '#b98a3a', 6: '#5a6a5e' } },
   maron: { piezas: [...CUERPO, ...cara('c', 'pelo', 'barba'), 'corona', 'cinturon', 'capa'], paleta: { 0: '#a9795a', 1: '#a8a095', 2: '#c9bfa6', 3: '#cfc6b0', 4: '#7a5a34', 6: '#57666b' } },
   cautivo: { piezas: [...CUERPO, ...cara('d', 'barba'), 'pelo_d'], paleta: { 0: '#a5714f', 1: '#1c120c', 2: '#6f3a28' }, otro: 'cautivoB' },
-  cautivoB: { piezas: [...CUERPO, ...cara('b', 'pelo', 'barba')], paleta: { 0: '#8f5d40', 1: '#2a1a10', 2: '#7d4636' } },
-  aldeano: { piezas: [...CUERPO, ...cara('a', 'pelo', 'barba'), 'cinturon'], paleta: { 2: '#8a7756' } },
+  cautivoB: { piezas: [...CUERPO, ...cara('e', 'pelo', 'barba')], paleta: { 0: '#8f5d40', 1: '#2a1a10', 2: '#7d4636' } },
+  aldeano: { piezas: [...CUERPO, ...cara('f', 'pelo', 'barba'), 'cinturon'], paleta: { 2: '#8a7756' } },
   aldeano2: { piezas: [...CUERPO, ...cara('d', 'pelo'), 'cinturon'], paleta: { 0: '#a87455', 2: '#7a5a34' } },
   brazosPV: { piezas: ['brazos_pv', 'munequeras'], paleta: { 4: '#33221a' } },
 };

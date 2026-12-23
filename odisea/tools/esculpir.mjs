@@ -12,7 +12,7 @@ import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import { clamp, mix, smooth, smin, smax, elipsoide, capsula, espejo, union, ruido, fbm, gradiente, mallar } from './sdf.mjs';
 import { forma, postura, hueso, CARAS as MALLA, PESOS, H, CAPA0, DEDOI0, REP, DA, NP, V, subdivide, recorta, triangula, normales } from './humano.mjs';
 import { campo, alisa, lector } from './campo.mjs';
-import { base, mechones, junta, aligera, azar } from './pelo.mjs';
+import { base, bucles, junta, aligera, azar } from './pelo.mjs';
 import { CARAS } from './caras.mjs';
 import { leePiel } from './piel.mjs';
 
@@ -23,9 +23,11 @@ const PIEL = 0, PELO = 1, TELA = 2, TELA2 = 3, CUERO = 4, BRONCE = 5, OJO = 6, H
 const FORMA = Object.fromEntries(Object.entries(CARAS).map(([k, f]) => [k, forma(f)]));
 const CUERPO = Object.fromEntries(Object.entries(FORMA).map(([k, v]) => [k, postura(v)]));
 const triCuerpo = triangula(MALLA.body);
+// Caras: vienen esculpidas de tools/piel sobre el modelo anatómico MHR; cada una trae malla, pesos, textura y medidas
+const LISTA = leePiel(), K = ['a', 'b', 'c', 'd', 'e', 'f'];
 const campos = isMainThread ? (() => {
   const q = { cuerpo: campo(CUERPO.a, triCuerpo, [-0.02, -0.02, -0.20], [0.66, 1.86, 0.26], 0.004) }; q.suave = alisa(q.cuerpo, 1.1); q.liso = alisa(q.cuerpo, 3.4); q.muyLiso = alisa(q.cuerpo, 6);
-  for (const k in CARAS) q['cab_' + k] = alisa(campo(CUERPO[k], triCuerpo, [-0.01, 1.42, -0.12], [0.13, 1.83, 0.20], 0.0028, 0.02), 0.8);
+  for (const k of K) { const c = LISTA['cara_' + k]; q['cab_' + k] = alisa(campo(c.pos, c.idx, [-0.01, 1.42, -0.12], [0.13, 1.83, 0.20], 0.0028, 0.02), 0.8); }
   return q;
 })() : workerData;
 const F = Object.fromEntries(Object.entries(campos).map(([k, c]) => [k, lector(c)]));
@@ -166,26 +168,19 @@ const pesoHombrera = (x, y) => { const t = smooth(-0.03, 0.09, tBrazo(Math.abs(x
 
 // ------------------------------------------------------------------ piel
 const PM = {}; // medidas de cada cara
-for (const k in CARAS) { const v = CUERPO[k], a = hueso(v, 'oris05', 'tail'), b = hueso(v, 'oris01', 'tail'); PM[k] = { ojo: hueso(v, 'eye.L'), boca: (a[1] + b[1]) / 2, com: hueso(v, 'levator05.L'), bar: hueso(v, 'jaw', 'tail'), nariz: hueso(v, 'special03', 'tail') }; }
+for (const k of K) PM[k] = LISTA['cara_' + k].extra.pm;
 const cara = (k) => { const m = PM[k], e = 0.072 / (m.ojo[1] - m.boca), b = 0.052 / (m.boca - m.bar[1]); return (x, y, z) => { const l = y - m.boca; return [Math.abs(x), l > 0 ? l * e : l * b, z]; }; }; // alturas medidas desde la boca, iguales para todas las caras
 const colorPiel = (k) => {
   if (!k) return (x, y, z) => { const s = 0.10 * fbm(x * 24, y * 24, z * 24, 3), suc = smooth(0.35, 0.02, y) * 0.30 + 0.10 * Math.max(0, fbm(x * 9, y * 9, z * 9)); const r = V.sub([Math.abs(x), y, z], mu), nud = smooth(0.018, 0.004, Math.abs(V.dot(r, DA) - 0.113)) * (V.dot(r, NP) < 0.006 ? 1 : 0) * 0.5; return [(1 + s) * (1 - suc), (1 + s * 1.1) * (1 - suc * 1.05) * (1 - 0.16 * nud), (1 + s * 1.1) * (1 - suc * 1.15) * (1 - 0.18 * nud)]; };
-  const C = cara(k), ed = k === 'c' ? 1.3 : k === 'a' ? 1 : k === 'b' ? 0.6 : 0.15, vello = k === 'd' ? 0.07 : 0.20;
-  const zb = zonaBarba(k);
-  return (x, y, z) => {
-    const [ax, l, zz] = C(x, y, z), s = 0.11 * fbm(x * 24, y * 24, z * 24, 3) + 0.05 * ruido(x * 170, y * 170, z * 170) * ed; let r = 1 + s, g = 1 + s * 1.15, b = 1 + s * 1.15;
-    const lab = smooth(1.12, 0.80, Math.hypot(ax / 0.0285, l / (l > 0 ? 0.0095 : 0.0125))) * (zz > 0.09 ? 1 : 0); r *= 1 - 0.14 * lab; g *= 1 - 0.36 * lab; b *= 1 - 0.30 * lab;
-    const nar = smooth(0.020, 0.006, Math.hypot(ax, l - 0.031)) * (zz > 0.13 ? 1 : 0), mej = smooth(0.034, 0.004, Math.hypot(ax - 0.046, l - 0.040)), ore = ax > 0.077 && zz < 0.055 && l > 0.02 ? 1 : 0, roj = 0.75 * nar + 0.55 * mej + 0.6 * ore; g *= 1 - 0.17 * roj; b *= 1 - 0.19 * roj;
-    const oj = smooth(0.026, 0.011, Math.hypot(ax - 0.031, (l - 0.0685) * 1.35)) * (zz > 0.09 ? 1 : 0) * (0.6 + 0.4 * ed); r *= 1 - 0.13 * oj; g *= 1 - 0.18 * oj; b *= 1 - 0.15 * oj;
-    const som = smooth(0.030, 0.008, l - 0.45 * Math.max(0, ax - 0.035)) * smooth(0.035, 0.060, zz) * smooth(-0.075, -0.05, l) * vello * (1 - lab); r *= 1 - som; g *= 1 - som * 0.92; b *= 1 - som * 0.80;
-    const raiz = smooth(-1.7, 0.1, zb(x, y, z)) * (0.55 + 0.35 * ruido(x * 420, y * 300, z * 420)) * 0.62 * (1 - lab); r *= 1 - raiz; g *= 1 - raiz * 0.97; b *= 1 - raiz * 0.92;
-    const cab = smooth(0.150, 0.165, l) * 0.12; r *= 1 - cab; g *= 1 - cab; b *= 1 - cab; const m = 0.10 * ed * Math.max(0, fbm(x * 60, y * 60, z * 60, 2)); return [r * (1 - m), g * (1 - m * 1.25), b * (1 - m * 1.35)];
+  const C = cara(k), ed = { a: 0.7, b: 0.5, c: 1.2, d: 0, e: 0.6, f: 0.4 }[k], som = { a: 0.24, b: 0.24, c: 0.12, d: 0.05, e: 0.24, f: 0.22 }[k], zb = zonaBarba(k), zp = zonaPelo(0);
+  return (x, y, z) => { // la textura lleva poros, labios y cejas; aquí van el sol, la sombra del afeitado y la raíz del pelo
+    const [ax, l, zz] = C(x, y, z), s = 0.06 * fbm(x * 20, y * 20, z * 20, 3); let r = 1 + s, g = 1 + s * 1.1, b = 1 + s * 1.1; const sol = ed * 0.10 * smooth(0.05, 0.10, zz) * smooth(-0.03, 0.03, l); r *= 1 - sol * 0.4; g *= 1 - sol; b *= 1 - sol * 1.1;
+    const br = smooth(-0.6, 0.9, zb(x, y, z)), q = som * br * (1 - 0.35 * smooth(0.04, 0.07, ax)); r *= 1 - q; g *= 1 - q * 0.90; b *= 1 - q * 0.78; const cab = 0.62 * smooth(-0.4, 0.7, zp(x, y, z)); return [r * (1 - cab), g * (1 - cab), b * (1 - cab)];
   };
 };
 const cacheM = {};
-const mallaCabeza = (k) => cacheM[k] ||= (() => { // cabeza y cuello con una subdivisión
-  let m = recorta({ p: CUERPO[k], w: PESOS, c: MALLA.body }, (x, y, z) => y > 1.36 && Math.abs(x) < 0.17 && !(z > 0.03 && z < 0.118 && Math.abs(x) < 0.034 && y > 1.545 && y < 1.60 && cu(x, y, z) < -0.012)); m = subdivide(subdivide(m)); m = recorta(m, (x, y) => y > 1.385 && Math.abs(x) < 0.155);
-  const tri = triangula(m.c); return { p: m.p, w: m.w, tri, n: normales(m.p, tri) };
+const mallaCabeza = (k) => cacheM[k] ||= (() => {
+  const c = LISTA['cara_' + k], w = []; for (let i = 0; i < c.pos.length / 3; i++) w.push([0, 1, 2, 3].map((j) => [c.hue[i * 4 + j], c.pes[i * 4 + j]]).filter((q) => q[1] > 0)); return { p: c.pos, n: c.nor, w, tri: c.idx, uv: Array.from(c.uv, (v, i) => (i % 2 ? v : 0.5 + v * 0.5)), c: Array.from(c.col) };
 })();
 const mallaMiembros = (f, f2, veces = 2) => { let m = recorta({ p: CUERPO.a, w: PESOS, c: MALLA.body }, f); for (let i = 0; i < veces; i++) m = subdivide(m); m = recorta(m, f2); const tri = triangula(m.c); return { p: m.p, w: m.w, tri, n: normales(m.p, tri) }; };
 
@@ -193,23 +188,38 @@ const simplifica3 = (ind, pos, nor, t, err) => (ind.length <= t * 3 ? ind : Mesh
 // ------------------------------------------------------------------ pelo
 const lineaBarba = [[0, 0.0185], [0.012, 0.0175], [0.022, 0.0125], [0.031, 0.0040], [0.040, 0.0045], [0.052, 0.0130], [0.062, 0.0330], [0.070, 0.0600], [0.080, 0.0820]];
 const interp = (l, x) => { let i = 0; while (i < l.length - 2 && x > l[i + 1][0]) i++; const t = clamp((x - l[i][0]) / (l[i + 1][0] - l[i][0]), 0, 1); return mix(l[i][1], l[i + 1][1], t * t * (3 - 2 * t) * 0.5 + t * 0.5); };
-const zonaBarba = (k, sub = 0) => { const C = cara(k); return (x, y, z) => { const [ax, l, zz] = C(x, y, z), n = 0.0025 * ruido(x * 170, y * 90, z * 170); const arriba = (interp(lineaBarba, ax) - sub - l + n) / 0.0075, lab = (Math.hypot(ax / 0.0285, (l + 0.0008) / (l > 0 ? 0.0088 : 0.0118)) - 1) * 3.2, atras = (zz - 0.036 - 0.10 * Math.max(0, l) + n) / 0.008, abajo = (l + 0.074 + 0.10 * Math.max(0, 0.06 - zz) * 2 + n * 2) / 0.014; return Math.min(arriba, lab, atras, abajo, ax > 0.0785 ? -1 : 9); }; };
-const lineaPelo = [[-0.10, 1.572], [-0.045, 1.578], [-0.022, 1.600], [-0.004, 1.672], [0.014, 1.690], [0.040, 1.690], [0.0475, 1.650], [0.060, 1.652], [0.066, 1.700], [0.090, 1.716], [0.112, 1.722], [0.135, 1.726]];
-const zonaPelo = (baja) => (x, y, z) => { const ax = Math.abs(x), n = 0.0035 * ruido(x * 120, y * 90, z * 120); if (ax > 0.074 && z > 0.004 && z < 0.052 && y < 1.688 && y > 1.60) return -1; const pico = 0.010 * smooth(0.022, 0, ax) * smooth(0.10, 0.13, z) - 0.010 * smooth(0.030, 0.055, ax) * smooth(0.07, 0.11, z); return (y - interp(lineaPelo, z) + pico - baja + n) / 0.010; };
-const dirBarba = (k, abre) => { const C = cara(k); return (p, n) => { const [ax, l] = C(...p), s = p[0] < 0 ? -1 : 1, big = l > 0.004 && ax < 0.034; return big ? V.uni([s * (0.55 + 14 * ax), -0.75, 0.25]) : V.uni([s * abre * smooth(0.012, 0.05, ax) - s * 0.25 * smooth(0.03, 0.0, ax), -1, 0.32 + 0.35 * smooth(0.04, 0, ax)]); }; };
-const barba = (k, { largo, grosor, n, ancho, abre = 0.10, onda = 0.10, semilla }) => () => { // muy corta en el carrillo, larga en la barbilla
-  const M = mallaCabeza(k), C = cara(k), z = zonaBarba(k), g = (x, y, zz) => { const [ax, l] = C(x, y, zz); return grosor * (0.45 + 0.75 * smooth(0.0, -0.045, l) * smooth(0.06, 0.02, ax) + (l > 0.003 ? 0.05 : 0.2)); };
-  const L = (p, R) => { const [ax, l] = C(...p), b = smooth(-0.004, -0.040, l) * smooth(0.062, 0.012, ax); return (l > 0.004 && ax < 0.034 ? Math.min(0.017, largo * 0.8 + 0.008) : mix(0.35, 1.25, b) * largo + 0.006) * (0.7 + 0.6 * R()); };
-  return junta([aligera(base(M, z, g), simplifica3, 2600, 900, 260), mechones(M, { n, mascara: zonaBarba(k, 0.001), largo: L, ancho, dir: dirBarba(k, abre), alto: (p) => g(...p) * 1.05, campo: F['cab_' + k], seg: 4, onda, semilla, suelto: true })]);
+const zonaBarba = (k, sub = 0) => { const C = cara(k); return (x, y, z) => { const [ax, l, zz] = C(x, y, z), n = 0.0025 * ruido(x * 170, y * 90, z * 170); const arriba = (interp(lineaBarba, ax) - sub - l + n) / 0.0075, lab = (Math.hypot(ax / 0.0285, (l + 0.0008) / (l > 0 ? 0.0088 : 0.0118)) - 1) * 3.2, atras = (zz - 0.036 - 0.10 * Math.max(0, l) + n) / 0.008, abajo = (l + 0.063 - 0.62 * Math.max(0, 0.108 - zz) + n * 2) / 0.012; return Math.min(arriba, lab, atras, abajo, ax > 0.0785 ? -1 : 9); }; };
+const lineaPelo = [[-0.10, 1.562], [-0.045, 1.566], [-0.018, 1.585], [0.002, 1.640], [0.012, 1.660], [0.030, 1.664], [0.044, 1.655], [0.0475, 1.628], [0.060, 1.630], [0.066, 1.685], [0.085, 1.708], [0.112, 1.716], [0.135, 1.722]];
+const zonaPelo = (baja) => (x, y, z) => { const ax = Math.abs(x), n = 0.0030 * ruido(x * 120, y * 90, z * 120); if (ax > 0.0785 && z > 0.002 && z < 0.050 && y < 1.657 && y > 1.585) return -1; const pico = 0.008 * smooth(0.022, 0, ax) * smooth(0.10, 0.13, z) - 0.008 * smooth(0.030, 0.055, ax) * smooth(0.07, 0.11, z); return (y - interp(lineaPelo, z) + pico - baja + n) / 0.010; };
+const barba = (k, { largo, grosor, n, ancho, abre = 0.10, onda = 0.35, giro = 0, punta = 0.004, semilla }) => () => { // muy corta en el carrillo, larga en la barbilla
+  const M = mallaCabeza(k), C = cara(k), z = zonaBarba(k), g = (x, y, zz) => { const [ax, l] = C(x, y, zz); return grosor * (0.40 + 0.80 * smooth(0.0, -0.045, l) * smooth(0.062, 0.02, ax) + (l > 0.003 ? 0.05 : 0.2)); };
+  const L = (p, R) => { const [ax, l] = C(...p), b = smooth(-0.004, -0.040, l) * smooth(0.066, 0.012, ax); return l > 0.004 && ax < 0.034 ? Math.min(0.016, 0.0105 + largo * 0.12) * (0.85 + 0.3 * R()) : (mix(0.45, 1.20, b) * largo + 0.008) * (0.75 + 0.5 * R()); };
+  const rumbo = (q, nn, p) => { const [ax, l] = C(...p), s = p[0] < 0 ? -1 : 1; return l > 0.004 && ax < 0.034 ? V.uni([s * (0.55 + 24 * ax), -0.42 - 12 * ax, 0.12]) : V.uni([s * (abre * smooth(0.012, 0.05, ax) - 0.30 * smooth(0.03, 0.0, ax) * smooth(-0.03, -0.06, l)), -1, 0.10 + 0.50 * smooth(0.045, 0, ax) * smooth(-0.02, -0.05, l)]); };
+  // bigote: sale del centro hacia los lados y cae junto a la comisura
+  const bigote = bucles(M, { n: 170, mascara: (x, y, zz) => { const [ax, l] = C(x, y, zz); return zz < 0.10 ? -1 : Math.min((l - 0.0080 + 0.10 * Math.max(0, ax - 0.018)) / 0.002, (interp(lineaBarba, ax) - 0.001 - l) / 0.003, (0.032 - ax) / 0.003); }, largo: (p, R) => 0.0115 + 0.006 * R(), ancho: 0.0027, rumbo: (q) => { const [ax] = C(...q); return V.uni([q[0] < 0 ? -1 : 1, -0.22 - 1.9 * smooth(0.012, 0.032, ax), 0.05]); }, alto: () => 0.0030 + grosor * 0.12, campo: F['cab_' + k], seg: 5, onda: 0.25, vueltas: 0.8, punta: 0, semilla: semilla + 50, grano: 60, tono: 0.3, raiz: 0.75 });
+  return junta([aligera(base(M, z, (x, y, zz) => g(x, y, zz) * 0.36), simplifica3, 2400, 900, 260), bucles(M, { n, mascara: (x, y, zz) => { const [ax, l] = C(x, y, zz); return l > 0.004 && ax < 0.031 ? -1 : zonaBarba(k, 0.001)(x, y, zz); }, largo: L, ancho, rumbo, alto: (p) => g(...p) * (C(...p)[1] > 0.004 ? 0.75 : 1.1), campo: F['cab_' + k], seg: 5, onda, vueltas: 0.9, giro, punta, semilla, grano: 40, tono: 0.30 }), bigote], [1, 0.55, 0.22, 0]);
 };
-const peinado = (tipo) => (p, n) => { const cx = 0, cz = -0.004, dx = p[0] - cx, dz = p[2] - cz, r = Math.hypot(dx, dz) + 1e-4, f = smooth(1.745, 1.60, p[1]); return V.uni([dx / r * (1 - f * 0.8) + 0.25 * ruido(p[0] * 30, p[1] * 30, p[2] * 30), -0.30 - f * 1.1, dz / r * (1 - f * 0.7) - (tipo === 'atras' ? 0.75 : 0) * smooth(0.0, 0.10, p[2])]); };
-const pelo = (k, { largo, grosor, n, ancho, onda, tipo, baja = 0, semilla }) => () => { const M = mallaCabeza(k), z = zonaPelo(baja), g = (x, y) => grosor * (0.55 + 0.45 * smooth(1.62, 1.72, y)); return junta([aligera(base(M, z, g, 1.6), simplifica3, 2800, 1000, 300), mechones(M, { n, mascara: zonaPelo(baja + 0.002), largo: (p, R) => largo * (0.65 + 0.7 * R()) * mix(0.55, 1, smooth(1.60, 1.70, p[1])), ancho, dir: peinado(tipo), alto: (p) => g(0, p[1]) * 1.15, campo: F['cab_' + k], seg: 5, onda, semilla })]); };
-const cejas = (k, grosor) => () => { // cejas por pelos sueltos y pestañas de la malla base
-  const M = mallaCabeza(k), v = CUERPO[k], C = cara(k), oy = PM[k].ojo, eje = (ax) => 0.0882 + 0.22 * (ax - 0.014) - 14 * Math.max(0, ax - 0.036) ** 2, z = (x, y, zz) => { const [ax, l] = C(x, y, zz), h = 0.0052 * grosor * smooth(0.066, 0.030, ax) * smooth(0.004, 0.018, ax) + 0.0006; return zz > 0.07 ? Math.min((h - Math.abs(l - eje(ax))) / 0.0022, (ax - 0.0085) / 0.002, (0.063 - ax) / 0.004) : -1; };
-  const m = mechones(M, { n: Math.round(190 * grosor), mascara: z, largo: (p, R) => 0.0062 + 0.0045 * R(), ancho: 0.00062, dir: (p) => { const s = p[0] < 0 ? -1 : 1, [ax, l] = C(...p); return V.uni([s * (0.45 + 9 * ax), 0.55 - 9 * ax - 60 * (l - eje(ax)), 0.05]); }, alto: () => 0.0012, campo: F['cab_' + k], seg: 2, plano: true, semilla: 7, tono: 0.5 });
-  const pes = { pos: [], nor: [], col: [], pes: [], idx: [] }; void oy;
-  for (const l of ['l', 'r']) for (const n of [1, 2]) { const q = MALLA[`helper-${l}-eyelashes-${n}`], id = new Map(); const t = triangula(q), nn = normales(v, t); for (const i of t) { if (!id.has(i)) { id.set(i, pes.pes.length); pes.pos.push(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]); pes.nor.push(nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]); pes.col.push(0.5, 0.5, 0.5, 0.8); pes.pes.push([...PESOS[i]]); } pes.idx.push(id.get(i)); } }
-  pes.corte = [0, 0]; return junta([m, pes], [1, 0.8, 0.4, 0]);
+// Peinados: hacia dónde cae cada zona de la cabeza
+const PEINA = { // (q: punto del mechón, l: lado de la raíz de -1 a 1)
+  atras: (q, l) => { const f = smooth(0.070, 0.100, q[2]) * smooth(0.075, 0.045, Math.abs(q[0])), c = smooth(1.735, 1.665, q[1]); return V.add(V.por([l * 0.12, -0.10 - 0.90 * c, -1 + 0.55 * c], 1 - f), [l * 0.30, 0.55, -0.80], f); }, // hacia atrás, a la nuca
+  ondas: (q, l) => { const f = smooth(0.075, 0.105, q[2]) * smooth(0.070, 0.040, Math.abs(q[0])), c = smooth(1.735, 1.665, q[1]); return V.add(V.por([l * mix(0.75, 0.12, c), -0.20 - 0.80 * c, -0.55 * (1 - 0.35 * c)], 1 - f), [l * 0.95, 0.60, -0.55], f); }, // se levanta sobre la frente, se abre y cae a los lados
+  corto: (q, l) => { const f = smooth(0.0, 0.09, q[2]), c = smooth(1.735, 1.665, q[1]); return [l * 0.45, -0.5 - 0.5 * c, mix(-0.35, 0.55, f) * (1 - 0.5 * c)]; }, // corto, echado a la frente
+};
+const pelo = (k, { largo, grosor, n, ancho, onda = 0.4, vueltas = 1, giro = 0, punta = 0.004, tipo, baja = 0, semilla, seg = 6 }) => () => {
+  const M = mallaCabeza(k), z = zonaPelo(baja), g = (x, y) => grosor * (0.45 + 0.55 * smooth(1.60, 1.70, y)), pe = PEINA[tipo];
+  const rumbo = (q, nn, p) => V.uni(pe(q, clamp(p[0] / 0.045, -1, 1)));
+  const orla = (x, y, zz) => Math.min(z(x, y, zz) + 0.05, 2.8 - z(x, y, zz)), corona = bucles(M, { n: 400, mascara: orla, largo: (p, R) => (0.018 + 0.012 * R()) * mix(0.8, 1.2, smooth(0.03, 0.09, largo)), ancho: 0.0042, rumbo, alto: (p) => g(0, p[1]) * 0.85, campo: F['cab_' + k], seg: 4, onda: onda * 0.6, giro: giro * 0.6, punta: 0, semilla: semilla + 100, grano: 40, tono: 0.3, raiz: 0.8 });
+  return junta([aligera(base(M, z, (x, y) => g(x, y) * 0.34, 1.2), simplifica3, 2600, 1000, 300), corona, bucles(M, { n, mascara: zonaPelo(baja + 0.001), largo: (p, R) => largo * (0.75 + 0.5 * R()) * mix(0.50, 1, smooth(1.60, 1.70, p[1])), ancho, rumbo, alto: (p) => g(0, p[1]) * 1.1, campo: F['cab_' + k], seg, onda, vueltas, giro, punta, semilla, grano: 24, tono: 0.36 })], [1, 0.55, 0.22, 0]);
+};
+const cejas = (k, grosor) => () => { // cejas en tejas de pelo y pestañas de una en una, sobre las líneas de cada cara
+  const M = mallaCabeza(k), { ceja, pest, pesp } = PM[k], R = azar(7), s = { pos: [], nor: [], col: [], pes: [], uv: [], idx: [], corte: [0] }, f = F['cab_' + k], en = (l, t) => { const x = t * (l.length - 1), i = Math.min(l.length - 2, Math.floor(x)); return V.add(V.por(l[i], 1 - x + i), l[i + 1], x - i); }; void M;
+  const N = Math.round(30 * grosor); for (const e of [1, -1]) {
+    for (let i = 0; i < N; i++) { const t = clamp((i + R()) / N, 0.01, 0.97), a = en(ceja, t), b = en(ceja, Math.min(1, t + 0.05)), d0 = V.uni(V.sub(b, a)), g = V.uni(gradiente(f, ...a, 0.002)), up = V.cruz(g, d0), gr = 0.0029 * grosor * smooth(-0.05, 0.22, t) * (1 - 0.6 * smooth(0.45, 1, t)), q0 = V.add(a, up, (R() * 2 - 1) * gr * 0.7), an = mix(1.0, -0.15, smooth(0, 0.55, t)) + 0.3 * (R() - 0.5), D = V.uni(V.add(V.por(d0, Math.cos(an)), up, Math.sin(an))), L = 0.0085 + 0.003 * R(), w0 = 0.0015 * (0.8 + 0.4 * R()) * smooth(-0.15, 0.2, t), o = s.pes.length, id = (i * 7 + (e > 0 ? 0 : 3)) % 32, c = 1.05 + 0.4 * R();
+      for (let j = 0; j <= 3; j++) { const v = j / 3; let q = V.add(q0, D, L * v); const di = f(...q), G = V.uni(gradiente(f, ...q, 0.002)); q = V.add(q, G, clamp(0.0002 + 0.0011 * Math.sin(Math.min(1, v * 1.3) * 2.4) - di, -0.004, 0.004)); const la = V.uni(V.cruz(D, G)), w = w0 * Math.pow(1 - v * v, 0.7) + 0.0001; for (const u of [-1, 1]) { const P = V.add(q, la, u * w), nn = V.uni(V.add(G, la, u * 0.4)); s.pos.push(P[0] * e, P[1], P[2]); s.nor.push(nn[0] * e, nn[1], nn[2]); s.col.push(c, c, c, 0.9); s.pes.push([[H.cabeza, 1]]); s.uv.push((id + 0.5 + u * 0.40) / 32, Math.max(0.004, v)); } }
+      for (let j = 0; j < 3; j++) { const a2 = o + j * 2; e > 0 ? s.idx.push(a2, a2 + 1, a2 + 2, a2 + 1, a2 + 3, a2 + 2) : s.idx.push(a2, a2 + 2, a2 + 1, a2 + 1, a2 + 2, a2 + 3); } s.corte.push(s.idx.length); }
+    for (let i = 0; i < 34; i++) { const t = (i + 0.3 + 0.4 * R()) / 34, a = en(pest, t), x = t * (pesp.length - 1), pw = pesp[Math.round(x)], fu = (t - 0.42) * 1.5, D0 = V.uni([fu, -0.10, 1]), D1 = V.uni([fu * 1.2, 0.85, 0.75]), L = 0.0062 + 0.0030 * smooth(0, 0.8, t), o = s.pes.length, w = 0.00022; const b = V.add(a, D0, L * 0.45), c = V.add(b, D1, L * 0.6), la = V.uni(V.cruz(D0, [0, 1, 0]));
+      for (const [q, u] of [[a, -1], [a, 1], [b, -0.7], [b, 0.7], [c, 0]]) { const P = V.add(q, la, u * w); s.pos.push(P[0] * e, P[1], P[2]); s.nor.push(0, 0.5, 0.85); s.col.push(0.35, 0.33, 0.32, 0.9); s.pes.push([[H.parpados, pw], [H.cabeza, 1 - pw]]); s.uv.push(0, 0); } s.idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4, o, o + 2, o + 1, o + 1, o + 2, o + 3, o + 2, o + 4, o + 3); s.corte.push(s.idx.length); }
+  } return junta([s], [1, 1, 0, 0]);
 };
 const penacho = (h, a0, n, semilla) => () => { // crin: mechones que nacen del arco del casco
   const R = azar(semilla), s = { pos: [], nor: [], col: [], pes: [], idx: [], corte: [0] }, seg = 5, cy = 1.698, cz = CZ - 0.008, r0 = 0.132, nucleo = { pos: [], nor: [], col: [], pes: [], idx: [] }, U = 40, A1 = 0.66;
@@ -225,10 +235,10 @@ const penacho = (h, a0, n, semilla) => () => { // crin: mechones que nacen del a
 const manchado = (a, f, bj = 0) => (x, y, z) => { const s = 1 + a * fbm(x * f, y * f, z * f, 3), q = 1 - bj * smooth(0.85, 0.5, y); return [s * q, s * q * 0.985, s * q * 0.96]; };
 const sombraCuerpo = (x, y, z) => Math.min(cu(x, y, z), tunicaSolida(x, y, z)), sombraArmado = (x, y, z) => Math.min(sombraCuerpo(x, y, z), corazaEscamas(x, y, z));
 const piezas = [], sdf = (nombre, f, min, max, paso, mat, pesos, tris, op = {}) => piezas.push({ nombre, f, min, max, paso, mat, pesos, tris, ...op }), malla = (nombre, hace, mat, tris, op = {}) => piezas.push({ nombre, hace, mat, tris, ...op });
-const K = ['a', 'b', 'c', 'd'], ropaCuello = (x, y, z) => tunicaSolida(x, y, z);
-for (const k of K) malla('cabeza_' + k, () => { const M = mallaCabeza(k); return { ...M, simple: true }; }, PIEL, [21000, 8500, 3400, 800], { color: colorPiel(k), ocl: (x, y, z) => Math.min(y > 1.45 ? F['cab_' + k](x, y, z) : 1, ropaCuello(x, y, z)), aoMin: 0.42, coste: 9 });
+const ropaCuello = (x, y, z) => tunicaSolida(x, y, z);
+for (const k of K) malla('cabeza_' + k, () => { const M = mallaCabeza(k); return { ...M, simple: true }; }, PIEL, [21000, 8200, 3200, 760], { color: colorPiel(k), ocl: (x, y, z) => Math.min(y > 1.45 ? F['cab_' + k](x, y, z) : 1, ropaCuello(x, y, z)), aoMin: 0.42, coste: 9, claro: (x, y, z) => { const { ojo, R } = PM[k], d = Math.hypot(Math.abs(x) - ojo[0], y - ojo[1], z - ojo[2]); return 0.8 * smooth(R + 0.006, R + 0.002, d); } });
 // Brazos y manos: vienen esculpidos de tools/piel; aquí se reflejan para el lado derecho y se recortan bajo la manga
-const LISTA = leePiel(), OTRO = { [H.brazoI]: H.brazoD, [H.anteI]: H.anteD, [H.manoI]: H.manoD, [H.claviI]: H.claviD };
+const OTRO = { [H.brazoI]: H.brazoD, [H.anteI]: H.anteD, [H.manoI]: H.manoD, [H.claviI]: H.claviD };
 function mallaBrazos(desde) {
   const B = LISTA.brazo, n = B.pos.length / 3, p = [], no = [], w = [], uv = [], c = [], tri = []; for (const s of [1, -1]) {
     const o = p.length / 3; for (let i = 0; i < n; i++) { p.push(B.pos[i * 3] * s, B.pos[i * 3 + 1], B.pos[i * 3 + 2]); no.push(B.nor[i * 3] * s, B.nor[i * 3 + 1], B.nor[i * 3 + 2]); uv.push(B.uv[i * 2] * 0.5, B.uv[i * 2 + 1]); c.push(B.col[i * 4], B.col[i * 4 + 1], B.col[i * 4 + 2], B.col[i * 4 + 3]); w.push([0, 1, 2, 3].map((j) => { const h = B.hue[i * 4 + j]; return [s > 0 ? h : h >= DEDOI0 ? h + 15 : OTRO[h] ?? h, B.pes[i * 4 + j]]; })); }
@@ -241,9 +251,13 @@ malla('brazos_pv', () => mallaBrazos(0.07), PIEL, [70000, 0, 0, 0], { color: () 
 malla('piernas', () => ({ ...mallaMiembros((x, y) => y < 0.70 && Math.abs(x) < 0.3, (x, y) => y < 0.665 && Math.abs(x) < 0.3), simple: true }), PIEL, [9500, 4200, 1800, 560], { color: colorPiel(), ocl: sombraCuerpo, aoMin: 0.4, coste: 9 });
 const op = { ocl: null };
 void op;
-malla('barba_a', barba('a', { largo: 0.021, grosor: 0.0062, n: 1040, ancho: 0.00146, semilla: 11 }), PELO); malla('barba_b', barba('b', { largo: 0.036, grosor: 0.0085, n: 1160, ancho: 0.00172, abre: 0.22, onda: 0.35, semilla: 12 }), PELO); malla('barba_c', barba('c', { largo: 0.028, grosor: 0.0060, n: 930, ancho: 0.00146, onda: 0.16, semilla: 13 }), PELO); malla('barba_d', barba('d', { largo: 0.009, grosor: 0.0034, n: 900, ancho: 0.00112, onda: 0.05, semilla: 14 }), PELO); malla('barba_e', barba('a', { largo: 0.013, grosor: 0.0045, n: 960, ancho: 0.00129, onda: 0.08, semilla: 15 }), PELO);
-[['a', 1.05], ['b', 1.35], ['c', 1.1], ['d', 0.85]].forEach(([k, g]) => malla('cejas_' + k, cejas(k, g), PELO));
-malla('pelo_a', pelo('a', { largo: 0.052, grosor: 0.0125, n: 1250, ancho: 0.00258, onda: 0.55, tipo: 'corto', semilla: 21 }), PELO); malla('pelo_b', pelo('b', { largo: 0.036, grosor: 0.0120, n: 1330, ancho: 0.00249, onda: 0.95, tipo: 'corto', semilla: 22 }), PELO); malla('pelo_c', pelo('c', { largo: 0.075, grosor: 0.0090, n: 1130, ancho: 0.00241, onda: 0.35, tipo: 'atras', baja: 0.004, semilla: 23 }), PELO); malla('pelo_d', pelo('d', { largo: 0.040, grosor: 0.0105, n: 1280, ancho: 0.00232, onda: 0.60, tipo: 'corto', semilla: 24 }), PELO);
+malla('barba_a', barba('a', { largo: 0.019, grosor: 0.0080, n: 520, ancho: 0.0042, onda: 0.45, giro: 0.5, semilla: 11 }), PELO); malla('barba_b', barba('b', { largo: 0.030, grosor: 0.0100, n: 540, ancho: 0.0046, abre: 0.20, onda: 0.75, giro: 1.3, punta: 0.007, semilla: 12 }), PELO);
+malla('barba_c', barba('c', { largo: 0.046, grosor: 0.0095, n: 540, ancho: 0.0046, onda: 0.55, giro: 0.3, semilla: 13 }), PELO); malla('barba_d', barba('d', { largo: 0.008, grosor: 0.0036, n: 420, ancho: 0.0034, onda: 0.25, punta: 0.001, semilla: 14 }), PELO);
+malla('barba_e', barba('e', { largo: 0.018, grosor: 0.0070, n: 540, ancho: 0.0040, onda: 0.55, giro: 0.8, semilla: 15 }), PELO); malla('barba_f', barba('f', { largo: 0.012, grosor: 0.0050, n: 430, ancho: 0.0036, onda: 0.35, giro: 0.5, punta: 0.002, semilla: 16 }), PELO);
+[['a', 1.05], ['b', 1.25], ['c', 1.05], ['d', 0.9], ['e', 1.1], ['f', 1.0]].forEach(([k, g]) => malla('cejas_' + k, cejas(k, g), PELO));
+malla('pelo_a', pelo('a', { largo: 0.080, grosor: 0.0125, n: 620, ancho: 0.0062, onda: 0.40, vueltas: 1.4, giro: 0.45, punta: 0.001, tipo: 'ondas', semilla: 21, seg: 8 }), PELO); malla('pelo_b', pelo('b', { largo: 0.044, grosor: 0.0120, n: 760, ancho: 0.0056, onda: 0.35, vueltas: 1.2, giro: 2.2, punta: 0.003, tipo: 'corto', semilla: 22 }), PELO);
+malla('pelo_c', pelo('c', { largo: 0.100, grosor: 0.0095, n: 600, ancho: 0.0064, onda: 0.30, vueltas: 1.3, giro: 0.25, punta: 0, tipo: 'atras', baja: 0.006, semilla: 23, seg: 8 }), PELO); malla('pelo_d', pelo('d', { largo: 0.056, grosor: 0.0125, n: 720, ancho: 0.0058, onda: 0.35, vueltas: 1.2, giro: 1.7, punta: 0.002, tipo: 'corto', semilla: 24, seg: 7 }), PELO);
+malla('pelo_e', pelo('e', { largo: 0.055, grosor: 0.0115, n: 680, ancho: 0.0058, onda: 0.45, vueltas: 1.3, giro: 0.9, punta: 0.001, tipo: 'ondas', semilla: 25, seg: 7 }), PELO); malla('pelo_f', pelo('f', { largo: 0.032, grosor: 0.0085, n: 760, ancho: 0.0052, onda: 0.3, giro: 1.4, punta: 0.001, tipo: 'corto', semilla: 26 }), PELO);
 
 sdf('sandalias', sandalias, [-0.20, -0.012, -0.10], [0.20, 0.19, 0.23], 0.0024, CUERO, pesoCuerpo, [6500, 2800, 1200, 220], { color: manchado(0.4, 30), ocl: sombraCuerpo, err: 0.002, isla: 0.01 });
 sdf('tunica', tunica, [-0.36, 0.49, -0.24], [0.36, 1.54, 0.27], 0.0034, TELA, pesoTunica, [22000, 9000, 3800, 1000], { isla: 0.01, color: manchado(0.30, 7, 0.22), ocl: sombraCuerpo, err: 0.0015 });
@@ -280,7 +294,7 @@ function sinIslas(tri, n, minimo) { // quita trozos sueltos
 const GASTA = { [BRONCE]: 0.55, [CUERO]: 0.60, [HUESO]: 0.25, [TELA]: 0.18, [ESCAMAS]: 0.3 };
 function esculpe(q) {
   let pos, nor, idx, w = null, uv = null, cl = null; const listo = q.hace ? q.hace() : null;
-  if (listo && !listo.simple) { const n = listo.pes.length; return { nombre: q.nombre, mat: q.mat, pos: Float32Array.from(listo.pos), nor: Float32Array.from(listo.nor), col: Float32Array.from(listo.col), pes: listo.pes, idx: Uint32Array.from(listo.idx), idx1: Uint32Array.from(listo.idx1), idx2: Uint32Array.from(listo.idx2), idx3: Uint32Array.from(listo.idx3), n }; }
+  if (listo && !listo.simple) { const n = listo.pes.length; return { nombre: q.nombre, mat: q.mat, pos: Float32Array.from(listo.pos), nor: Float32Array.from(listo.nor), col: Float32Array.from(listo.col), pes: listo.pes, uv: listo.uv ? Float32Array.from(listo.uv) : null, idx: Uint32Array.from(listo.idx), idx1: Uint32Array.from(listo.idx1), idx2: Uint32Array.from(listo.idx2), idx3: Uint32Array.from(listo.idx3), n }; }
   const f = q.f;
   if (listo) { pos = Float32Array.from(listo.p); nor = Float32Array.from(listo.n); idx = Uint32Array.from(listo.tri); w = listo.w; if (listo.uv) { uv = Float32Array.from(listo.uv); cl = listo.c; } } else {
     const m = mallar(f, q.min, q.max, q.paso); idx = sinIslas(m.tri, m.pos.length / 3, q.isla ?? 0.04); if (!idx.length) throw new Error('pieza vacía: ' + q.nombre); pos = m.pos; nor = new Float32Array(pos.length); const vistos = new Uint8Array(pos.length / 3); for (const i of idx) if (!vistos[i]) { vistos[i] = 1; nor.set(gradiente(f, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], Math.max(0.0007, q.paso * 0.4)), i * 3); }
@@ -294,7 +308,7 @@ function esculpe(q) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], g = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]; let o = 0, pt = 0;
     for (const [d, k] of [[0.006, 0.7], [0.014, 1], [0.03, 0.9], [0.06, 0.7]]) { const a = [x + g[0] * d, y + g[1] * d, z + g[2] * d], e = f ? Math.min(ocl(...a), f(...a)) : ocl(...a); o += k * clamp(1 - e / d, 0, 1.2); pt += k; }
     let fi = 0; if (f) { const h = 0.0022, m = Math.max(0.3, Math.min(1.2, f(x + g[0] * h, y + g[1] * h, z + g[2] * h) / h)), v = -f(x - g[0] * h, y - g[1] * h, z - g[2] * h) / (h * m); fi = smooth(0.80, 0.25, v); } // aristas: ahí se gasta el cuero y brilla el bronce
-    const ao = clamp(1 - 0.92 * o / pt, 0.08, 1), c = (q.color ? q.color(x, y, z) : [1, 1, 1]).map((v, j) => v * (1 + fi * (GASTA[q.mat] || 0)) * (uv ? CL[i * 4 + j] : 1)); col.set([c[0], c[1], c[2], (q.aoMin ? mix(q.aoMin, 1, smooth(0.05, 0.95, ao)) : ao) * (uv ? CL[i * 4 + 3] : 1)], i * 4); if (!w) W[i] = q.pesos(x, y, z);
+    const ao0 = clamp(1 - 0.92 * o / pt, 0.08, 1), ao = q.claro ? mix(ao0, 1, q.claro(x, y, z)) : ao0, c = (q.color ? q.color(x, y, z) : [1, 1, 1]).map((v, j) => v * (1 + fi * (GASTA[q.mat] || 0)) * (uv ? CL[i * 4 + j] : 1)); col.set([c[0], c[1], c[2], (q.aoMin ? mix(q.aoMin, 1, smooth(0.05, 0.95, ao)) : ao) * (uv ? CL[i * 4 + 3] : 1)], i * 4); if (!w) W[i] = q.pesos(x, y, z);
   }
   return { nombre: q.nombre, mat: q.mat, pos, nor, col, uv, pes: W, idx: usados, idx1, idx2, idx3 };
 }
@@ -319,8 +333,8 @@ function exportar(r) {
 }
 
 function ojos(k) { // media esfera por ojo; el iris lo dibuja el material a partir de la dirección guardada en aMat
-  const pos = [], nor = [], col = [], pes = [], x = [], idx = [], idx1 = [], S = 24, A = [0, 8, 16, 24, 34, 48, 66, 90]; for (const s of [1, -1]) { const v = CUERPO[k], l = [...new Set(MALLA['helper-l-eye'].flat())], c = [0, 0, 0]; let R = 0; for (const i of l) for (let q = 0; q < 3; q++) c[q] += v[i * 3 + q] / l.length; for (const i of l) R += Math.hypot(v[i * 3] - c[0], v[i * 3 + 1] - c[1], v[i * 3 + 2] - c[2]) / l.length; R *= 0.985; const o = pes.length;
-    A.forEach((g) => { for (let j = 0; j < S; j++) { const a = g * Math.PI / 180, b = j / S * Math.PI * 2, n = [Math.sin(a) * Math.cos(b), Math.sin(a) * Math.sin(b), Math.cos(a)]; pos.push(s * c[0] + n[0] * R, c[1] + n[1] * R, c[2] + n[2] * R); nor.push(...n); col.push(1, 1, 1, clamp(1 - 0.50 * smooth(0.10, 0.45, n[1]) - 0.25 * smooth(0.25, 0.8, Math.abs(n[0])) - 0.18 * smooth(-0.2, -0.45, n[1]), 0.2, 1)); pes.push([[s > 0 ? H.ojoI : H.ojoD, 1]]); x.push(...n.map((q) => Math.round(q * 127 + 128))); } });
+  const pos = [], nor = [], col = [], pes = [], x = [], idx = [], idx1 = [], S = 24, A = [0, 8, 16, 24, 34, 48, 66, 90]; for (const s of [1, -1]) { const { ojo: c, R } = PM[k], o = pes.length;
+    A.forEach((g) => { for (let j = 0; j < S; j++) { const a = g * Math.PI / 180, b = j / S * Math.PI * 2, n = [Math.sin(a) * Math.cos(b), Math.sin(a) * Math.sin(b), Math.cos(a)]; pos.push(s * c[0] + n[0] * R, c[1] + n[1] * R, c[2] + n[2] * R); nor.push(...n); col.push(1, 1, 1, clamp(1 - 0.55 * smooth(0.02, 0.30, n[1]) - 0.25 * smooth(0.25, 0.8, Math.abs(n[0])) - 0.18 * smooth(-0.2, -0.45, n[1]), 0.2, 1)); pes.push([[s > 0 ? H.ojoI : H.ojoD, 1]]); x.push(...n.map((q) => Math.round(q * 127 + 128))); } });
     for (let r = 0; r < A.length - 1; r++) for (let j = 0; j < S; j++) { const a = o + r * S + j, b = o + r * S + (j + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); if (j % 2 === 0 && r % 2 === 0 && r < 6) { const d = o + r * S + (j + 2) % S; idx1.push(a, a + 2 * S, d, d, a + 2 * S, d + 2 * S); } } }
   return { nombre: 'ojos_' + k, mat: OJO, pos, nor, col, pes, idx, idx1: idx, idx2: idx1, idx3: idx1, x };
 }
@@ -342,7 +356,7 @@ if (!isMainThread) { parentPort.on('message', (i) => parentPort.postMessage([i, 
     for (let h = 0; h < Math.min(availableParallelism(), 8); h++) { const w = new Worker(new URL(import.meta.url), { workerData: campos }); w.on('error', mal); w.on('message', (m) => { if (m) { res[m[0]] = m[1]; if (++n === piezas.length) listo(res); } if (cola.length) w.postMessage(cola.shift()); else w.unref(); }); }
   });
   writeFileSync(copia, serialize(Object.fromEntries(hechas.map((r) => [r.nombre, r])))); for (const r of hechas) exportar(r); for (const k of K) exportar(ojos(k)); exportar(capa());
-  const datos = gzipSync(Buffer.concat(bloques), { level: 9 }), r4 = (k, v) => (typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(5) : v), oj = [0, 1, 2].map((c) => hueso(CUERPO.a, 'eye.L')[c]), mandi = hueso(CUERPO.a, 'jaw');
+  const datos = gzipSync(Buffer.concat(bloques), { level: 9 }), r4 = (k, v) => (typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(5) : v), oj = PM.a.ojo, mandi = hueso(CUERPO.a, 'jaw');
   mkdirSync(new URL('../src/datos/', import.meta.url), { recursive: true });
   writeFileSync(new URL('../src/datos/personajes.js', import.meta.url), `// Generado por tools/esculpir.mjs. No editar a mano.\nexport const PARTES = ${JSON.stringify(partes, r4)};\nexport const REPOSO = ${JSON.stringify({ ...REP, clavicula: hueso(CUERPO.a, 'clavicle.L'), ojo: oj, mandibula: mandi }, r4)};\nexport const MANO = ${JSON.stringify(LISTA.brazo.extra.mano, r4)};\nexport const BIN = '${datos.toString('base64')}';\n`);
   console.log('total', totV, 'vértices', totT, 'triángulos', (datos.length / 1024).toFixed(0), 'KB gzip'); process.exit(0);
