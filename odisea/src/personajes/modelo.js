@@ -43,8 +43,8 @@ export function geometria(lista) {
 
 // ------------------------------------------------------------------ material
 // Paleta por material: color, rugosidad y metal. Orden: piel, pelo, tela, tela2, cuero, bronce, iris, hueso, escamas, oro.
-const RM = [[0.56, 0], [0.55, 0], [0.92, 0], [0.86, 0], [0.60, 0], [0.33, 1], [0.05, 0], [0.42, 0], [0.38, 1], [0.27, 1]];
-const COL = ['#a37050', '#1a1210', '#6d6252', '#4a1a14', '#3a2417', '#8f6338', '#4a2c16', '#b9a884', '#80592f', '#b88a3e'];
+const RM = [[0.56, 0], [0.55, 0], [0.92, 0], [0.86, 0], [0.60, 0], [0.33, 1], [0.05, 0], [0.42, 0], [0.38, 1], [0.25, 0.80]];
+const COL = ['#a37050', '#1a1210', '#6d6252', '#4a1a14', '#3a2417', '#8f6338', '#4a2c16', '#b9a884', '#80592f', '#d9ad5c'];
 // Las rellena materiales.js para no crear una dependencia circular.
 export const uMundoRef = {};
 export const uGlobal = { uBorde: { value: 1 }, uTiempo: { value: 0 }, uDetalle: { value: 1 }, uRelleno: { value: 1 } };
@@ -73,7 +73,7 @@ const PATRON = /* glsl */`
  int mt=int(vMat+.5); vec3 q=vRest; float rug=uRM[mt].x, met=uRM[mt].y; vec3 bas=uPal[mt]*vCol.rgb; vec3 gr=vec3(0.); vec2 hh=vec2(0.); float espec=1.;
  vec3 qx=dFdx(q), qy=dFdy(q); float pie=length(qx)+length(qy); // tamaño del píxel sobre la superficie
  if(vOjo.x>.9&&mt==3){ // cara del escudo: emblema pintado, desconchado por los golpes
-  vec2 e=vec2(-q.x,q.z)*1.2375+.5, ce=vec2(mod(uEsc,4.),floor(uEsc*.25+.01)); float m=texture(uBlason,(ce+clamp(e,.01,.99))*vec2(.25,.5)).r; vec4 g=r4(q*70.),h=r4(q*22.); float us=smoothstep(.70,.44,g.w*.45+h.w*.55), tj=smoothstep(.022,.0,abs(n3(vec3(q.x*9.+q.z*31.,q.z*7.,2.))-.52))*smoothstep(.5,.7,h.w);
+  vec2 e=vec2(q.x,-q.z)*1.2375+.5, ce=vec2(mod(uEsc,4.),floor(uEsc*.25+.01)); float m=texture(uBlason,(ce+clamp(e,.01,.99))*vec2(.25,.5)).r; vec4 g=r4(q*70.),h=r4(q*22.); float us=smoothstep(.70,.60,g.w*.5+h.w*.5), tj=smoothstep(.022,.0,abs(n3(vec3(q.x*9.+q.z*31.,q.z*7.,2.))-.52))*smoothstep(.5,.7,h.w);
   bas=mix(bas*(.72+.5*h.w),vec3(.80,.66,.42)*(.72+.4*g.w),m*us); bas=mix(bas,vec3(.20,.125,.07),tj*.7); bas*=1.-.45*smoothstep(.30,.40,length(q.xz)); rug=mix(.62,.80,m); gr=g.xyz*(70.*.0005)+h.xyz*(22.*.0012); mt=10; }
  else if(vOjo.x>.9&&mt==4){ // por dentro, tablas
   float tb=q.x/.082, fi=floor(tb), fr=fract(tb), ra=smoothstep(0.,.05,fr)*smoothstep(1.,.95,fr); vec4 v=r4(vec3(q.x*110.,q.y*20.,q.z*7.+fi*3.7)), h=r4(q*16.); bas=mix(vec3(.135,.078,.040),vec3(.40,.255,.140),v.w)*(.72+.5*h31(vec3(fi,4.,9.)))*(.75+.45*h.w)*mix(.30,1.,ra); rug=.74; gr=v.xyz*vec3(110.,20.,7.)*.0004; espec=.7; mt=11; }
@@ -125,7 +125,7 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0 } =
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol=vec4(aColor.rgb*1.992,aColor.a); vMat=aMat.x; vOjo=aMat.yzw/255.; vRest=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uBlason; uniform float uEsc; uniform vec3 uPal[10]; uniform vec2 uRM[10]; uniform float uSangre,uFlash,uTiempo,uDetalle,uBorde,uRelleno; varying vec4 vCol; varying float vMat; varying highp vec3 vRest; varying vec3 vMunP; varying vec3 vOjo; float gEspec=1.; uniform vec3 uLuzP[2],uLuzC[2],uDinP[3],uDinC[3];\n${RUIDO}`)
       .replace('#include <color_fragment>', `${PATRON}
-        float sg=smoothstep(.62-.3*uSangre,.70-.3*uSangre,n3(q*14.)*.7+n3(q*47.)*.3)*step(.01,uSangre); bas=mix(bas,vec3(.055,.004,.003),sg*.9); rug=mix(rug,.28,sg);
+        float sg=smoothstep(.62-.3*uSangre,.70-.3*uSangre,n3(q*14.)*.7+n3(q*47.)*.3)*step(.01,uSangre)*(mt>9?.35:1.); bas=mix(bas,vec3(.055,.004,.003),sg*.9); rug=mix(rug,.28,sg);
         diffuseColor.rgb=bas; gEspec=espec;`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${PIEL}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(rug,.06,1.);')

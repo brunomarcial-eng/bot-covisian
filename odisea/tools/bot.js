@@ -1,7 +1,7 @@
 // Jugador automático para las pruebas: solo usa la entrada (mover, mirar, pulsar), como una persona.
 // Se carga en la página con ?prueba&quieto y simula la partida sin dibujar.
 window.bot = async (op = {}) => {
-  document.getElementById('hud').hidden = false; const { J } = window.__odisea, E = J.ent, h = 1 / 30, reg = [], est = { t: 0 }, L = (m) => reg.push(`${est.t.toFixed(0).padStart(4)}s  ${m}`);
+  document.getElementById('hud').hidden = false; const { J } = window.__odisea, E = J.ent, h = 1 / 30, reg = [], est = { t: 0 }, L = (m) => { reg.push(`${est.t.toFixed(0).padStart(4)}s  ${m}`); console.info(reg[reg.length - 1]); };
   const dif = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
   const estilo = op.estilo || 'sigilo', maña = op.maña ?? 0.75; let q = {}, ant = {}, ruta = null, tR = 0, iR = 0, meta = null;
   const pulsa = (a) => { if (!ant[a]) q[a] = true; }, manten = (a) => { q[a] = true; };

@@ -20,6 +20,7 @@ import { Tropa } from './juego/tropa.js';
 import { Ordenes } from './juego/ordenes.js';
 import { arenga } from './juego/cine.js';
 import { Haces } from './graficos/haces.js';
+import { uBlason } from './graficos/blasones.js';
 
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search);
 const guarda = { lee(k, d) { try { return JSON.parse(localStorage.getItem('odisea.' + k)) ?? d; } catch { return d; } }, pon(k, v) { try { localStorage.setItem('odisea.' + k, JSON.stringify(v)); } catch { /* sin almacenamiento: se juega igual */ } } };
@@ -30,7 +31,7 @@ function calidadAuto() { const n = navigator.hardwareConcurrency || 4, m = navig
 
 class Juego {
   constructor(lienzo) {
-    this.lienzo = lienzo; this.calN = Q.get('cal') || (op.calidad === 'auto' ? calidadAuto() : op.calidad); this.cal = { ...CALIDADES[this.calN] }; this.dif = DIF[op.dificultad] || DIF.guerra;
+    this.lienzo = lienzo; this.calN = Q.get('cal') || (op.calidad === 'auto' ? calidadAuto() : op.calidad); this.cal = { ...CALIDADES[this.calN] }; uBlason.tam = this.cal.tex / 2; this.dif = DIF[op.dificultad] || DIF.guerra;
     this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('prueba') }); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.info.autoReset = false;
     this.cam = new THREE.PerspectiveCamera(66, 1, 0.05, 1400); this.fov = 66; this.t = 0; this.guardias = []; this.cuerpos = []; this.figurantes = []; this.lucesDin = []; this._luz = {}; this.bloqueo = true; this.pausado = false; this.fundido = 0; this.noche = true; this.tFreno = 0; this.usoP = 0; this.tension = 0; this.exp = 1.5; this.puerta = 0; this.cupoRuta = 2; this.citas = []; this.turnos = []; this.escenaMenu = true; this.batalla = false; this.turnosT = new Set(); this.cuentaNueva();
   }
@@ -74,8 +75,9 @@ class Juego {
   // ------------------------------------------------------------ interacción
   interactua(dt) {
     const E = this.ent, ju = this.jug, p = ju.p; this.accionRemate = null; this.usando = false; const suelta = () => { const u = this.uso; if (u) { u.suelta?.(); if (!u.guarda) u.t = 0; } this.uso = null; this.usoP = 0; };
+    if (!E.mantiene('usar')) this.usoHecho = false; // tras un golpe se sigue sin tener que volver a pulsar; al acabar, sí
     if (this.bloqueo || !ju.vivo) { if (this.uso) suelta(); this.accion = null; return; }
-    if (this.uso) { const u = this.uso; if (!E.mantiene('usar') || ju.tHerido > 0.28 || (ju.modo !== 'pie' && ju.modo !== 'guion')) { suelta(); } else { if (!u.t) u.t = 0; u.t += dt; this.usoP = limita(u.t / u.mant); this.usando = true; this.accion = u; u.mientras?.(this.usoP, dt); if (u.t >= u.mant) { u.t = 0; this.uso = null; this.usoP = 0; u.haz(); } return; } }
+    if (this.uso) { const u = this.uso; if (!E.mantiene('usar') || ju.tHerido > 0.28 || (ju.modo !== 'pie' && ju.modo !== 'guion')) { suelta(); } else { if (!u.t) u.t = 0; u.t += dt; this.usoP = limita(u.t / u.mant); this.usando = true; this.accion = u; u.mientras?.(this.usoP, dt); if (u.t >= u.mant) { u.t = 0; this.uso = null; this.usoP = 0; this.usoHecho = true; u.haz(); } return; } }
     this.accion = null; if (ju.modo !== 'pie') { if (ju.modo === 'cuerda') this.accion = { texto: 'Bajar' }; else if (ju.modo === 'escala') this.accion = { texto: 'Soltarse' }; return; } let m = null, mp = -1; const s = Math.sin(ju.g), k = Math.cos(ju.g); const pon = (a, pr) => { if (pr > mp) { m = a; mp = pr; } };
     for (const g of this.guardias) { // remates
       if (['muerto', 'preso', 'guion'].includes(g.estado)) continue; const dx = g.p.x - p.x, dz = g.p.z - p.z, d = Math.hypot(dx, dz), dy = p.y - g.p.y, fr = Math.abs(difAng(ju.g, Math.atan2(dx, dz)));
@@ -86,7 +88,7 @@ class Juego {
     for (const u of this.guion.usables) { if (!u.ok()) continue; const dx = u.x - p.x, dz = u.z - p.z, d = Math.hypot(dx, dz); if (d > u.r || Math.abs(u.y - p.y - 1) > 2.2) continue; if (d > 0.9 && Math.abs(difAng(ju.g, Math.atan2(dx, dz))) > 1.35) continue; const tr = u.traba?.(); pon(tr ? { texto: tr } : u, 60 - d); }
     if (ju.suelo) for (const e of this.M.T.escalas) { const S = Math.sin(e.giro), K = Math.cos(e.giro); if (Math.abs(p.y - e.y0) < 1.3 && Math.hypot(e.x - p.x, e.z - p.z) < 1.0) pon({ texto: 'Subir', haz: () => ju.subeEscala(e, false) }, 30); else if (Math.abs(p.y - e.y1) < 1 && Math.hypot(e.x - S * 1.1 - p.x, e.z - K * 1.1 - p.z) < 1.35) pon({ texto: 'Bajar', haz: () => ju.subeEscala(e, true) }, 30); }
     for (const a of this.M.T.antorchas) if (a.apagable && a.luz.on) { const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); if (d < 1.75 && Math.abs(a.y - p.y - 1.4) < 1.6 && (dx * s + dz * k) / (d || 1) > 0.35) pon({ texto: 'Apagar ' + (a.nombre || 'fuego'), mant: 0.45, ok: () => true, haz: () => this.apaga(a), a }, 20 - d); }
-    if (m && this.accionV && m.a && this.accionV.a === m.a) m = this.accionV; this.accionV = m; this.accion = m; if (m?.haz && E.pulsa('usar')) { if (m.mant) { this.uso = m; m.empieza?.(); } else m.haz(); }
+    if (m && this.accionV && m.a && this.accionV.a === m.a) m = this.accionV; this.accionV = m; this.accion = m; if (m?.haz && (E.pulsa('usar') || (m.mant && !this.usoHecho && ju.tHerido <= 0 && E.mantiene('usar')))) { if (m.mant) { this.uso = m; m.empieza?.(); } else { this.usoHecho = true; m.haz(); } }
   }
 
   // ------------------------------------------------------------ un paso de simulación
@@ -108,7 +110,7 @@ class Juego {
     this.sonidos(comb.length, sos || det > 0.36, dtr); if (!this.escenaMenu) this.hud.paso(dtr); this.marcaJuego();
   }
   // Con el silbido encendido, el toque o el disparo son una orden, no un golpe
-  manda(E, ju) { const t = E.toque; E.toque = null; if (this.bloqueo || !ju.vivo) return; if (t) this.ordenes.da(t.x, t.y); if (this.ordenes.apunta && E.modo !== 'tactil' && E.pulsa('atacar')) { if (this.ordenes.da(innerWidth / 2, innerHeight / 2)) this.cuenta.ordenes++; E.traga = 'atacar'; E.act.atacar = false; } }
+  manda(E, ju) { const t = E.toque; E.toque = null; if (this.bloqueo || !ju.vivo) return; if (t && this.ordenes.da(t.x, t.y)) this.cuenta.ordenes++; if (this.ordenes.apunta && E.modo !== 'tactil' && E.pulsa('atacar')) { if (this.ordenes.da(innerWidth / 2, innerHeight / 2)) this.cuenta.ordenes++; E.traga = 'atacar'; E.act.atacar = false; } }
   // Contra cada griego atacan a la vez dos como mucho
   reparteTurnos(comb) { const s = this.turnosT; s.clear(); const n = new Map(); for (const g of comb.filter((q) => q.bl && q.bl !== this.jug && !q.k.lejos).map((q) => [q, Math.hypot(q.bl.p.x - q.p.x, q.bl.p.z - q.p.z)]).sort((a, b) => a[1] - b[1])) { const c = n.get(g[0].bl) || 0; if (c < 2) { s.add(g[0]); n.set(g[0].bl, c + 1); } } }
   luzBrazos(dt) { const b = this.brazos; if (!b.guardaLuz) b.guardaLuz = { per: b.per, p: b.p }; b.guardaLuz.p = this.adentro ? { x: this.cam.position.x, y: -50, z: 0 } : b.p; iluminaB(this, b.guardaLuz, dt); }
@@ -154,6 +156,7 @@ function actualizaPortada() { const p = guarda.lee('punto', null), h = p && p.f 
 
 async function arranca() {
   const barra = $('carga').querySelector('i span'), txt = $('carga').querySelector('small'); const prueba = document.createElement('canvas').getContext('webgl2'); if (!prueba) { txt.textContent = 'Este navegador no puede mostrar gráficos 3D (WebGL 2). Prueba con uno más reciente.'; return; } prueba.getExtension('WEBGL_lose_context')?.loseContext();
+  for (const f of ['400 15px Neo', '700 14px Neo']) document.fonts?.load(f).catch(() => {}); // las usa el lienzo de la interfaz
   J = new Juego($('lienzo')); J.calPedida = op.calidad; await J.carga((p, t) => { barra.style.width = Math.round(p * 100) + '%'; if (t) txt.textContent = t; }); guardaOp(); menus(); J.ent.montaTactil($('tactil')); J.ent.alCambiar = (m) => { document.body.classList.toggle('tactil', m === 'tactil'); $('tactil').hidden = m !== 'tactil'; if (J.hud.tPis > 1) J.hud.ensena(J.hud.pid); }; if (tactil0) J.ent.usa('tactil'); J.ent.alSoltar = () => { if (!J.pausado && !J.cine.activa) J.pausa(true); };
   addEventListener('resize', () => J.tamano()); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!J.escenaMenu && !J.pausado && J.jug.vivo) J.pausa(true); else J.son.ctx?.suspend?.(); } else if (!J.pausado) J.son.ctx?.resume?.(); }); addEventListener('keydown', (e) => { if (J.cine.activa && J.saltable && !J.pausado && (e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); J.cine.salta(); } else if (J.pausado && e.code === 'Escape' && !e.repeat) { if ($('pausa').hidden) abre('pausa'); else J.pausa(false); } });
   J.lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('carga').classList.remove('fuera'); txt.textContent = 'El dispositivo ha liberado la memoria gráfica. Vuelve a cargar la página; tu avance está guardado.'; });
