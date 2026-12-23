@@ -29,6 +29,12 @@ export const CICONES = {
   batalla: ['¡Por Ísmaro!', '¡Al mar con ellos!', '¡Ladrones de ganado!', '¡Que no vuelvan a sus naves!', '¡Aguantad!', '¡A ellos, cícones!', '¡Esta tierra no es vuestra!'],
   baja: ['¡Han matado a Midas!', '¡No retrocedáis!', '¡Venganza!', '¡Cerrad el paso!'], reta: ['¡Tú! ¡El que manda!', '¡Ese es Odiseo!', '¡Troya nos avisó de ti!', '¡Devuelve lo que has robado!'],
 };
+// Tras la máscara nadie habla. Los compañeros hechizados sí, y duele más que un golpe
+export const MUDOS = {};
+export const HECHIZADOS = {
+  batalla: ['¿Ítaca? No conozco ese nombre.', '¡No me quitéis la flor!', '¿Quién eres tú?', 'Aquí no duele nada.', '¡Dejadme en paz!', 'Prueba una. Solo una.'],
+  reta: ['¿Por qué me llamas así?', 'Yo no tengo rey.', '¡No quiero remar más!'], baja: ['Qué ruido hacéis.', 'Todo da igual.'],
+};
 // Los que mandan tienen las suyas; lo que no esté aquí no lo dicen
 export const JEFES = {
   'Capitán': { combate: ['¡Un griego! ¡Traedme su cabeza!', '¡A mí la guardia!'], sospecha: ['¿Quién va?'], investiga: ['Yo mismo iré a mirar.'], vuelve: ['Nada. Seguid vigilando.'], busca: ['¡Encontradlo!'], cuerpo: ['¡Tenemos un muerto! ¡Buscad!'], silbido: ['¿Quién silba?'] },

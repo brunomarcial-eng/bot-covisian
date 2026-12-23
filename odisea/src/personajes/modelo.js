@@ -264,6 +264,16 @@ export const VESTUARIO = {
   cautivoB: { piezas: [...CUERPO, ...cara('e', 'pelo', 'barba')], paleta: { 0: '#8f5d40', 1: '#2a1a10', 2: '#7d4636' } },
   aldeano: { piezas: [...CUERPO, ...cara('f', 'pelo', 'barba'), 'cinturon'], paleta: { 2: '#8a7756' } },
   aldeano2: { piezas: [...CUERPO, ...cara('d', 'pelo'), 'cinturon'], paleta: { 0: '#a87455', 2: '#7a5a34' } },
+  // La isla del loto: guardianes de lino y violeta con máscara tallada, compañeros hechizados con guirnalda y lotófagos de paz
+  lotero: { piezas: [...CUERPO, ...cara('d', 'pelo'), 'mascara', 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#a8745a', 1: '#1d140f', 2: '#b7a682', 3: '#4b2a63', 4: '#4a2f1c', 7: '#d9ccb4' }, otro: 'loteroB' },
+  loteroB: { piezas: [...CUERPO, ...cara('f', 'pelo'), 'mascara', 'cinturon', 'munequeras', 'capa'], paleta: { 0: '#9c6a4c', 1: '#33221a', 2: '#8f7f9c', 3: '#33224a', 4: '#3c2616', 7: '#cfbf9f' } },
+  loteroV: { piezas: [...CUERPO, ...cara('b', 'pelo'), 'mascara', 'cinturon', 'tiras', 'munequeras'], paleta: { 0: '#a5714f', 1: '#1a120e', 2: '#7a5c8a', 4: '#4a2f1c', 7: '#d2c3a6' } },
+  loteroM: { piezas: [...CUERPO, ...cara('c', 'pelo'), 'mascara', 'coraza_escamas', 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#9f6d4d', 1: '#241812', 2: '#5d4470', 3: '#8f7a4e', 4: '#33201a', 7: '#cbb893', 8: '#8a7a92' } },
+  leteo: { piezas: [...CUERPO, ...cara('c', 'pelo'), 'mascara_jefe', 'coraza_escamas', 'hombreras', 'cinturon', 'tiras', 'munequeras', 'grebas', 'correas', 'capa'], paleta: { 0: '#a87455', 1: '#b9b1a6', 2: '#3d2850', 3: '#6a3a86', 4: '#33201a', 5: '#a2762f', 7: '#dccfb6', 8: '#7b5f86' } },
+  hechizado: { piezas: [...CUERPO, ...cara('f', 'pelo', 'barba'), 'guirnalda', 'coraza_placas', ...HOPLITA], paleta: { 0: '#a06c4b', 2: '#8e2318', 5: '#8d6430', 7: '#d8cdb8' }, otro: 'hechizadoB' },
+  hechizadoB: { piezas: [...CUERPO, ...cara('b', 'pelo', 'barba'), 'guirnalda', 'cinturon', 'tiras', 'munequeras', 'grebas', 'correas'], paleta: { 0: '#8b5a3e', 1: '#1a110c', 2: '#a02c1c', 5: '#7c5628', 7: '#d8cdb8' } },
+  lotofago: { piezas: [...CUERPO, ...cara('e', 'pelo', 'barba'), 'guirnalda', 'cinturon'], paleta: { 0: '#ab7858', 1: '#8d857a', 2: '#c9bb99', 4: '#6d4c2c', 7: '#d8cdb8' }, otro: 'lotofagoB' },
+  lotofagoB: { piezas: [...CUERPO, ...cara('d', 'pelo'), 'guirnalda', 'cinturon', 'capa'], paleta: { 0: '#a8745a', 1: '#3a2818', 2: '#b89bb0', 3: '#c7b78f', 4: '#5c4026', 7: '#d8cdb8' } },
   brazosPV: { piezas: ['brazos_pv', 'munequeras'], paleta: { 4: '#33221a' } },
 };
 

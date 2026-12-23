@@ -1,6 +1,6 @@
 // La guardia troyana: ve, oye, sospecha, busca, pide refuerzos y pelea.
 import * as THREE from '../../vendor/three.min.js';
-import { TROYANOS as VOZ, CICONES, JEFES } from '../datos/frases.js';
+import { TROYANOS as VOZ, CICONES, HECHIZADOS, MUDOS, JEFES } from '../datos/frases.js';
 import { creaPersonaje } from '../personajes/modelo.js';
 import { cuelga, sigueManos, GIRO_ESCUDO } from '../personajes/armas.js';
 import { Animador, ACCIONES } from '../personajes/animacion.js';
@@ -29,6 +29,14 @@ export const TIPOS = {
   lancero: { modelo: 'cicon', pueblo: 'c', vida: 62, armas: 'v', calma: 'lanzaGuardia', alerta: 'lanzaGuardia', ataques: ['arroja'], tiro: 'arroja', alcance: 22, corre: 4, escudo: 0, lejos: true, paso: 1 },
   eufemo: { modelo: 'eufemo', pueblo: 'c', vida: 780, armas: 'lme', calma: 'lanza', alerta: 'lanzaGuardia', ataques: ['lanzada', 'barrido', 'lanzada'], alcance: 2.65, corre: 4.5, escudo: 0.46, jefe: true, paso: 1.14, aguante: 115 },
   liberado: { modelo: 'cautivo', vida: 84, armas: 'es', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'reves'], alcance: 2.05, corre: 4.4, escudo: 0.5, paso: 0.99 },
+  // canto cuarto: los guardianes del loto. h hoz, k maza. Los hechizados son griegos que ya no saben quiénes son
+  loteroL: { modelo: 'lotero', pueblo: 'l', vida: 78, armas: 'l', calma: 'lanza', alerta: 'lanzaGuardia', ataques: ['lanzada', 'barrido', 'lanzada'], alcance: 2.5, corre: 4.3, escudo: 0.22, paso: 0.98 },
+  loteroH: { modelo: 'lotero', pueblo: 'l', vida: 82, armas: 'h', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'reves', 'tajo'], alcance: 2.05, corre: 4.7, escudo: 0.16, paso: 0.99 },
+  loteroV: { modelo: 'loteroV', pueblo: 'l', vida: 54, armas: 'v', calma: 'lanza', alerta: 'lanzaGuardia', ataques: ['arroja'], tiro: 'arroja', alcance: 15, corre: 4.4, escudo: 0.08, lejos: true, paso: 0.98 },
+  loteroM: { modelo: 'loteroM', pueblo: 'l', vida: 210, armas: 'k', calma: 'espada', alerta: 'espadaGuardia', ataques: ['mazazo', 'tajo', 'reves', 'tajo'], alcance: 2.25, corre: 4.1, escudo: 0.20, paso: 1.10, duro: true },
+  leteo: { modelo: 'leteo', pueblo: 'l', vida: 820, armas: 'kmh', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'mazazo', 'reves'], alcance: 2.35, corre: 4.3, escudo: 0.50, jefe: true, paso: 1.17, aguante: 115 },
+  doble: { modelo: 'leteo', pueblo: 'l', vida: 1, armas: 'h', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'reves'], alcance: 2.2, corre: 4.4, escudo: 0, paso: 1.17 },
+  hechizado: { modelo: 'hechizado', pueblo: 'h', vida: 105, armas: 'e', calma: 'libre', alerta: 'espadaGuardia', ataques: ['tajo', 'reves', 'tajo', 'mazazo'], alcance: 2.05, corre: 4.8, escudo: 0.20, paso: 0.98 },
   hoplita: { modelo: 'griego', vida: 120, armas: 'ls', calma: 'lanza', alerta: 'lanzaGuardia', ataques: ['lanzada', 'lanzada', 'barrido'], alcance: 2.45, corre: 4.7, escudo: 0.5, paso: 0.98 },
   peltasta: { modelo: 'griego', vida: 115, armas: 'es', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'reves', 'tajo'], alcance: 2.0, corre: 4.9, escudo: 0.45, paso: 1 },
   arqueroG: { modelo: 'griego', vida: 95, armas: 'a', calma: 'arco', alerta: 'arco', ataques: ['dispara'], alcance: 30, corre: 4.7, escudo: 0, lejos: true, paso: 0.97 },
@@ -38,9 +46,9 @@ const quitaDe = (l, x) => { const i = l.indexOf(x); if (i >= 0) l.splice(i, 1); 
 let sem = 1;
 export class Guardia extends Andante {
   constructor(J, op) {
-    super(); this.J = J; this.op = op; this.bando = 't'; this.bl = null; this.tBl = 0; this.tVe = 0; this.k = TIPOS[op.tipo]; this.tipo = op.tipo; this.nombre = op.nombre || (this.k.jefe ? 'Capitán' : this.k.pueblo === 'c' ? 'Cicón' : 'Guardia'); this.id = sem++; this.voz = { 'Capitán': 'ca', 'Deífobo': 'de' }[this.nombre] || 't' + this.id % 4;
+    super(); this.J = J; this.op = op; this.bando = 't'; this.bl = null; this.tBl = 0; this.tVe = 0; this.k = TIPOS[op.tipo]; this.tipo = op.tipo; this.nombre = op.nombre || (this.k.jefe ? 'Capitán' : ({ c: 'Cicón', l: 'Guardián del loto', h: 'Compañero' })[this.k.pueblo] || 'Guardia'); this.id = sem++; this.voz = { 'Capitán': 'ca', 'Deífobo': 'de' }[this.nombre] || 't' + this.id % 4;
     const per = this.per = creaPersonaje(this.k.modelo, { detalle: J.cal.detalle, sombra: true }); this.ani = new Animador(per); this.ani.puedeCaer = true; const a = this.k.armas;
-    if (a.includes('l')) this.arma = cuelga(per, 'lanza', 1); if (a.includes('e')) this.arma = cuelga(per, 'espada', 1); if (a.includes('s')) this.escudo = cuelga(per, 'escudo', 0, GIRO_ESCUDO); if (a.includes('m')) this.escudo = cuelga(per, 'pelta', 0, GIRO_ESCUDO); if (a.includes('v')) this.arma = this.ven = cuelga(per, 'venablo', 1); if (a.includes('t')) this.tea = cuelga(per, 'tea', 0); if (a.includes('p')) cuelga(per, 'punal', 0); if (a.includes('a')) { this.arco = cuelga(per, 'arco', 0); this.fle = cuelga(per, 'flecha', 1); this.fle.visible = false; this.cu = new CuerdaArco(per); }
+    if (a.includes('l')) this.arma = cuelga(per, 'lanza', 1); if (a.includes('e')) this.arma = cuelga(per, 'espada', 1); if (a.includes('s')) this.escudo = cuelga(per, 'escudo', 0, GIRO_ESCUDO); if (a.includes('m')) this.escudo = cuelga(per, 'pelta', 0, GIRO_ESCUDO); if (a.includes('v')) this.arma = this.ven = cuelga(per, 'venablo', 1); if (a.includes('h')) this.arma = cuelga(per, 'hoz', 1); if (a.includes('k')) this.arma = cuelga(per, 'maza', 1); if (a.includes('t')) this.tea = cuelga(per, 'tea', 0); if (a.includes('p')) cuelga(per, 'punal', 0); if (a.includes('a')) { this.arco = cuelga(per, 'arco', 0); this.fle = cuelga(per, 'flecha', 1); this.fle.visible = false; this.cu = new CuerdaArco(per); }
     if (this.tea) { this.fuego = { x: 0, y: 0, z: 0, tam: 0.42, tipo: 'mano', luz: { on: true }, enc: 1 }; this.luz = { x: 0, y: 0, z: 0, f: 5.2, on: true, sigilo: true }; J.lucesDin.push(this.luz); J.M.fuego.lista.push(this.fuego); J.M.fuego.refresca(); }
     J.M.escena.add(per.raiz); const e = this.k.paso; per.raiz.scale.setScalar(e);
     this.p = { x: op.x, y: op.y ?? 0, z: op.z }; this.g = op.g || 0; this.g0 = this.g; this.vx = 0; this.vz = 0; this.vida = this.k.vida; this.estado = op.estado || (op.puntos ? 'patrulla' : 'puesto'); this.base = this.estado; this.det = 0; this.i = 0; this.espera = 0; this.t = 0; this.cd = 0.6; this.ruta = null; this.tRuta = Math.random() * 0.4; this.uls = { x: op.x, y: op.y ?? 0, z: op.z }; this.sinVer = 99; this.tComb = 0; this.tBloq = 0; this.lado = Math.random() < 0.5 ? 1 : -1; this.tLuz = Math.random() * 0.2; this.fase = 0; this.aguante = this.k.aguante || 0; this.vistos = new Set(); this.vig = 0; this.despierto = this.estado !== 'duerme';
@@ -53,7 +61,7 @@ export class Guardia extends Andante {
   cabeza() { const c = this.per.esq.p[4], s = Math.sin(this.g), k = Math.cos(this.g), e = this.k.paso; return { x: this.p.x + (c.x * k + c.z * s) * e, y: this.p.y + c.y * e, z: this.p.z + (-c.x * s + c.z * k) * e }; }
   quita() { this.quitado = true; this.J.M.escena.remove(this.per.raiz); this.per.mat.dispose(); this.per.esq.esqueleto.dispose(); this.cu?.quita(); if (this.sueltas) for (const s of this.sueltas) s.m.removeFromParent(); if (this.fuego) { quitaDe(this.J.M.fuego.lista, this.fuego); this.J.M.fuego.refresca(); quitaDe(this.J.lucesDin, this.luz); } }
   di(q, v = 0) {
-    const { J } = this; if (J.t < (J.tVoz || 0) && !v) return; if (J.batalla && q === 'combate') q = 'batalla'; const F = JEFES[this.nombre], L = F ? F[q] : (this.k.pueblo === 'c' ? CICONES : VOZ)[q]; if (!L) return; const V = J.voces, t = V.elige(this.voz, L), c = this.cabeza(), fuerte = q !== 'ronda' && t.includes('¡');
+    const { J } = this; if (J.t < (J.tVoz || 0) && !v) return; if (J.batalla && q === 'combate') q = 'batalla'; const F = JEFES[this.nombre], L = F ? F[q] : ({ c: CICONES, l: MUDOS, h: HECHIZADOS }[this.k.pueblo] || VOZ)[q]; if (!L) return; const V = J.voces, t = V.elige(this.voz, L), c = this.cabeza(), fuerte = q !== 'ronda' && t.includes('¡');
     const d = V.di(this.voz, t, { x: c.x, y: c.y, z: c.z, vol: fuerte ? 1 : 0.9, ref: fuerte ? 6 : 3.4, max: fuerte ? 45 : 24 }), s = d || Math.min(2.2, 0.35 + t.length * 0.055); J.tVoz = J.t + s + 0.5; J.batalla || q === 'ronda' ? J.hud.grito(this.nombre, t, Math.max(1.8, d)) : J.hud.subtitulo(this.nombre, t, Math.max(2.4, d), true);
     this.ani.habla(s, d ? V.boca(this.voz, t) : null); if (fuerte) this.ani.grita(0.5); if (!d && q !== 'ronda') J.son.toca('grunido', { x: c.x, y: c.y, z: c.z, vol: fuerte ? 0.9 : 0.35, tono: q === 'combate' ? 1.15 : 0.85, ref: 4 });
   }

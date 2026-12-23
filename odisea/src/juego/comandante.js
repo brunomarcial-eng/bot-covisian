@@ -3,7 +3,7 @@
 import { Guardia, TIPOS } from './guardia.js';
 import { acercaAng } from '../nucleo/mates.js';
 
-const QUIEN = { comandante: ['Deífobo', 'de', 'Deífobo, hijo de Príamo'], eufemo: ['Eufemo', 'ca', 'Eufemo, jefe de los cícones'] };
+const QUIEN = { comandante: ['Deífobo', 'de', 'Deífobo, hijo de Príamo'], eufemo: ['Eufemo', 'ca', 'Eufemo, jefe de los cícones'], leteo: ['Leteo', 'de', 'Leteo, guardián del loto'] };
 export class Comandante extends Guardia {
   constructor(J, op) { super(J, op); this.k = { ...TIPOS[op.tipo] }; [this.nombre, this.voz, this.titulo] = QUIEN[op.tipo]; this.etapa = 1; this.inv = 0; for (const m of this.per.armas) if (m.userData.nombre === 'espada') { this.espada2 = m; m.visible = false; } }
   get minVida() { return this.etapa === 1 ? 0.66 * this.k.vida : this.etapa === 2 ? 0.33 * this.k.vida : 1; }
