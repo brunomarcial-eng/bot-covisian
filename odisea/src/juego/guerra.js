@@ -10,6 +10,8 @@ import { materialEstandarte } from '../graficos/estandarte.js';
 const PI = Math.PI, SITIO = { calle: [0.2, -40.6], plaza: [3.4, -68.2], gradas: [3.6, -90.6] };
 const TITULO = { 4: ['La calle de las flechas', 'Canto segundo'], 5: ['La plaza del caballo', 'Tomada la calle'], 6: ['El contraataque', 'Troya no se rinde'], 7: ['Las gradas', 'La ciudadela'], 8: ['La casa de Deífobo', 'El último combate'] };
 
+// Los cuerpos más viejos se retiran cuando nadie mira
+export function retiraCuerpos(J, tope) { if (J.cuerpos.length > tope) { const cam = J.cam; for (const c of J.cuerpos) { if (c.t < 6 || c.quitado) continue; const s = J.hud.proyecta(c.p.x, c.p.y + 0.3, c.p.z); if (s.d && s.x > -60 && s.x < innerWidth + 60 && Math.hypot(c.p.x - cam.position.x, c.p.z - cam.position.z) < 34) continue; c.quita(); J.cuerpos.splice(J.cuerpos.indexOf(c), 1); const i = J.guardias.indexOf(c); if (i >= 0) J.guardias.splice(i, 1); break; } } }
 export class Guerra {
   constructor(J, guion) {
     this.J = J; this.g = guion; this.fase = 0; const { M } = J; this.est = {}; const mat = materialEstandarte();
@@ -146,8 +148,7 @@ export class Guerra {
     const { J } = this; this.t += dt; this['paso' + this.fase](dt);
     for (const k in this.est) { const e = this.est[k]; if (!e.g.visible) continue; const o = e.on ? 1 : 0; e.alza = e.on ? Math.min(1, e.alza + dt * 1.6) : J.usando ? e.alza : Math.max(0, e.alza - dt * 0.8); const a = suave(0, 1, e.alza), incl = e.on ? (1 - e.vida) * 0.35 * Math.sin(J.t * 5) : 0; e.g.rotation.x = (1 - a) * 1.45 + incl; e.g.position.y = e.y - (1 - a) * 0.05; void o; }
     this.mat.u.uTiempo.value = J.t; if (J.jug.flechas <= 0 && J.tropa.arqueros.length) { this.tFle += dt; if (this.tFle > 7) { this.tFle = 0; J.jug.flechas = 6; J.son.toca('cuerda', { vol: 0.5 }); J.hud.aviso(J.tropa.arqueros[0].nombre + ' te pasa seis flechas', 2); } } else this.tFle = 0;
-    // los cuerpos más viejos se retiran cuando nadie mira
-    if (J.cuerpos.length > this.baja(7, 11)) { const cam = J.cam; for (const c of J.cuerpos) { if (c.t < 6 || c.quitado) continue; const s = J.hud.proyecta(c.p.x, c.p.y + 0.3, c.p.z); if (s.d && s.x > -60 && s.x < innerWidth + 60 && Math.hypot(c.p.x - cam.position.x, c.p.z - cam.position.z) < 34) continue; c.quita(); J.cuerpos.splice(J.cuerpos.indexOf(c), 1); const i = J.guardias.indexOf(c); if (i >= 0) J.guardias.splice(i, 1); break; } }
+    retiraCuerpos(J, this.baja(7, 11));
   }
   // Al fondo, por los tejados, otros combaten su propia guerra
   fondo() { const { J } = this, n = this.baja(1, J.cal.rango > 1 ? 4 : 3), S = [[-17.5, 5.4, -38], [22.4, 6.4, -60], [17.0, 5.0, -38], [-21.4, 5.2, -14.2]]; for (let i = 0; i < n; i++) { const [x, y, z] = S[i], a = i * 1.7; for (const s of [1, -1]) { const f = new Figurante(J, s > 0 ? 'griego' : 'guardia', { x: x + Math.sin(a) * s * 0.85, y, z: z + Math.cos(a) * s * 0.85, g: a + (s > 0 ? PI : 0), pose: 'espadaGuardia', armas: 'es', sombra: false, detalle: false, lejos: true, control: (q, dt) => { q.tG = (q.tG ?? Math.random() * 2) - dt; if (q.tG <= 0) { q.tG = 1.4 + Math.random() * 1.8; q.ani.haz(Math.random() < 0.7 ? (Math.random() < 0.5 ? 'tajo' : 'reves') : 'herido'); } const w = Math.sin(J.t * 0.9 + i * 2) * 0.35; q.vx = Math.cos(a) * w; q.vz = -Math.sin(a) * w; } }); f.fondo = true; } } }

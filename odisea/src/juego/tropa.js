@@ -6,7 +6,7 @@ import { limita, mezcla, acercaAng, difAng } from '../nucleo/mates.js';
 
 const NOMBRES = ['Euríloco', 'Polites'], OTROS = ['Perimedes', 'Macareo', 'Eurílao', 'Ántifo', 'Licaón', 'Estenelao', 'Hipsenor', 'Climeno'];
 // Sitio de cada uno alrededor de Odiseo: [a su izquierda, hacia delante]
-const FILA = { m: [[2.0, 0.1], [-2.0, 0.1], [3.3, -1.0], [-3.3, -1.0], [1.4, -2.0]], a: [[-1.3, -2.9], [1.5, -3.3], [0, -4.2]] };
+const FILA = { m: [[2.0, 0.1], [-2.0, 0.1], [3.3, -1.0], [-3.3, -1.0], [1.4, -2.0], [-1.6, -2.0], [2.9, -2.3], [-3.0, -2.3]], a: [[-1.3, -2.9], [1.5, -3.3], [0, -4.2]] };
 
 export class Griego extends Guardia {
   constructor(J, op) { super(J, { ...op, estado: 'combate' }); this.bando = 'g'; this.nombre = op.nombre || 'Griego'; this.fijo = !!op.fijo; this.voz = { 'Euríloco': 'eu', Polites: 'po' }[this.nombre] || (this.id % 2 ? 'g0' : 'g1'); this.tDec = Math.random() * 0.3; this.tMal = 0; this.cd = Math.random(); }
@@ -17,7 +17,7 @@ export class Griego extends Guardia {
     const { J, p, k } = this, T = J.tropa, o = T.orden; let m = null, mc = 1e9; if (this.tMal > 0) { this.bl = null; return; } const a = this.anclaje(); if (o.empuja && !k.lejos && !T.acosado(this)) { this.bl = null; return; }
     const alcance = k.lejos ? 30 : o.tipo === 'sigue' ? 8 : o.tipo === 'lugar' ? 6.5 : 7;
     for (const g of J.guardias) {
-      if (!g.vivo || g.estado === 'preso' || (g.estado === 'guion' && !g.atacable)) continue; const d = Math.hypot(g.p.x - p.x, g.p.z - p.z), alto = Math.abs(g.p.y - p.y) > 1.7, ob = o.tipo === 'blanco' && T.esObjetivo(g); if (d > 34) continue; let c = d + (g === this.bl ? -2.5 : 0) + T.cuantos(g, this) * 2.2;
+      if (!g.vivo || g.estado === 'preso' || (g.estado === 'guion' && !g.atacable) || (g.montado && !k.lejos)) continue; const d = Math.hypot(g.p.x - p.x, g.p.z - p.z), alto = Math.abs(g.p.y - p.y) > 1.7 && !J.alcanzable(g), ob = o.tipo === 'blanco' && T.esObjetivo(g); if (d > 34) continue; let c = d + (g === this.bl ? -2.5 : 0) + T.cuantos(g, this) * 2.2;
       if (k.lejos) { if (!ob && d > alcance) continue; if (!this.alcanzo(g)) c += 18; if (!ob) c += o.tipo === 'blanco' ? 30 : 0; } else { if (alto) { if (!ob || !this.arma || k.armas[0] !== 'l' || d > 17) continue; c += 12; } else if (!ob && d > 3.2 && Math.hypot(g.p.x - a.x, g.p.z - a.z) > alcance) continue; }
       if (ob) c -= 40; if (c < mc) { mc = c; m = g; }
     }
@@ -35,6 +35,8 @@ export class Griego extends Guardia {
   // En su sitio: mira hacia donde está el peligro, empuja si hay algo que empujar
   forma(dt) {
     const { J, p, ani } = this, T = J.tropa, o = T.orden, a = this.anclaje(); if (ani.enCurso === 'herido' || ani.enCurso === 'aturdido') { this.frena(dt, 7); return; } this.fleche(null, 0); const d = Math.hypot(a.x - p.x, a.z - p.z); this.enSitio = false;
+    if (o.movil && !this.k.lejos && d < 1.5) { // empujando algo que avanza: se camina con ello
+      this.quieto = true; this.enSitio = d < 1.25; const f = 1 - Math.exp(-8 * dt); this.vx += ((a.x - p.x) * 2.4 - this.vx) * f; this.vz += ((a.z - p.z) * 2.4 + o.movil.v - this.vz) * f; this.g = acercaAng(this.g, a.g, 6, dt); ani.postura('cabrestante'); return; }
     if (d > (this.quieto ? 1.3 : 0.55)) { this.quieto = false; const v = this.cubre ? 2.6 : d > 5 ? this.k.corre * 1.18 : d > 2 ? this.k.corre * 0.85 : 2.2; ani.postura(d > 4 && !J.tropa.peligro ? this.k.calma : this.k.alerta); if (this.anda(a.x, a.z, v, dt, 0.4, a.y)) this.quieto = true; if (this.sinRuta && d > 9) this.salta0 = (this.salta0 || 0) + dt; return; }
     this.quieto = true; this.enSitio = true; this.frena(dt); this.g = acercaAng(this.g, a.g, 4, dt); if (o.empuja && !this.k.lejos) { ani.postura('cabrestante'); this.vz += Math.sin(this.t * 3.1) * 0.02; } else ani.postura(T.tFiesta > 0 ? 'vitorea' : T.peligro ? this.k.alerta : this.k.calma); ani.mirada = Math.sin(this.t * 0.6 + this.id * 1.7) * 0.4;
   }
@@ -51,15 +53,15 @@ export class Griego extends Guardia {
 
 export class Tropa {
   constructor(J) { this.J = J; this.l = []; this.vacia(); }
-  vacia() { for (const g of this.l) g.quita(); this.l = []; this.orden = { tipo: 'sigue' }; this.empuje = 0.5; this.lluvia = 0; this.peligro = false; this.tInac = 0; this.suelo = null; this.gir = 0; this.tDicho = 0; this.fila = new Map(); this.tFila = 0; this.nOtro = 0; this.tope = 6; this.tFiesta = 0; }
+  vacia() { for (const g of this.l) g.quita(); this.l = []; this.orden = { tipo: 'sigue' }; this.empuje = 0.5; this.lluvia = 0; this.peligro = false; this.tInac = 0; this.suelo = null; this.gir = 0; this.tDicho = 0; this.fila = new Map(); this.tFila = 0; this.nOtro = 0; this.tope = 6; this.tFiesta = 0; this.bronce = 1; }
   get arqueros() { return this.l.filter((g) => g.k.lejos && g.vivo); }
   recluta(tipo, x, z, g = Math.PI) { const n = this.l.filter((q) => q.fijo).length, fijo = n < 2 && tipo !== 'arqueroG', o = new Griego(this.J, { tipo, x, z, g, fijo, nombre: fijo ? NOMBRES[this.l.some((q) => q.nombre === NOMBRES[0]) ? 1 : 0] : OTROS[this.nOtro++ % OTROS.length] }); this.l.push(o); return o; }
   // Completa el grupo con quien falte; llegan corriendo desde x,z
-  refuerza(x, z, tope = this.tope) { const pide = ['hoplita', 'peltasta', 'arqueroG', 'arqueroG', 'hoplita', 'hoplita', 'peltasta'].slice(0, tope), hay = this.l.filter((g) => g.vivo).map((g) => g.tipo); let n = 0; for (const t of pide) { const i = hay.indexOf(t); if (i >= 0) { hay.splice(i, 1); continue; } const k = this.J.nav.cerca(x + ((n % 3) - 1) * 1.1, z + Math.floor(n / 3) * 1.2, null, 6), q = k >= 0 ? this.J.nav.xz(k) : [x, z]; this.recluta(t, q[0], q[1]); n++; } for (const g of this.l) if (g.vivo) g.vida = g.k.vida; return n; }
-  coloca(x, z, g = Math.PI) { this.gir = g; this.suelo = { x, y: this.J.col.suelo(x, z, 0, 0.1, 0.5), z }; this.fila.clear(); this.reparte(); for (const h of this.l) { const a = this.sitio(h), k = this.J.nav.cerca(a.x, a.z, null, 6), q = k >= 0 ? this.J.nav.xz(k) : [a.x, a.z]; h.p.x = q[0]; h.p.z = q[1]; h.p.y = h.sueloEn(q[0], q[1], this.suelo.y); h.g = g; h.vx = h.vz = 0; h.ruta = null; h.coloca(); } }
+  refuerza(x, z, tope = this.tope) { const pide = ['hoplita', 'peltasta', 'arqueroG', 'arqueroG', 'hoplita', 'hoplita', 'peltasta'].slice(0, tope), hay = this.l.filter((g) => g.vivo).map((g) => g.tipo); let n = 0; for (const t of pide) { const i = hay.indexOf(t); if (i >= 0) { hay.splice(i, 1); continue; } const k = this.J.nav.cerca(x + ((n % 3) - 1) * 1.1, z + Math.floor(n / 3) * 1.2, null, 6), q = k >= 0 ? this.J.nav.xz(k) : [x, z]; const h = this.recluta(t, q[0], q[1]); if (this.J.M.n === 3 && k >= 0) { h.p.y = this.J.nav.h[k]; h.coloca(); } n++; } for (const g of this.l) if (g.vivo) g.vida = g.k.vida; return n; }
+  coloca(x, z, g = Math.PI) { this.gir = g; { const k = this.J.M.n === 3 ? this.J.nav.cerca(x, z, null, 6) : -1; this.suelo = { x, y: k >= 0 ? this.J.nav.h[k] : this.J.col.suelo(x, z, 0, 0.1, 0.5), z }; } this.fila.clear(); this.reparte(); for (const h of this.l) { const a = this.sitio(h), k = this.J.nav.cerca(a.x, a.z, null, 6), q = k >= 0 ? this.J.nav.xz(k) : [a.x, a.z]; h.p.x = q[0]; h.p.z = q[1]; h.p.y = h.sueloEn(q[0], q[1], this.suelo.y); h.g = g; h.vx = h.vz = 0; h.ruta = null; h.coloca(); } }
   cae(g) { this.J.cuenta.perdidos = (this.J.cuenta.perdidos || 0) + 1; this.empuje = Math.max(0.12, this.empuje - 0.08); this.dice('baja', g); this.l = this.l.filter((q) => q !== g); this.fila.clear(); this.reparte(); }
   anima(v) { this.empuje = limita(this.empuje + v, 0.12, 1); if (v > 0) this.tInac = 0; }
-  fuerza(g) { const e = this.empuje, b = mezcla(0.26, 0.72, e) * (this.J.dif.tropa ?? 1); return g.bl && g.bl.k?.jefe ? b * 0.35 : b; }
+  fuerza(g) { const e = this.empuje, b = mezcla(0.26, 0.72, e) * (this.J.dif.tropa ?? 1) * (this.bronce || 1); return g.bl && g.bl.k?.jefe ? b * 0.35 : b; }
   avisa(q) { const b = q.bl; if (b && b !== this.J.jug) this.lluvia = Math.max(this.lluvia, 2.2); else if (b && this.suelo && this.l.some((g) => Math.hypot(g.p.x - b.p.x, g.p.z - b.p.z) < 6)) this.lluvia = Math.max(this.lluvia, 1.8); if (this.lluvia > 2 && Math.random() < 0.10) this.dice('cubre'); }
   acosado(g) { return this.J.guardias.some((q) => q.vivo && !q.k.lejos && Math.abs(q.p.y - g.p.y) < 1.5 && Math.hypot(q.p.x - g.p.x, q.p.z - g.p.z) < 2.6); }
   cuantos(b, yo) { let n = 0; for (const g of this.l) if (g !== yo && g.bl === b) n++; return n; }
@@ -83,7 +85,7 @@ export class Tropa {
     const t = (g._t = (g._t || 0) - 1); if (t <= 0 || g._bx === undefined) { g._t = 14 + Math.floor(Math.random() * 8); const k = this.J.nav.cerca(q.x, q.z, by, 7), z = k >= 0 ? this.J.nav.xz(k) : [bx, bz]; g._bx = z[0] - bx; g._bz = z[1] - bz; } q.x = bx + g._bx; q.z = bz + g._bz; return q;
   }
   // Nadie se queda atrás: si anda perdido y no se le ve, aparece cerca
-  rezaga(g, dt) { if (this.orden.tipo !== 'sigue' || !this.suelo) { g.lejos = 0; return; } const d = Math.hypot(g.p.x - this.suelo.x, g.p.z - this.suelo.z); g.lejos = d > 20 || (d > 9 && g.sinRuta) ? (g.lejos || 0) + dt : 0; if (g.lejos < 2.5) return; const v = this.J.hud.proyecta(g.p.x, g.p.y + 1, g.p.z); if (v.d && v.x > -40 && v.x < innerWidth + 40 && d < 45) return; const a = this.gir + Math.PI + (Math.random() - 0.5), k = this.J.nav.cerca(this.suelo.x + Math.sin(a) * 6, this.suelo.z + Math.cos(a) * 6, this.suelo.y, 6); if (k < 0) return; const q = this.J.nav.xz(k); g.p.x = q[0]; g.p.z = q[1]; g.p.y = g.sueloEn(q[0], q[1], this.suelo.y + 0.3); g.ruta = null; g.lejos = 0; }
+  rezaga(g, dt) { if (this.orden.tipo !== 'sigue' || !this.suelo) { g.lejos = 0; return; } const d = Math.hypot(g.p.x - this.suelo.x, g.p.z - this.suelo.z); g.lejos = d > 20 || (d > 9 && g.sinRuta) ? (g.lejos || 0) + dt : 0; if (g.lejos < 2.5 || g.montado) return; const v = this.J.hud.proyecta(g.p.x, g.p.y + 1, g.p.z); if (v.d && v.x > -40 && v.x < innerWidth + 40 && d < 45) return; const a = this.gir + Math.PI + (Math.random() - 0.5), k = this.J.nav.cerca(this.suelo.x + Math.sin(a) * 6, this.suelo.z + Math.cos(a) * 6, this.suelo.y, 6); if (k < 0) return; const q = this.J.nav.xz(k); g.p.x = q[0]; g.p.z = q[1]; g.p.y = g.sueloEn(q[0], q[1], this.suelo.y + 0.3); g.ruta = null; g.lejos = 0; }
   // q: qué se dice; g: quién (en 'mal') o quién no puede ser; v: con cuánto retraso
   dice(q, g, v = 0) {
     const { J } = this, L = GRITOS[q], V = J.voces, di = (h, s) => { const t = V.elige(h.voz, L), c = h.cabeza(), d = V.di(h.voz, t, { x: c.x, y: c.y, z: c.z, ref: 6, max: 48 }); J.hud.grito(h.nombre, t, Math.max(s, d)); h.ani.habla(d || 1.2, d ? V.boca(h.voz, t) : null); if (!d) J.son.toca('grunido', { x: c.x, y: c.y, z: c.z, vol: 0.6, tono: 1.2 }); };

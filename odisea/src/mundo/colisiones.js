@@ -9,6 +9,11 @@ export class Colisiones {
     for (let i = Math.floor((cx - ex - 0.6) / this.c); i <= Math.floor((cx + ex + 0.6) / this.c); i++) for (let j = Math.floor((cz - ez - 0.6) / this.c); j <= Math.floor((cz + ez + 0.6) / this.c); j++) { const q = i * 4096 + j; let l = this.rej.get(q); if (!l) this.rej.set(q, l = []); l.push(b); }
     return b;
   }
+  // Cambia de sitio una caja (el ariete, una nave que se empuja): la saca de sus celdas y la apunta en las nuevas
+  mueve(b, cx, cz) {
+    const pasa = (f) => { for (let i = Math.floor((b.cx - b.ex - 0.6) / this.c); i <= Math.floor((b.cx + b.ex + 0.6) / this.c); i++) for (let j = Math.floor((b.cz - b.ez - 0.6) / this.c); j <= Math.floor((b.cz + b.ez + 0.6) / this.c); j++) f(i * 4096 + j); };
+    pasa((q) => { const l = this.rej.get(q), k = l ? l.indexOf(b) : -1; if (k >= 0) l.splice(k, 1); }); b.cx = cx; b.cz = cz; pasa((q) => { let l = this.rej.get(q); if (!l) this.rej.set(q, l = []); l.push(b); });
+  }
   cerca(x, z) { return this.rej.get(Math.floor(x / this.c) * 4096 + Math.floor(z / this.c)) || VACIO; }
   // Altura del suelo bajo un cilindro
   suelo(x, z, y, r = 0.2, escalon = 0.46) {

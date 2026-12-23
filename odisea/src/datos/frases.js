@@ -5,12 +5,16 @@ export const ODISEO = {
   lugar: ['¡Atacad ahí!', '¡Allí! ¡Tomad ese sitio!', '¡A ese punto, aprisa!', '¡Plantaos allí!'],
   blanco: ['¡Atacad a ese!', '¡A por él!', '¡Todos a por él!', '¡Derribadlo!'],
   alto: ['¡Arqueros, a lo alto!', '¡Disparad ahí arriba!', '¡Flechas a ese tejado!'],
+  alto3: ['¡Arqueros, a la muralla!', '¡Disparad ahí arriba!', '¡Flechas a esa torre!'],
   empuja: ['¡A la barricada! ¡Empujad!', '¡Echadla abajo!'],
+  carro: ['¡Al auriga! ¡Tirad al auriga!', '¡Parad ese carro!'],
+  ariete: ['¡Al ariete! ¡Empujad!', '¡Los hombros a la viga!'], nave: ['¡A la nave! ¡Todos a una!', '¡Al agua con ella!'],
   vuelve: ['¡Conmigo!', '¡A mí, itacenses!', '¡Volved a mi lado!', '¡Cerrad filas!'],
 };
 export const GRIEGOS = {
   lugar: ['¡Allá vamos!', '¡Vamos, aprisa!', '¡A ese lado!'], blanco: ['¡Es nuestro!', '¡A por ese!', '¡Todos juntos!'], arqueros: ['¡Tensad! ¡Soltad!', '¡A los del tejado!', '¡Que no asomen!'], vuelve: ['¡Contigo, Odiseo!', '¡Al lado del rey!', '¡Ya vamos!'],
   baja: ['¡Ha caído uno de los nuestros!', '¡Cerrad el hueco!'], cubre: ['¡Escudos!', '¡Flechas! ¡Cubríos!'], empuja: ['¡Empujad!', '¡Ya se mueve!', '¡Una más!'], mal: ['¡Estoy tocado! ¡Dadme un respiro!', '¡Me han dado! ¡Cubridme!'],
+  carro: ['¡Un carro! ¡Apartaos!', '¡Viene hacia aquí! ¡Al suelo!'],
   mata: ['¡Uno menos!', '¡Ese ya no se levanta!', '¡Por Ítaca!'], bien: ['¡Buen golpe, Odiseo!', '¡Así se hace!', '¡Seguid al rey!'], rey: ['¡Cubrid a Odiseo!', '¡Han herido al rey!'], gana: ['¡Victoria!', '¡Corren! ¡Miradlos correr!'],
 };
 export const TROYANOS = {
@@ -21,8 +25,13 @@ export const TROYANOS = {
   batalla: ['¡Por Troya!', '¡Por Príamo!', '¡Aguantad la línea!', '¡Que no pasen!', '¡Atrás, griegos!', '¡Matadlos a todos!', '¡Defended la calle!', '¡A ellos!'],
   baja: ['¡Han matado a Glauco!', '¡No retrocedáis!', '¡Nos están barriendo!', '¡Venganza!'], reta: ['¡Ven aquí, Odiseo!', '¡Ese es Odiseo! ¡Matadlo!', '¡Tu cabeza es mía!', '¡No saldrás de Troya!'],
 };
+export const CICONES = {
+  batalla: ['¡Por Ísmaro!', '¡Al mar con ellos!', '¡Ladrones de ganado!', '¡Que no vuelvan a sus naves!', '¡Aguantad!', '¡A ellos, cícones!', '¡Esta tierra no es vuestra!'],
+  baja: ['¡Han matado a Midas!', '¡No retrocedáis!', '¡Venganza!', '¡Cerrad el paso!'], reta: ['¡Tú! ¡El que manda!', '¡Ese es Odiseo!', '¡Troya nos avisó de ti!', '¡Devuelve lo que has robado!'],
+};
 // Los que mandan tienen las suyas; lo que no esté aquí no lo dicen
 export const JEFES = {
   'Capitán': { combate: ['¡Un griego! ¡Traedme su cabeza!', '¡A mí la guardia!'], sospecha: ['¿Quién va?'], investiga: ['Yo mismo iré a mirar.'], vuelve: ['Nada. Seguid vigilando.'], busca: ['¡Encontradlo!'], cuerpo: ['¡Tenemos un muerto! ¡Buscad!'], silbido: ['¿Quién silba?'] },
+  'Eufemo': { batalla: ['¡Por Ísmaro!', '¡Ven, saqueador!', '¡Luché en Troya contra los tuyos!'], reta: ['¡Paga lo que has quemado!', '¡Levanta ese escudo, ladrón!'] },
   'Deífobo': { batalla: ['¡Por Príamo!', '¡Troya no cae esta noche!', '¡Ven, mentiroso!', '¡Mi padre te espera entre los muertos!'], reta: ['¡Ven, mentiroso!', '¡Levanta ese escudo, Odiseo!'] },
 };

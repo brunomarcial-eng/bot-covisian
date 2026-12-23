@@ -1,5 +1,6 @@
 // El primer canto: objetivos, guardias, oleadas y puntos de control.
 import { Guerra } from './guerra.js';
+import { Saqueo } from './saqueo.js';
 import { Guardia } from './guardia.js';
 import { Figurante } from './figurante.js';
 import { prologo, senal, asalto, hojas } from './cine.js';
@@ -24,11 +25,13 @@ const MURO = [
   { id: 'adarve', tipo: 'arquero', x: 16, y: 7, z: -3.2, puntos: [[14.6, -3.2, 3.6, PI], [28.0, -3.2, 3.2, PI]] },
   { id: 'torre', tipo: 'espada', x: 6.0, y: 11, z: -5.0, g: PI * 0.96, clave: 2 },
 ];
-export const NOMBRES = ['El vientre del caballo', 'La plaza', 'La torre', 'Las Puertas Esceas', 'La calle de las flechas', 'La plaza del caballo', 'El contraataque', 'Las gradas', 'La casa de Deífobo'];
+export const NOMBRES = ['El vientre del caballo', 'La plaza', 'La torre', 'Las Puertas Esceas', 'La calle de las flechas', 'La plaza del caballo', 'El contraataque', 'Las gradas', 'La casa de Deífobo', 'El desembarco', 'Ísmaro', 'Las naves', 'El jefe de los cícones', 'Al mar'];
 export class Guion {
-  constructor(J) { this.J = J; this.fase = -1; this.t = 0; this.usables = []; this.aliados = []; this.guerra = new Guerra(J, this); }
+  constructor(J) { this.J = J; this.fase = -1; this.t = 0; this.usables = []; this.aliados = []; this.troya = new Guerra(J, this); this.saqueo = null; }
+  // Quien lleva la batalla en el escenario que está a la vista
+  get guerra() { return this.J.M.n === 3 ? this.saqueo ||= new Saqueo(this.J, this) : this.troya; }
   lugares() { return this.guerra.activa ? this.guerra.lugares() : []; }
-  borra() { const { J } = this; J.guardias.forEach((g) => g.quita()); J.guardias.length = 0; J.cuerpos.length = 0; [...J.figurantes].forEach((f) => f.quita()); this.aliados = []; J.flechas.limpia(); J.lucesDin.length = 0; J.lampara(false); J.cuerno = false; J.jefe = null; J.citas = []; this.usables = []; this.ola = 0; this.giro = null; J.usoP = 0; J.usando = false; }
+  borra() { const { J } = this; for (const c of J.carros) c.quita(); J.carros.length = 0; J.guardias.forEach((g) => g.quita()); J.guardias.length = 0; J.cuerpos.length = 0; [...J.figurantes].forEach((f) => f.quita()); this.aliados = []; J.flechas.limpia(); J.lucesDin.length = 0; J.lampara(false); J.cuerno = false; J.jefe = null; J.citas = []; this.usables = []; this.ola = 0; this.giro = null; J.usoP = 0; J.usando = false; }
   pon(l) { for (const o of l) { const g = new Guardia(this.J, o); g.clave = o.clave; this.J.guardias.push(g); } }
   luces() { const { J } = this; for (const a of J.M.T.antorchas) { const on = !['senal', 'incendio', 'guerra', 'palacio'].includes(a.tipo); J.horno.enciende(a.luz, on); } J.M.faroles.forEach((f) => { f.luz.on = false; }); }
   // Prepara el mundo para empezar en una fase (también al reintentar)

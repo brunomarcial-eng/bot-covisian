@@ -1,6 +1,7 @@
 // El jugador: movimiento, trepa, escaleras, cuerda, resistencia, armas y daño.
 import { limita, mezcla, suave, acerca, acercaAng, difAng, TAU } from '../nucleo/mates.js';
 
+const NADA = { x: 1e4, z: 1e4, r: 0 };
 const R = 0.28, G = 17, OJO = 1.63, OJO_AG = 1.02;
 export const ATAQUES = {
   tajo: { dur: 0.56, golpe: 0.24, enlaza: 0.40, alcance: 2.35, arco: 0.95, dano: 26, res: 13, sig: 'reves' },
@@ -72,11 +73,11 @@ export class Jugador {
     }
   }
   aterriza(cae, vel) {
-    const { J } = this, p = this.p, s = J.M.T.salto; this.tiembla(limita(vel * 0.012, 0, 0.14)); this.empujon = -limita(vel * 0.022, 0, 0.26);
+    const { J } = this, p = this.p, s = J.M.T.salto || NADA; this.tiembla(limita(vel * 0.012, 0, 0.14)); this.empujon = -limita(vel * 0.022, 0, 0.26);
     if (Math.hypot(p.x - s.x, p.z - s.z) < s.r + 0.3 && p.y < 2.2) { J.son.toca('paso_tierra', { vol: 1, tono: 0.55 }); J.son.toca('cuerda', { vol: 0.8, tono: 0.5 }); if (cae > 4) J.logro('salto'); return; }
     this.pisa(limita(0.4 + cae * 0.3, 0, 1.5)); if (cae > 1.2) J.son.toca('cuerpo', { vol: limita(cae * 0.12) }); if (cae > 3.6 && this.modo !== 'muerto') this.hiere((cae - 3.4) * 19, null, 'caida');
   }
-  pisa(f) { const { J } = this, p = this.p, c = J.col.pisada, m = J.dentro ? 'madera' : p.z > 3 && !c ? 'tierra' : c && c.mat === 'madera' ? 'madera' : c && (c.mat === 'tierra' || c.mat === 'paja') ? 'tierra' : !c && Math.abs(p.x) > 13.6 && p.z > -43 ? 'tierra' : 'piedra'; J.son.toca('paso_' + m, { vol: 0.1 + f * 0.42, tono: f > 0.8 ? 0.92 : 1.05 }); J.ruido(p.x, p.y, p.z, f < 0.3 ? 1.4 : f < 0.7 ? 5 : 11.5); }
+  pisa(f) { const { J } = this, p = this.p, c = J.col.pisada, m = J.dentro ? 'madera' : J.M.pisa ? J.M.pisa(p, c) : p.z > 3 && !c ? 'tierra' : c && c.mat === 'madera' ? 'madera' : c && (c.mat === 'tierra' || c.mat === 'paja') ? 'tierra' : !c && Math.abs(p.x) > 13.6 && p.z > -43 ? 'tierra' : 'piedra'; J.son.toca('paso_' + m, { vol: 0.1 + f * 0.42, tono: f > 0.8 ? 0.92 : 1.05 }); J.ruido(p.x, p.y, p.z, f < 0.3 ? 1.4 : f < 0.7 ? 5 : 11.5); }
   // Exposición: luz de fuego + luna + postura + velocidad
   visible(dt, hv) {
     const { J } = this; this.tVis = (this.tVis || 0) - dt; if (this.tVis > 0) { this.vis = acerca(this.vis, this.visObj, 7, dt); return; } this.tVis = 0.09; const p = this.p, y = p.y + (this.agachado ? 0.8 : 1.3), l = J.horno.en(p.x, y, p.z, J._luz); let L = l.suma; for (const d of J.lucesDin) if (d.on !== false && d.sigilo) { const q = (d.x - p.x) ** 2 + (d.y - y) ** 2 + (d.z - p.z) ** 2; if (q < 170) L += d.f / (1 + q * 0.55) * (1 - q / 196); }

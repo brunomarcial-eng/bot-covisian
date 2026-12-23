@@ -21,15 +21,17 @@ function materialCorcel(capa) {
     Object.assign(s.uniforms, u, uMundoRef);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aColor; varying vec4 vCol; varying vec3 vRest,vMunP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol=aColor; vRest=position;').replace('#include <project_vertex>', '#include <project_vertex>\n vMunP=(modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler3D uRuido; uniform vec3 uPelo,uCrin; uniform float uDetalle,uRelleno,uTordo; uniform vec3 uDinP[3],uDinC[3]; varying vec4 vCol; varying highp vec3 vRest; varying vec3 vMunP; vec4 r4(vec3 p){ vec4 t=texture(uRuido,p/12.); return vec4((t.rgb*2.-1.)*2.,t.a); }')
-      .replace('#include <color_fragment>', `vec3 q=vRest; q.x=abs(q.x); vec4 g=r4(q*4.),p=r4(vec3(q.x*180.,q.y*46.,q.z*70.)),h=r4(q*26.); float rug=.62,mt=vCol.b*4.,ma=vCol.r*1.992,cu=0.; vec3 bas,gr;
+      .replace('#include <color_fragment>', `vec3 q=vRest; q.x=abs(q.x); vec4 g=r4(q*4.),p=r4(vec3(q.x*180.,q.y*46.,q.z*70.)),h=r4(q*26.); float met=0.,rug=.62,mt=vCol.b*4.,ma=vCol.r*1.992,cu=0.; vec3 bas,gr;
        if(mt<.5){ // pelo corto: brilla a contrapelo y se oscurece con el sudor
         if(vCol.g<.004){ vec4 m=r4(vec3(q.x*150.,q.y*22.,q.z*60.)); bas=uCrin*ma*(.45+1.3*m.w*m.w); gr=m.xyz*vec3(150.,22.,60.)*.0011; rug=.58; }
         else { float man=smoothstep(.50,.66,r4(q*11.).w)*uTordo*smoothstep(.7,1.,q.y)*.45; bas=mix(uCrin*1.15,uPelo*ma,vCol.g)*(.80+.32*g.w)*(.86+.28*p.w)*(1.+man); float sud=smoothstep(.52,.72,g.w*.6+h.w*.4); bas*=1.-.25*sud; rug=mix(.56,.40,sud); gr=p.xyz*vec3(180.,46.,70.)*.00016+h.xyz*26.*.0008; bas=mix(bas,vec3(.118,.095,.070),smoothstep(.75,.15,q.y)*smoothstep(.40,.65,h.w)*.6); } }
        else if(mt<1.5){ bas=vec3(.085,.068,.052)*(.6+.8*p.w); gr=p.xyz*vec3(180.,46.,70.)*.0002; rug=.5; }
        else if(mt<2.5){ bas=vec3(.115,.050,.026)*(.6+.8*h.w); gr=h.xyz*26.*.0012; rug=.48; }
-       else { bas=vec3(.012,.008,.006); gr=vec3(0.); rug=.08; }
+       else if(mt<3.5){ bas=vec3(.62,.36,.14)*(.55+.6*h.w); gr=h.xyz*26.*.0005; rug=.30; met=1.; }
+       else { vec3 o=q-vec3(.0705,1.7220,.9849); float n=dot(o,vec3(0.,-.373,.928)),l=dot(o,vec3(0.,.928,.373)),r=length(vec2(n,l))/.0165,pu=length(vec2(n*.62,l*1.35))/.0075; bas=mix(vec3(.052,.021,.008),vec3(.006,.004,.003),max(smoothstep(1.15,.75,pu),smoothstep(.72,1.02,r))); gr=vec3(0.); rug=.055; } // ojo castaño de pupila apaisada
        diffuseColor.rgb=bas;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rug;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
       .replace('#include <normal_fragment_maps>', `{ vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition),qx=dFdx(vRest),qy=dFdy(vRest); gr*=uDetalle*clamp(1.5-length(vViewPosition)*.12,0.,1.); gr.x*=sign(vRest.x); vec3 r1=cross(dpy,normal),r2=cross(normal,dpx); float det=dot(dpx,r1); normal=normalize(abs(det)*normal-sign(det)*(dot(gr,qx)*r1+dot(gr,qy)*r2)); }`)
       .replace('#include <lights_fragment_end>', `{ IncidentLight hz; hz.visible=true; irradiance*=uRelleno; for(int i=0;i<3;i++){ if(uDinC[i].r<=0.) continue; vec3 dp=uDinP[i]-vMunP; float d2=dot(dp,dp); hz.direction=normalize((viewMatrix*vec4(dp,0.)).xyz); hz.color=uDinC[i]*PI/(1.+d2*.55)*clamp(1.-d2/196.,0.,1.); RE_Direct(hz,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } }\n#include <lights_fragment_end>`)
       .replace('#include <aomap_fragment>', 'float ao=vCol.a; reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=mix(1.,ao,.5); { float bo=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.); reflectedLight.directDiffuse+=reflectedLight.directDiffuse*bo*bo*.8; }');

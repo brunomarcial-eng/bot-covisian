@@ -4,7 +4,7 @@ import { Figurante } from './figurante.js';
 import { CABALLO } from '../mundo/mundo.js';
 import { mezcla, suave, limita, azar, ruido1, TAU } from '../nucleo/mates.js';
 const _t = new THREE.Vector3();
-const mano = (cam, t, f = 1) => { cam.rotateX((ruido1(t * 0.9) - 0.5) * 0.010 * f); cam.rotateY((ruido1(t * 0.8 + 40) - 0.5) * 0.012 * f); cam.rotateZ((ruido1(t * 0.7 + 80) - 0.5) * 0.008 * f); };
+export const mano = (cam, t, f = 1) => { cam.rotateX((ruido1(t * 0.9) - 0.5) * 0.010 * f); cam.rotateY((ruido1(t * 0.8 + 40) - 0.5) * 0.012 * f); cam.rotateZ((ruido1(t * 0.7 + 80) - 0.5) * 0.008 * f); };
 export class Cine {
   constructor(J) { this.J = J; this.activa = false; }
   empieza(planos, alFin) { const { J } = this; this.planos = planos; this.i = -1; this.alFin = alFin; this.activa = true; J.bloqueo = true; this.fov = J.cam.fov; J.hud.cine(true); this.sig(); }
@@ -14,9 +14,9 @@ export class Cine {
 }
 // Cámara: coloca en c mirando a o, con el campo de visión dado
 // En pantallas verticales se abre el ángulo para conservar el ancho del encuadre
-const abre = (J, f) => (J.cam.aspect > 1.5 ? f : Math.min(125, 2 * Math.atan(Math.tan(f * Math.PI / 360) * 1.6 / J.cam.aspect) * 180 / Math.PI));
-const mira = (J, c, o, fov) => { const k = J.cam; k.position.set(...c); k.up.set(0, 1, 0); k.lookAt(_t.set(...o)); if (fov) k.fov = abre(J, fov); k.updateProjectionMatrix(); };
-const L3 = (a, b, t) => a.map((v, i) => mezcla(v, b[i], t));
+export const abre = (J, f) => (J.cam.aspect > 1.5 ? f : Math.min(125, 2 * Math.atan(Math.tan(f * Math.PI / 360) * 1.6 / J.cam.aspect) * 180 / Math.PI));
+export const mira = (J, c, o, fov) => { const k = J.cam; k.position.set(...c); k.up.set(0, 1, 0); k.lookAt(_t.set(...o)); if (fov) k.fov = abre(J, fov); k.updateProjectionMatrix(); };
+export const L3 = (a, b, t) => a.map((v, i) => mezcla(v, b[i], t));
 
 // ------------------------------------------------------------------ prólogo: del amanecer en la playa a la noche en la plaza
 export function prologo(J) {

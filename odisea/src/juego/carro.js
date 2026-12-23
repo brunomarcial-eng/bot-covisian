@@ -44,7 +44,7 @@ export class Carro {
   suelo(x, z) { return this.col.suelo(x, z, this.p.y + 1.2, 0.2, 1.6); }
   coloca(dt) {
     const s = Math.sin(this.g), c = Math.cos(this.g), y0 = this.suelo(this.p.x, this.p.z); this.p.y = dt ? mezcla(this.p.y, y0, Math.min(1, dt * 12)) : y0;
-    for (const k of this.corceles) { const e = k.raiz.userData.s * 0.55, x = this.p.x + c * e, z = this.p.z - s * e, a = this.suelo(x + s * 0.6, z + c * 0.6), b = this.suelo(x - s * 0.6, z - c * 0.6); k.raiz.position.set(x, dt ? mezcla(k.raiz.position.y, (a + b) / 2, Math.min(1, dt * 14)) : (a + b) / 2, z); k.raiz.rotation.set(-Math.atan2(a - b, 1.2), this.g, 0, 'YXZ'); k.paso(dt, this.v, this.w); }
+    for (const k of this.corceles) { const e = k.raiz.userData.s * 0.55, x = this.p.x + c * e, z = this.p.z - s * e, a = this.suelo(x + s * 0.6, z + c * 0.6), b = this.suelo(x - s * 0.6, z - c * 0.6); k.raiz.position.set(x, dt ? mezcla(k.raiz.position.y, (a + b) / 2, Math.min(1, dt * 14)) : (a + b) / 2, z); k.raiz.rotation.set(-Math.atan2(a - b, 1.2), this.g, 0, 'YXZ'); k.paso(dt, this.v, this.w); } if (this.roto) return;
     const ex = this.p.x - Math.sin(this.gc) * TIRO, ez = this.p.z - Math.cos(this.gc) * TIRO, sc = Math.sin(this.gc), cc = Math.cos(this.gc), h = [1, -1].map((q) => this.suelo(ex + cc * ANCHO * q, ez - sc * ANCHO * q)), ey = (h[0] + h[1]) / 2 + EJE, sal = Math.min(1, Math.abs(this.v) / 9); this.bache = sal * (0.018 * Math.sin(this.t * 31) + 0.014 * Math.sin(this.t * 47.3 + 1));
     const alza = Math.max(...this.corceles.map((k) => k.alza)), pit = -Math.atan2(this.p.y - (ey - EJE), TIRO) * 1 - alza * 0.10 + this.bache * 0.4; this.incl = mezcla(this.incl, limita(-this.w * this.v * 0.012, -0.12, 0.12), Math.min(1, dt * 6)); const vu = this.vuelca; this.g3.position.set(ex, ey + Math.abs(this.bache) + Math.sin(Math.min(1, Math.abs(vu)) * Math.PI) * 0.35, ez); this.g3.rotation.set(pit * (1 - Math.min(1, Math.abs(vu))), this.gc, Math.atan2(h[0] - h[1], ANCHO * 2) + this.incl + this.bache * 0.5 + vu * 1.45, 'YXZ');
     for (const m of this.ruedas) m.rotation.x += this.v * dt / R; this.g3.updateMatrixWorld(); this.tensa();
@@ -52,10 +52,12 @@ export class Carro {
   // punto de la caja (coordenadas del carro) → mundo
   punto(x, y, z, sal) { return sal.set(x, y, z).applyMatrix4(this.g3.matrixWorld); }
   tensa() { // riendas: del bocado de cada caballo a las manos del auriga, o sueltas al borde de la caja
-    const P = this.riendas.geometry.attributes.position; let o = 0; this.corceles.forEach((k, i) => { k.raiz.updateMatrixWorld(); for (const l of [1, -1]) { k.sobre(4, l * 0.050, 1.500, 1.18, _a).applyMatrix4(k.raiz.matrixWorld); if (this.manos) _b.copy(this.manos[i]); else this.punto((i ? -1 : 1) * 0.10 + l * 0.03, 0.96, 0.46, _b); const cae = this.manos ? 0.05 : 0.22; for (let q = 0; q <= 8; q++) { const t = q / 8, x = mezcla(_a.x, _b.x, t), y = mezcla(_a.y, _b.y, t) - Math.sin(t * Math.PI) * cae + 0.10 * Math.sin(t * Math.PI) * (this.manos ? 1 : 0), z = mezcla(_a.z, _b.z, t); P.setXYZ(o++, x, y + 0.008, z); P.setXYZ(o++, x, y - 0.008, z); } } }); P.needsUpdate = true;
+    const P = this.riendas.geometry.attributes.position; let o = 0; this.corceles.forEach((k, i) => { k.raiz.updateMatrixWorld(); for (const l of [1, -1]) { k.sobre(4, l * 0.053, 1.522, 1.155, _a).applyMatrix4(k.raiz.matrixWorld); if (this.manos) _b.copy(this.manos[i]); else this.punto((i ? -1 : 1) * 0.10 + l * 0.03, 0.96, 0.46, _b); const cae = this.manos ? 0.05 : 0.22; for (let q = 0; q <= 8; q++) { const t = q / 8, x = mezcla(_a.x, _b.x, t), y = mezcla(_a.y, _b.y, t) - Math.sin(t * Math.PI) * cae + 0.10 * Math.sin(t * Math.PI) * (this.manos ? 1 : 0), z = mezcla(_a.z, _b.z, t); P.setXYZ(o++, x, y + 0.008, z); P.setXYZ(o++, x, y - 0.008, z); } } }); P.needsUpdate = true;
   }
   detalle(cam) { for (const k of this.corceles) k.detalle(k.raiz.position.distanceTo(cam)); }
   ver(v) { this.g3.visible = this.riendas.visible = v; for (const k of this.corceles) k.raiz.visible = v; }
+  // Se parte la lanza: la caja queda donde cayó y los caballos siguen sueltos
+  rompe() { this.roto = true; this.riendas.visible = false; for (const k of this.corceles) k.susto = 1; }
   quita() { this.g3.removeFromParent(); this.riendas.removeFromParent(); this.riendas.geometry.dispose(); this.riendas.material.dispose(); this.mat.dispose(); for (const k of this.corceles) { k.raiz.removeFromParent(); k.mat.dispose(); k.malla.skeleton.dispose(); } }
 }
 void _m; void _x;

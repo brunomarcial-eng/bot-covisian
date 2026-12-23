@@ -10,8 +10,8 @@ import sys, os, re, json, base64, subprocess, unicodedata, zlib
 import numpy as np, soundfile as sf, sherpa_onnx as so
 from scipy.signal import butter, sosfilt, sosfiltfilt, resample_poly
 from scipy.ndimage import uniform_filter1d
-V = os.environ.get('VOCES', 'voces'); M = V + '/narrador/'; P = V + '/oido/base-'; T = V + '/narracion/'
-GARGANTA, VELOCIDAD, TOMAS = 5, 0.93, 6
+V = os.environ.get('VOCES', 'voces'); M = V + '/narrador/'; P = V + '/oido/base-'; GARGANTA, VELOCIDAD, TOMAS = 9, 0.93, 6
+T = V + '/narracion-%d/' % GARGANTA
 
 def motor():
     c = so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(supertonic=so.OfflineTtsSupertonicModelConfig(duration_predictor=M + 'duration_predictor.int8.onnx', text_encoder=M + 'text_encoder.int8.onnx', vector_estimator=M + 'vector_estimator.int8.onnx', vocoder=M + 'vocoder.int8.onnx', tts_json=M + 'tts.json', unicode_indexer=M + 'unicode_indexer.bin', voice_style=M + 'voice.bin'), num_threads=3, provider='cpu')); assert c.validate(); return so.OfflineTts(c)

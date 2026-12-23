@@ -155,6 +155,6 @@ export async function creaIsmaro(M0, renderer, cal, avisa) {
   // el resto de la flota, fondeada
   const flota = new THREE.Group(), faroles = []; { const CN = new Constructor(mudo); naves(CN); const geos = CN.termina(), R2 = azar(12); for (let i = 0; i < 9; i++) { const n = new THREE.Group(); for (const [k, g] of Object.entries(geos)) { const m = new THREE.Mesh(g, mats[k]); n.add(m); } n.position.set(-92 + i * 23 + R2.entre(-6, 6), NIVEL + 0.2, 104 + Math.abs(i - 4) * 9 + R2.entre(-9, 14)); n.rotation.y = Math.PI + R2.entre(-0.5, 0.5); n.userData.f = R2() * 6; n.userData.y = NIVEL + 0.2; flota.add(n); } } raiz.add(flota);
   escena.add(raiz); trocea(raiz, estatico, 22);
-  return { ...M0, n: 3, llamas: [...T.antorchas], raiz, col, horno, T, mallas, hojas, ariete, corral, lotes, barcas, estacada, flota, faroles, mar: agua, matojos: matas, arboles: hojasA, altura, nivelMar: NIVEL, cielo, fuego, ceniza, tex, uHorno: uMundo.uHorno, adentro: null };
+  return { ...M0, n: 3, llamas: [...T.antorchas], raiz, col, horno, T, mallas, hojas, ariete, corral, lotes, barcas, estacada, flota, faroles, pisa: (p, c) => (c ? (c.mat === 'madera' ? 'madera' : c.mat === 'paja' ? 'tierra' : 'piedra') : p.z < -17 && (Math.abs(p.x) < 8 || p.y > 1) ? 'piedra' : 'tierra'), mar: agua, matojos: matas, arboles: hojasA, altura, nivelMar: NIVEL, cielo, fuego, ceniza, tex, uHorno: uMundo.uHorno, adentro: null };
 }
 void L2;

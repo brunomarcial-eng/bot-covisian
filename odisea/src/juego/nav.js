@@ -14,7 +14,9 @@ export class Nav {
     this.islas(); return this;
   }
   // Rehace un trozo cuando algo aparece o desaparece (una barricada, una puerta)
-  repasa(x0, x1, z0, z1) { this.sucio = true; const I = (x) => Math.floor((x - this.x0) / this.e), K = (z) => Math.floor((z - this.z0) / this.e); for (let j = Math.max(0, K(z0)); j <= Math.min(this.nz - 1, K(z1)); j++) for (let i = Math.max(0, I(x0)); i <= Math.min(this.nx - 1, I(x1)); i++) { const k = j * this.nx + i, x = this.x0 + (i + 0.5) * this.e, z = this.z0 + (j + 0.5) * this.e, h = this.h[k]; this.lib[k] = (!this.bases && z < -82.8 && h < 4) || this.col.ocupado(x, z, 0.30, h + 0.50, h + 1.65) ? 0 : 1; } }
+  // ref: isla a la que pertenece el entorno; con ella no hace falta volver a repartirlas (para lo que se mueve en campo abierto)
+  repasa(x0, x1, z0, z1, ref = 0) { if (!ref) this.sucio = true; const I = (x) => Math.floor((x - this.x0) / this.e), K = (z) => Math.floor((z - this.z0) / this.e); for (let j = Math.max(0, K(z0)); j <= Math.min(this.nz - 1, K(z1)); j++) for (let i = Math.max(0, I(x0)); i <= Math.min(this.nx - 1, I(x1)); i++) { const k = j * this.nx + i, x = this.x0 + (i + 0.5) * this.e, z = this.z0 + (j + 0.5) * this.e, h = this.h[k]; this.lib[k] = (!this.bases && z < -82.8 && h < 4) || this.col.ocupado(x, z, 0.30, h + 0.50, h + 1.65) ? 0 : 1; if (ref && this.lib[k]) this.zona[k] = ref; } }
+  isla(x, z) { if (this.sucio) this.islas(); const k = this.cerca(x, z); return k < 0 ? 0 : this.zona[k]; }
   i(x, z) { const i = Math.floor((x - this.x0) / this.e), j = Math.floor((z - this.z0) / this.e); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
   // Celda libre más cercana a un punto (y sirve para no confundir calle con adarve)
   cerca(x, z, y = null, r = 5) {
