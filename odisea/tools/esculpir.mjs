@@ -10,10 +10,11 @@ import { tmpdir, availableParallelism } from 'node:os';
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import { clamp, mix, smooth, smin, smax, elipsoide, capsula, espejo, union, ruido, fbm, gradiente, mallar } from './sdf.mjs';
-import { forma, postura, hueso, CARAS as MALLA, PESOS, H, CAPA0, DEDOI0, REP, DA, NP, V, subdivide, recorta, triangula, normales, gestos } from './humano.mjs';
+import { forma, postura, hueso, CARAS as MALLA, PESOS, H, CAPA0, DEDOI0, REP, DA, NP, V, subdivide, recorta, triangula, normales } from './humano.mjs';
 import { campo, alisa, lector } from './campo.mjs';
 import { base, mechones, junta, aligera, azar } from './pelo.mjs';
 import { CARAS } from './caras.mjs';
+import { leePiel } from './piel.mjs';
 
 await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
 const PIEL = 0, PELO = 1, TELA = 2, TELA2 = 3, CUERO = 4, BRONCE = 5, OJO = 6, HUESO = 7, ESCAMAS = 8, ORO = 9; // orden de la paleta en src/personajes/modelo.js
@@ -226,8 +227,17 @@ const sombraCuerpo = (x, y, z) => Math.min(cu(x, y, z), tunicaSolida(x, y, z)), 
 const piezas = [], sdf = (nombre, f, min, max, paso, mat, pesos, tris, op = {}) => piezas.push({ nombre, f, min, max, paso, mat, pesos, tris, ...op }), malla = (nombre, hace, mat, tris, op = {}) => piezas.push({ nombre, hace, mat, tris, ...op });
 const K = ['a', 'b', 'c', 'd'], ropaCuello = (x, y, z) => tunicaSolida(x, y, z);
 for (const k of K) malla('cabeza_' + k, () => { const M = mallaCabeza(k); return { ...M, simple: true }; }, PIEL, [21000, 8500, 3400, 800], { color: colorPiel(k), ocl: (x, y, z) => Math.min(y > 1.45 ? F['cab_' + k](x, y, z) : 1, ropaCuello(x, y, z)), aoMin: 0.42, coste: 9 });
-malla('brazos', () => ({ ...mallaMiembros((x, y) => tBrazo(Math.abs(x), y) > 0.05 && Math.abs(x) > 0.2, (x, y) => tBrazo(Math.abs(x), y) > 0.085 && Math.abs(x) > 0.24), simple: true }), PIEL, [14000, 5600, 2300, 700], { color: colorPiel(), ocl: sombraCuerpo, aoMin: 0.4, coste: 9 });
-malla('brazos_pv', () => ({ ...mallaMiembros((x, y) => tBrazo(Math.abs(x), y) > 0.05 && Math.abs(x) > 0.2, (x, y) => tBrazo(Math.abs(x), y) > 0.07 && Math.abs(x) > 0.23), simple: true }), PIEL, [52000, 0, 0, 0], { color: colorPiel(), ocl: cu, aoMin: 0.45, coste: 10 });
+// Brazos y manos: vienen esculpidos de tools/piel; aquí se reflejan para el lado derecho y se recortan bajo la manga
+const LISTA = leePiel(), OTRO = { [H.brazoI]: H.brazoD, [H.anteI]: H.anteD, [H.manoI]: H.manoD, [H.claviI]: H.claviD };
+function mallaBrazos(desde) {
+  const B = LISTA.brazo, n = B.pos.length / 3, p = [], no = [], w = [], uv = [], c = [], tri = []; for (const s of [1, -1]) {
+    const o = p.length / 3; for (let i = 0; i < n; i++) { p.push(B.pos[i * 3] * s, B.pos[i * 3 + 1], B.pos[i * 3 + 2]); no.push(B.nor[i * 3] * s, B.nor[i * 3 + 1], B.nor[i * 3 + 2]); uv.push(B.uv[i * 2] * 0.5, B.uv[i * 2 + 1]); c.push(B.col[i * 4], B.col[i * 4 + 1], B.col[i * 4 + 2], B.col[i * 4 + 3]); w.push([0, 1, 2, 3].map((j) => { const h = B.hue[i * 4 + j]; return [s > 0 ? h : h >= DEDOI0 ? h + 15 : OTRO[h] ?? h, B.pes[i * 4 + j]]; })); }
+    const vale = (i) => tBrazo(B.pos[i * 3], B.pos[i * 3 + 1]) > desde && B.pos[i * 3] > 0.22; for (let t = 0; t < B.idx.length; t += 3) { const [a, b, d] = B.idx.subarray(t, t + 3); if (vale(a) || vale(b) || vale(d)) tri.push(o + a, o + (s > 0 ? b : d), o + (s > 0 ? d : b)); }
+  } return { p, n: no, w, uv, c, tri, simple: true };
+}
+const sinMano = (f) => (x, y, z) => mix(f(x, y, z), 1, smooth(-0.045, -0.005, V.dot(V.sub([Math.abs(x), y, z], REP.muneca), DA))); // la mano es otra: no la sombrea la de la base
+malla('brazos', () => mallaBrazos(0.085), PIEL, [22000, 7600, 2900, 760], { color: () => [1, 1, 1], ocl: sinMano(sombraCuerpo), aoMin: 0.4, coste: 9 });
+malla('brazos_pv', () => mallaBrazos(0.07), PIEL, [70000, 0, 0, 0], { color: () => [1, 1, 1], ocl: sinMano(cu), aoMin: 0.45, coste: 10 });
 malla('piernas', () => ({ ...mallaMiembros((x, y) => y < 0.70 && Math.abs(x) < 0.3, (x, y) => y < 0.665 && Math.abs(x) < 0.3), simple: true }), PIEL, [9500, 4200, 1800, 560], { color: colorPiel(), ocl: sombraCuerpo, aoMin: 0.4, coste: 9 });
 const op = { ocl: null };
 void op;
@@ -246,7 +256,7 @@ sdf('cinturon', cinto(0), [-0.23, 0.985, -0.15], [0.23, 1.07, 0.21], 0.0025, CUE
 sdf('cinturon_c', cinto(0.0345), [-0.23, 0.985, -0.15], [0.23, 1.07, 0.21], 0.0025, CUERO, pesoTorso, [4600, 2000, 850, 220], { color: manchado(0.3, 20), ocl: sombraCuerpo, err: 0.002 });
 sdf('grebas', grebas, [-0.24, 0.10, -0.08], [0.24, 0.60, 0.13], 0.0026, BRONCE, (x) => [[x > 0 ? H.piernaI : H.piernaD, 1]], [10000, 4200, 1700, 450], { color: manchado(0.25, 14), ocl: sombraCuerpo, err: 0.0012, isla: 0.01 });
 sdf('correas', correas, [-0.22, 0.14, -0.14], [0.22, 0.48, 0.12], 0.0028, CUERO, (x) => [[x > 0 ? H.piernaI : H.piernaD, 1]], [3200, 1400, 560, 120], { ocl: sombraCuerpo, err: 0.002, isla: 0.01 });
-sdf('munequeras', muneq, [-0.58, 0.97, -0.09], [0.58, 1.20, 0.10], 0.0022, CUERO, pesoCuerpo, [10500, 4200, 1500, 380], { color: manchado(0.35, 26), ocl: sombraCuerpo, err: 0.0008, isla: 0.01 });
+sdf('munequeras', muneq, [-0.58, 0.97, -0.09], [0.58, 1.20, 0.10], 0.0022, CUERO, (x) => [[x > 0 ? H.anteI : H.anteD, 1]], [10500, 4200, 1500, 380], { color: manchado(0.35, 26), ocl: sombraCuerpo, err: 0.0008, isla: 0.01 });
 const zk = [[-0.16, 1.50, -0.16], [0.16, 1.94, 0.24]], cabOcl = F.cab_a;
 sdf('casco_troyano', cascoTroyano(0), ...zk, 0.0022, BRONCE, P1(H.cabeza), [15000, 6500, 2800, 760], { color: manchado(0.25, 16), ocl: cabOcl, err: 0.0009 });
 sdf('casco_capitan', union(cascoTroyano(0.01), cuernos), ...zk, 0.0022, BRONCE, P1(H.cabeza), [17500, 7500, 3200, 860], { color: manchado(0.25, 16), ocl: cabOcl, err: 0.0009 });
@@ -269,23 +279,24 @@ function sinIslas(tri, n, minimo) { // quita trozos sueltos
 }
 const GASTA = { [BRONCE]: 0.55, [CUERO]: 0.60, [HUESO]: 0.25, [TELA]: 0.18, [ESCAMAS]: 0.3 };
 function esculpe(q) {
-  let pos, nor, idx, w = null; const listo = q.hace ? q.hace() : null;
+  let pos, nor, idx, w = null, uv = null, cl = null; const listo = q.hace ? q.hace() : null;
   if (listo && !listo.simple) { const n = listo.pes.length; return { nombre: q.nombre, mat: q.mat, pos: Float32Array.from(listo.pos), nor: Float32Array.from(listo.nor), col: Float32Array.from(listo.col), pes: listo.pes, idx: Uint32Array.from(listo.idx), idx1: Uint32Array.from(listo.idx1), idx2: Uint32Array.from(listo.idx2), idx3: Uint32Array.from(listo.idx3), n }; }
   const f = q.f;
-  if (listo) { pos = Float32Array.from(listo.p); nor = Float32Array.from(listo.n); idx = Uint32Array.from(listo.tri); w = listo.w; } else {
+  if (listo) { pos = Float32Array.from(listo.p); nor = Float32Array.from(listo.n); idx = Uint32Array.from(listo.tri); w = listo.w; if (listo.uv) { uv = Float32Array.from(listo.uv); cl = listo.c; } } else {
     const m = mallar(f, q.min, q.max, q.paso); idx = sinIslas(m.tri, m.pos.length / 3, q.isla ?? 0.04); if (!idx.length) throw new Error('pieza vacía: ' + q.nombre); pos = m.pos; nor = new Float32Array(pos.length); const vistos = new Uint8Array(pos.length / 3); for (const i of idx) if (!vistos[i]) { vistos[i] = 1; nor.set(gradiente(f, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], Math.max(0.0007, q.paso * 0.4)), i * 3); }
   }
-  const simplifica = (ind, t, err) => (ind.length <= t * 3 ? ind : MeshoptSimplifier.simplifyWithAttributes(ind, pos, 3, nor, 3, [0.35, 0.35, 0.35], null, t * 3, err, ['ErrorAbsolute'])[0]);
-  const i0 = simplifica(idx, q.tris[0], (q.err ?? 0.001) * 3), usados = Uint32Array.from(i0), [mapa, unicos] = MeshoptEncoder.reorderMesh(usados, true, true), P = new Float32Array(unicos * 3), N = new Float32Array(unicos * 3), W = [], col = new Float32Array(unicos * 4), ocl = q.ocl || f;
-  if (unicos > 65535) throw new Error('demasiados vértices'); for (let i = 0; i < mapa.length; i++) if (mapa[i] !== 0xffffffff) { for (let c = 0; c < 3; c++) { P[mapa[i] * 3 + c] = pos[i * 3 + c]; N[mapa[i] * 3 + c] = nor[i * 3 + c]; } if (w) W[mapa[i]] = [...w[i]]; }
-  pos = P; nor = N; let idx1 = new Uint32Array(0), idx2 = idx1, idx3 = idx1; if (q.tris[1]) { const [e1, e2, e3] = q.errs || [0.004, 0.010, 0.020]; idx1 = simplifica(usados, q.tris[1], e1); idx2 = simplifica(idx1, q.tris[2], e2); idx3 = simplifica(idx2, q.tris[3], e3); if (idx3.length > q.tris[3] * 3 * 1.5) idx3 = MeshoptSimplifier.simplifySloppy(idx2, pos, 3, null, q.tris[3] * 3, 0.3)[0]; }
+  const NU = () => { const n = pos.length / 3, a = new Float32Array(n * 5); for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) a[i * 5 + c] = nor[i * 3 + c]; a[i * 5 + 3] = uv[i * 2]; a[i * 5 + 4] = uv[i * 2 + 1]; } return a; };
+  const simplifica = (ind, t, err) => (ind.length <= t * 3 ? ind : uv ? MeshoptSimplifier.simplifyWithAttributes(ind, pos, 3, NU(), 5, [0.35, 0.35, 0.35, 0.5, 0.5], null, t * 3, err * 1.6, ['ErrorAbsolute'])[0] : MeshoptSimplifier.simplifyWithAttributes(ind, pos, 3, nor, 3, [0.35, 0.35, 0.35], null, t * 3, err, ['ErrorAbsolute'])[0]);
+  const i0 = simplifica(idx, q.tris[0], (q.err ?? 0.001) * 3), usados = Uint32Array.from(i0), [mapa, unicos] = MeshoptEncoder.reorderMesh(usados, true, true), P = new Float32Array(unicos * 3), N = new Float32Array(unicos * 3), W = [], col = new Float32Array(unicos * 4), U = uv && new Float32Array(unicos * 2), CL = uv && new Float32Array(unicos * 4), ocl = q.ocl || f;
+  if (unicos > 65535) throw new Error('demasiados vértices'); for (let i = 0; i < mapa.length; i++) if (mapa[i] !== 0xffffffff) { for (let c = 0; c < 3; c++) { P[mapa[i] * 3 + c] = pos[i * 3 + c]; N[mapa[i] * 3 + c] = nor[i * 3 + c]; } if (w) W[mapa[i]] = [...w[i]]; if (uv) { for (let c = 0; c < 2; c++) U[mapa[i] * 2 + c] = uv[i * 2 + c]; for (let c = 0; c < 4; c++) CL[mapa[i] * 4 + c] = cl[i * 4 + c]; } }
+  pos = P; nor = N; uv = U; let idx1 = new Uint32Array(0), idx2 = idx1, idx3 = idx1; if (q.tris[1]) { const [e1, e2, e3] = q.errs || [0.004, 0.010, 0.020]; idx1 = simplifica(usados, q.tris[1], e1); idx2 = simplifica(idx1, q.tris[2], e2); idx3 = simplifica(idx2, q.tris[3], e3); if (idx3.length > q.tris[3] * 3 * 1.5) idx3 = MeshoptSimplifier.simplifySloppy(idx2, pos, 3, null, q.tris[3] * 3, 0.3)[0]; }
   for (let i = 0; i < unicos; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], g = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]; let o = 0, pt = 0;
     for (const [d, k] of [[0.006, 0.7], [0.014, 1], [0.03, 0.9], [0.06, 0.7]]) { const a = [x + g[0] * d, y + g[1] * d, z + g[2] * d], e = f ? Math.min(ocl(...a), f(...a)) : ocl(...a); o += k * clamp(1 - e / d, 0, 1.2); pt += k; }
     let fi = 0; if (f) { const h = 0.0022, m = Math.max(0.3, Math.min(1.2, f(x + g[0] * h, y + g[1] * h, z + g[2] * h) / h)), v = -f(x - g[0] * h, y - g[1] * h, z - g[2] * h) / (h * m); fi = smooth(0.80, 0.25, v); } // aristas: ahí se gasta el cuero y brilla el bronce
-    const ao = clamp(1 - 0.92 * o / pt, 0.08, 1), c = (q.color ? q.color(x, y, z) : [1, 1, 1]).map((v) => v * (1 + fi * (GASTA[q.mat] || 0))); col.set([c[0], c[1], c[2], q.aoMin ? mix(q.aoMin, 1, smooth(0.05, 0.95, ao)) : ao], i * 4); if (!w) W[i] = q.pesos(x, y, z);
+    const ao = clamp(1 - 0.92 * o / pt, 0.08, 1), c = (q.color ? q.color(x, y, z) : [1, 1, 1]).map((v, j) => v * (1 + fi * (GASTA[q.mat] || 0)) * (uv ? CL[i * 4 + j] : 1)); col.set([c[0], c[1], c[2], (q.aoMin ? mix(q.aoMin, 1, smooth(0.05, 0.95, ao)) : ao) * (uv ? CL[i * 4 + 3] : 1)], i * 4); if (!w) W[i] = q.pesos(x, y, z);
   }
-  return { nombre: q.nombre, mat: q.mat, pos, nor, col, pes: W, idx: usados, idx1, idx2, idx3 };
+  return { nombre: q.nombre, mat: q.mat, pos, nor, col, uv, pes: W, idx: usados, idx1, idx2, idx3 };
 }
 
 // ------------------------------------------------------------------ exportación
@@ -303,7 +314,7 @@ function exportar(r) {
     for (let c = 0; c < 3; c++) { qp[i * 3 + c] = Math.round((pos[i * 3 + c] - mn[c]) / (mx[c] - mn[c] || 1) * 65535); qn[i * 3 + c] = Math.round(clamp(nor[i * 3 + c], -1, 1) * 1023) + 1023; } for (let c = 0; c < 4; c++) qc[i * 4 + c] = clamp(Math.round(col[i * 4 + c] * (c < 3 ? 128 : 255)), 0, 255);
     const w = pes[i].filter((q) => q[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 4), s = w.reduce((a, q) => a + q[1], 0); if (!w.length) throw new Error('vértice sin hueso en ' + r.nombre); let resto = 255; w.forEach((q, j) => { const v = j === w.length - 1 ? resto : Math.min(resto, Math.round(q[1] / s * 255)); qi[i * 4 + j] = q[0]; qw[i * 4 + j] = v; resto -= v; });
   }
-  const e = { n: r.nombre, v: n, mat: r.mat, min: mn, max: mx, p: escribe(delta(qp, 3)), no: escribe(delta(qn, 3)), c: escribe(delta(qc, 4)), i: escribe(delta(qi, 4)), w: escribe(delta(qw, 4)), t: [], k: [] }; for (const l of [r.idx, r.idx1, r.idx2, r.idx3]) { e.t.push(l.length); e.k.push(escribe(delta(Uint16Array.from(l), 1))); } if (r.x) e.x = r.x;
+  const e = { n: r.nombre, v: n, mat: r.mat, min: mn, max: mx, p: escribe(delta(qp, 3)), no: escribe(delta(qn, 3)), c: escribe(delta(qc, 4)), i: escribe(delta(qi, 4)), w: escribe(delta(qw, 4)), t: [], k: [] }; for (const l of [r.idx, r.idx1, r.idx2, r.idx3]) { e.t.push(l.length); e.k.push(escribe(delta(Uint16Array.from(l), 1))); } if (r.x) e.x = r.x; if (r.uv) e.u = escribe(delta(Uint16Array.from(r.uv, (v) => Math.round(clamp(v, 0, 1) * 65535)), 2));
   partes.push(e); totV += n; totT += r.idx.length / 3; console.log(r.nombre.padEnd(24), 'v', String(n).padStart(6), ' niveles', [r.idx, r.idx1, r.idx2, r.idx3].map((l) => String(l.length / 3).padStart(6)).join(' '));
 }
 
@@ -333,7 +344,7 @@ if (!isMainThread) { parentPort.on('message', (i) => parentPort.postMessage([i, 
   writeFileSync(copia, serialize(Object.fromEntries(hechas.map((r) => [r.nombre, r])))); for (const r of hechas) exportar(r); for (const k of K) exportar(ojos(k)); exportar(capa());
   const datos = gzipSync(Buffer.concat(bloques), { level: 9 }), r4 = (k, v) => (typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(5) : v), oj = [0, 1, 2].map((c) => hueso(CUERPO.a, 'eye.L')[c]), mandi = hueso(CUERPO.a, 'jaw');
   mkdirSync(new URL('../src/datos/', import.meta.url), { recursive: true });
-  writeFileSync(new URL('../src/datos/personajes.js', import.meta.url), `// Generado por tools/esculpir.mjs. No editar a mano.\nexport const PARTES = ${JSON.stringify(partes, r4)};\nexport const REPOSO = ${JSON.stringify({ ...REP, clavicula: hueso(CUERPO.a, 'clavicle.L'), ojo: oj, mandibula: mandi }, r4)};\nexport const MANO = ${JSON.stringify(gestos(FORMA.a), r4)};\nexport const BIN = '${datos.toString('base64')}';\n`);
+  writeFileSync(new URL('../src/datos/personajes.js', import.meta.url), `// Generado por tools/esculpir.mjs. No editar a mano.\nexport const PARTES = ${JSON.stringify(partes, r4)};\nexport const REPOSO = ${JSON.stringify({ ...REP, clavicula: hueso(CUERPO.a, 'clavicle.L'), ojo: oj, mandibula: mandi }, r4)};\nexport const MANO = ${JSON.stringify(LISTA.brazo.extra.mano, r4)};\nexport const BIN = '${datos.toString('base64')}';\n`);
   console.log('total', totV, 'vértices', totT, 'triángulos', (datos.length / 1024).toFixed(0), 'KB gzip'); process.exit(0);
 }
 void DEDOI0; void ORO;

@@ -1,7 +1,7 @@
 // Armas de bronce. Todas se modelan con la empuñadura en el origen y apuntando a +z.
 // Eje x: hacia los nudillos (el filo). Se cuelgan del hueso de la mano.
 import * as THREE from '../../vendor/three.min.js';
-import { AGARRE, REPOSO } from './esqueleto.js';
+import { AGARRE, REPOSO, CRUZA } from './esqueleto.js';
 import { mezcla, suave, TAU } from '../nucleo/mates.js';
 
 const CUERO = 4, BRONCE = 5, HUESO = 7, ORO = 9, PELO = 1, TELA2 = 3;
@@ -59,7 +59,7 @@ const HACE = {
 const geos = {};
 export const geoArma = (n) => geos[n] || (geos[n] = HACE[n]());
 // Bases de cada mano: x = dirección del antebrazo, z = eje de lo que se empuña
-const d = AGARRE.map((_, i) => { const s = i ? -1 : 1, x = new THREE.Vector3(0.6397 * s, -0.7687, 0).normalize(), z = new THREE.Vector3(0, 0, 1), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(AGARRE[i].clone().sub(REPOSO[i ? 10 : 7])); });
+const d = AGARRE.map((_, i) => { const s = i ? -1 : 1, d0 = new THREE.Vector3(0.6397 * s, -0.7687, 0).normalize(), x = d0.clone().setZ(-CRUZA).normalize(), z = d0.clone().multiplyScalar(CRUZA).setZ(1).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(AGARRE[i].clone().sub(REPOSO[i ? 10 : 7])); });
 export function cuelga(per, nombre, mano, giro = null) { // mano: 0 izquierda, 1 derecha
   const m = new THREE.Mesh(geoArma(nombre), per.mat); m.matrixAutoUpdate = false; m.castShadow = true; m.receiveShadow = true; m.userData.hueso = mano ? 10 : 7; m.userData.base = giro ? d[mano].clone().multiply(giro) : d[mano]; m.userData.mano = mano; m.userData.nombre = nombre; per.raiz.add(m); (per.armas ||= []).push(m); return m;
 }

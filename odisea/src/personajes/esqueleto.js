@@ -19,14 +19,16 @@ const _m = new THREE.Matrix4(), _x = V(), _y = V(), _z = V(), EX = V(1, 0, 0), E
 const base = (dir, eje, q) => { _x.copy(dir).normalize(); _y.copy(eje).addScaledVector(_x, -eje.dot(_x)); if (_y.lengthSq() < 1e-8) _y.set(_x.y, -_x.x, 0.01).addScaledVector(_x, 0); _y.normalize(); _z.crossVectors(_x, _y); return q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); };
 const inv = (dir, eje) => base(dir, eje, new THREE.Quaternion()).invert();
 
+// La empuñadura cruza la palma en diagonal: del pliegue del índice al talón de la mano
+export const CRUZA = 0.30;
 const LADO = [1, -1].map((s) => {
   const h = V(HOMBRO.x * s, HOMBRO.y, HOMBRO.z), c = V(CODO.x * s, CODO.y, CODO.z), m = V(MUNECA.x * s, MUNECA.y, MUNECA.z);
   const dB = c.clone().sub(h), dA = m.clone().sub(c), polo = V(0.35 * s, 0, -1), ejeB = V().crossVectors(dB, polo);
   const dir = dA.clone().normalize(), palma = V(dir.y * s, -dir.x * s, 0).normalize();
-  const agarre = dir.clone().multiplyScalar(0.079).addScaledVector(palma, 0.0265); // centro del puño; el arma apunta a +z
+  const agarre = dir.clone().multiplyScalar(0.076).addScaledVector(palma, 0.036); // centro del puño; el arma apunta a +z, algo hacia los dedos
   const mu = V(MUSLO.x * s, MUSLO.y, MUSLO.z), ro = V(RODILLA.x * s, RODILLA.y, RODILLA.z), to = V(TOBILLO.x * s, TOBILLO.y, TOBILLO.z);
   const dM = ro.clone().sub(mu), dP = to.clone().sub(ro), ejeP = V().crossVectors(V(0, -1, 0), V(0, 0, 1));
-  return { lB: dB.length(), lA: dA.length(), iB: inv(dB, ejeB), iA: inv(dA, ejeB), iManoArma: inv(dA, V(0, 0, 1)), agarre, palma, dir, lM: dM.length(), lP: dP.length(), iM: inv(dM, ejeP), iP: inv(dP, ejeP) };
+  return { lB: dB.length(), lA: dA.length(), iB: inv(dB, ejeB), iA: inv(dA, ejeB), iManoArma: inv(dir.clone().addScaledVector(EZ, -CRUZA), V(0, 0, 1).addScaledVector(dir, CRUZA)), agarre, palma, dir, lM: dM.length(), lP: dP.length(), iM: inv(dM, ejeP), iP: inv(dP, ejeP) };
 });
 export const AGARRE = LADO.map((l, i) => l.agarre.clone().add(REPOSO[i ? 10 : 7]));
 export const LARGO = { muslo: LADO[0].lM, pierna: LADO[0].lP, brazo: LADO[0].lB, ante: LADO[0].lA };

@@ -2,6 +2,7 @@
 import { uBlason } from '../graficos/blasones.js';
 import * as THREE from '../../vendor/three.min.js';
 import { PARTES, BIN, REPOSO } from '../datos/personajes.js';
+import { PIEL as TEXTURAS } from '../datos/piel.js';
 import { Esqueleto } from './esqueleto.js';
 
 let piezas = null;
@@ -14,12 +15,24 @@ export async function cargaPiezas() {
   if (piezas) return;
   const crudo = Uint8Array.from(atob(BIN), (c) => c.charCodeAt(0));
   const b = new Uint8Array(await new Response(new Blob([crudo]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  piezas = {};
+  piezas = {}; await cargaTexturas();
   for (const p of PARTES) {
     const q = integra(b, p.p, p.v, 3, true), pos = new Float32Array(p.v * 3), n = integra(b, p.no, p.v, 3, true), nor = new Int16Array(p.v * 3);
     for (let i = 0; i < pos.length; i++) { pos[i] = p.min[i % 3] + q[i] / 65535 * (p.max[i % 3] - p.min[i % 3]); nor[i] = (n[i] - 1023) * 32; }
-    piezas[p.n] = { v: p.v, mat: p.mat, pos, nor, x: p.x, col: integra(b, p.c, p.v, 4, false), idx: integra(b, p.i, p.v, 4, false), pes: integra(b, p.w, p.v, 4, false), t: p.t.map((n2, k) => integra(b, p.k[k], n2, 1, true)) };
+    piezas[p.n] = { v: p.v, mat: p.mat, pos, nor, x: p.x, uv: p.u === undefined ? null : integra(b, p.u, p.v, 2, true), col: integra(b, p.c, p.v, 4, false), idx: integra(b, p.i, p.v, 4, false), pes: integra(b, p.w, p.v, 4, false), t: p.t.map((n2, k) => integra(b, p.k[k], n2, 1, true)) };
   }
+}
+
+// Relieve y color de la piel de manos y cara, uno al lado del otro. En el relieve: pendiente en u y en v, huecos.
+const uPielR = { value: null }, uPielC = { value: null }, uPielE = { value: new THREE.Vector2(1, 1) };
+async function cargaTexturas() {
+  const T = 1024, R = new Uint8Array(T * 2 * T * 4), C = new Uint8Array(T * 2 * T * 4); for (let i = 0; i < R.length; i += 4) { R[i] = R[i + 1] = 128; R[i + 2] = R[i + 3] = 255; C[i] = C[i + 1] = C[i + 2] = 170; C[i + 3] = 255; }
+  const lee = async (s) => { const im = await createImageBitmap(new Blob([Uint8Array.from(atob(s), (c) => c.charCodeAt(0))], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); im.close?.(); return x.getImageData(0, 0, c.width, c.height).data; };
+  await Promise.all(['mano', 'cara'].map(async (z, k) => {
+    const t = TEXTURAS[z]; if (!t) return; const [r, c] = await Promise.all([lee(t.r), lee(t.c)]); uPielE.value.setComponent(k, t.esc);
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const o = ((T - 1 - y) * T * 2 + k * T + x) * 4, a = (y * T * 3 + x) * 4, b = (y * T + x) * 4; R[o] = r[a]; R[o + 1] = r[a + T * 4]; R[o + 2] = r[a + T * 8]; C[o] = c[b]; C[o + 1] = c[b + 1]; C[o + 2] = c[b + 2]; }
+  }));
+  for (const [u, d] of [[uPielR, R], [uPielC, C]]) { const t = new THREE.DataTexture(d, T * 2, T); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; u.value = t; }
 }
 
 // Une varias piezas en una sola malla (una llamada de dibujo) con cuatro niveles de detalle.
@@ -30,15 +43,15 @@ export function geometria(lista) {
   const clave = lista.join('|'); if (modelos.has(clave)) return modelos.get(clave);
   const ps = lista.map((n) => { if (!piezas[n]) throw new Error('No existe la pieza ' + n); return piezas[n]; });
   const n = ps.reduce((a, p) => a + p.v, 0);
-  const pos = new Float32Array(n * 3), nor = new Int16Array(n * 4), col = new Uint8Array(n * 4), idx = new Uint8Array(n * 4), pes = new Uint8Array(n * 4), mat = new Uint8Array(n * 4);
+  const pos = new Float32Array(n * 3), nor = new Int16Array(n * 4), col = new Uint8Array(n * 4), idx = new Uint8Array(n * 4), pes = new Uint8Array(n * 4), mat = new Uint8Array(n * 4), uv = new Uint16Array(n * 2);
   const ind = [0, 1, 2, 3].map((k) => new (n > 65535 ? Uint32Array : Uint16Array)(ps.reduce((a, p) => a + p.t[k].length, 0))), oi = [0, 0, 0, 0]; let o = 0;
   for (const p of ps) {
-    pos.set(p.pos, o * 3); col.set(p.col, o * 4); idx.set(p.idx, o * 4); pes.set(p.pes, o * 4);
+    pos.set(p.pos, o * 3); col.set(p.col, o * 4); idx.set(p.idx, o * 4); pes.set(p.pes, o * 4); if (p.uv) uv.set(p.uv, o * 2);
     for (let i = 0; i < p.v; i++) for (let c = 0; c < 4; c++) { const q = (o + i) * 4 + c; if (c < 3) nor[q] = p.nor[i * 3 + c]; mat[q] = c ? (p.x ? p.x[i * 3 + c - 1] : 128) : p.mat; }
     for (let k = 0; k < 4; k++) { const t = p.t[k], s = ind[k]; for (let i = 0; i < t.length; i++) s[oi[k]++] = t[i] + o; }
     o += p.v;
   }
-  const at = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 4, true), aColor: new THREE.BufferAttribute(col, 4, true), aMat: new THREE.BufferAttribute(mat, 4), skinIndex: new THREE.BufferAttribute(idx, 4), skinWeight: new THREE.BufferAttribute(pes, 4, true) }; at.aMat.gpuType = THREE.FloatType;
+  const at = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 4, true), aColor: new THREE.BufferAttribute(col, 4, true), aMat: new THREE.BufferAttribute(mat, 4), aUv: new THREE.BufferAttribute(uv, 2, true), skinIndex: new THREE.BufferAttribute(idx, 4), skinWeight: new THREE.BufferAttribute(pes, 4, true) }; at.aMat.gpuType = THREE.FloatType;
   const r = ind.map((l) => { if (!l.length) return null; const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(l, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.5); return g; });
   r[1] ||= r[0]; r[2] ||= r[1]; r[3] ||= r[2]; modelos.set(clave, r); return r;
 }
@@ -107,12 +120,13 @@ const PATRON = /* glsl */`
  float dOjo=length(vViewPosition), cerca=uDetalle*clamp(1.5-dOjo*.16,0.,1.), medio=uDetalle*clamp(2.2-dOjo*.10,0.,1.); vec3 gm=vec3(0.); vec3 POLVO=vec3(.112,.092,.070);
  if(mt==0){ // piel: poros, pliegues, manchas, venas en brazos y piernas, sudor y polvo
   vec4 g=r4(q*150.), m=r4(q*31.), b=r4(q*9.); float miembro=max(smoothstep(.235,.27,abs(q.x)),1.-smoothstep(.62,.68,q.y)); gr=g.xyz*(150.*.00016)+m.xyz*(31.*.0004);
+  vec2 ux=dFdx(vPiel),uy=dFdy(vPiel); if(vPiel.x+vPiel.y>.002){ float ca=step(.5,vPiel.x); vec4 t=texture(uPielR,vPiel); vec2 pd=(t.xy*255.-128.)/127.*mix(uPielE.x,uPielE.y,ca)*.001; hh=vec2(dot(pd,ux*vec2(2.,1.)),dot(pd,uy*vec2(2.,1.)))*medio; bas*=texture(uPielC,vPiel).rgb*1.5; espec*=.4+.6*t.b; miembro=0.; gr*=.35; if(ca<.5&&vPiel.y>.924&&vPiel.x<.125){ rug=.30; espec=1.; } }
   bas*=mix(vec3(.80,.74,.71),vec3(1.16,1.15,1.14),m.w)*(.88+.24*g.w); bas*=mix(vec3(1.),vec3(1.05,.93,.90),smoothstep(.45,.75,b.w)); 
   #if DETALLE>1
   vec4 p=r4(q*430.), c=c4(q*330.); gr+=p.xyz*(430.*.000075)+c.xyz*(330.*.000085); bas*=.90+.13*c.w; rug+=(p.w-.5)*.10;
   vec4 v=r4(vec3(q.x*20.,q.y*13.,q.z*24.)+m.xyz*.10); float ve=smoothstep(.055,.0,abs(v.w-.5))*miembro; gr+=v.xyz*sign(.5-v.w)*ve*.045; bas*=mix(vec3(1.),vec3(.80,.88,.92),ve*.9);
   #endif
-  float suc=smoothstep(.50,.80,b.w*.55+m.w*.35+g.w*.12+.20*(1.-smoothstep(.05,.45,q.y))+.05*miembro); bas=mix(bas,POLVO*(.7+.6*g.w),suc*.55); rug+=.20*suc+(m.w-.5)*.10-.13*smoothstep(.55,.35,b.w); espec=.85+.4*g.w-.4*suc; }
+  float suc=smoothstep(.50,.80,b.w*.55+m.w*.35+g.w*.12+.20*(1.-smoothstep(.05,.45,q.y))+.05*miembro); bas=mix(bas,POLVO*(.7+.6*g.w),suc*.55); rug+=.20*suc+(m.w-.5)*.10-.13*smoothstep(.55,.35,b.w); espec*=.85+.4*g.w-.4*suc; }
  else if(mt==1){ vec4 p=r4(vec3(q.x*430.,q.y*60.,q.z*430.)); gr=p.xyz*vec3(430.,60.,430.)*.00028; bas*=.70+1.7*p.w*p.w; rug+=.12*(p.w-.5); espec=1.; }
  else if(mt==2||mt==3){ // lana y lino: caída, arrugas, hilo irregular, cenefas, desgaste y barro
   vec4 w=r4(q*9.), a=r4(vec3(q.x*21.,q.y*5.5,q.z*21.)+w.xyz*.35), g=r4(vec3(q.x*62.,q.y*31.,q.z*62.)); gm=a.xyz*vec3(21.,5.5,21.)*.0052+g.xyz*vec3(62.,31.,62.)*.00085;
@@ -163,18 +177,18 @@ void RE_Direct_Piel(const in IncidentLight directLight,const in vec3 geometryPos
 `;
 
 export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0 } = {}) {
-  const pal = COL.map((c, i) => new THREE.Color(paleta[i] || c));
+  const pal = COL.map((c, i) => new THREE.Color(paleta[i] || c)); { const p = pal[0], l = p.r * 0.2126 + p.g * 0.7152 + p.b * 0.0722; p.lerp(new THREE.Color(l, l, l), 0.30).multiplyScalar(1.12); } // tez morena, no anaranjada
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1 });
   const niv = detalle === false ? 0 : detalle === true ? 2 : detalle; m.defines = { DETALLE: niv };
   const luces = { uLuzP: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLuzC: { value: [new THREE.Vector3(), new THREE.Vector3()] } };
-  const u = { ...luces, uPal: { value: pal }, uRM: { value: RM.map((r) => new THREE.Vector2(...r)) }, uSangre: { value: manchas }, uFlash: { value: 0 }, uTiempo: uGlobal.uTiempo, uDetalle: uGlobal.uDetalle, uBorde: uGlobal.uBorde, uRelleno: uGlobal.uRelleno, uRuido, uCel, uBlason, uEsc: { value: 0 }, uZig: { value: 0 } };
+  const u = { ...luces, uPal: { value: pal }, uRM: { value: RM.map((r) => new THREE.Vector2(...r)) }, uSangre: { value: manchas }, uFlash: { value: 0 }, uTiempo: uGlobal.uTiempo, uDetalle: uGlobal.uDetalle, uBorde: uGlobal.uBorde, uRelleno: uGlobal.uRelleno, uRuido, uCel, uBlason, uPielR, uPielC, uPielE, uEsc: { value: 0 }, uZig: { value: 0 } };
   m.userData.u = u;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, uMundoRef);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aColor; attribute vec4 aMat; varying vec4 vCol; varying float vMat; varying vec3 vRest; varying vec3 vMunP; varying vec3 vOjo;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aColor; attribute vec4 aMat; attribute vec2 aUv; varying vec2 vPiel; varying vec4 vCol; varying float vMat; varying vec3 vRest; varying vec3 vMunP; varying vec3 vOjo;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n vMunP=(modelMatrix*vec4(transformed,1.)).xyz;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol=vec4(aColor.rgb*1.992,aColor.a); vMat=aMat.x; vOjo=aMat.yzw/255.; vRest=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uBlason; uniform float uEsc,uZig; uniform vec3 uPal[10]; uniform vec2 uRM[10]; uniform float uSangre,uFlash,uTiempo,uDetalle,uBorde,uRelleno; varying vec4 vCol; varying float vMat; varying highp vec3 vRest; varying vec3 vMunP; varying vec3 vOjo; float gEspec=1.,gHoja=0.; uniform vec3 uLuzP[2],uLuzC[2],uDinP[3],uDinC[3];\n${RUIDO}`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol=vec4(aColor.rgb*1.992,aColor.a); vMat=aMat.x; vOjo=aMat.yzw/255.; vRest=position; vPiel=aUv;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uBlason,uPielR,uPielC; uniform vec2 uPielE; varying highp vec2 vPiel; uniform float uEsc,uZig; uniform vec3 uPal[10]; uniform vec2 uRM[10]; uniform float uSangre,uFlash,uTiempo,uDetalle,uBorde,uRelleno; varying vec4 vCol; varying float vMat; varying highp vec3 vRest; varying vec3 vMunP; varying vec3 vOjo; float gEspec=1.,gHoja=0.; uniform vec3 uLuzP[2],uLuzC[2],uDinP[3],uDinC[3];\n${RUIDO}`)
       .replace('#include <color_fragment>', `${PATRON}
         float sg=smoothstep(.62-.3*uSangre,.70-.3*uSangre,n3(q*14.)*.7+n3(q*47.)*.3)*step(.01,uSangre)*(mt>9?.35:1.); bas=mix(bas,vec3(.055,.004,.003),sg*.9); rug=mix(rug,.28,sg);
         diffuseColor.rgb=bas; gEspec=espec;`)
