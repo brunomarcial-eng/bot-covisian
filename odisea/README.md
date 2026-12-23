@@ -42,7 +42,9 @@ A un carro no se le para: se esquiva de lado y se tira al auriga, tú o tus arqu
 
 Todo se hace con el botón de las ondas. Al pulsarlo, Odiseo llama a los suyos y el botón se queda encendido en naranja; mientras lo esté, toca la pantalla (o apunta y haz clic) en un enemigo, un tejado, una puerta o un sitio, y tus hombres van. Si lo pulsas otra vez, vuelven a tu lado. Los escudos los levantan solos. Aguantan sin ti, pero no ganan sin ti.
 
-Se guarda el avance al empezar cada parte. En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, volumen, voces de las cinemáticas (sí o no) y calidad gráfica.
+La partida se guarda sola: al empezar cada cinemática y en cada hito de las misiones (una puerta que cae, una oleada rechazada, una soga cortada…). Arriba aparece «Partida guardada». Si caes, o si vuelves otro día y pulsas Continuar, sigues desde ese momento con la vida llena.
+
+En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, volumen, voces de las cinemáticas (sí o no) y calidad gráfica.
 
 ### Vida y flechas
 
@@ -90,6 +92,8 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 El argumento viene de la tradición homérica, de dominio público. Homero cuenta el caballo y nombra la casa de Deífobo (*Odisea*, VIII); la barricada, las zonas y los combates concretos son invención del juego. El canto tercero sigue la *Odisea*, IX, 39-61: el saqueo de Ísmaro, los hombres que no quisieron marcharse, los refuerzos que llegan al alba, los seis caídos de cada nave y la triple llamada a los muertos; Marón y su vino están en IX, 196-211. Eufemo aparece en la *Ilíada* (II, 846) como jefe de los cícones aliados de Troya; que vuelva a casa a tiempo de esta batalla, el ariete, los cautivos y el duelo son añadidos. Los personajes, sus caras, el vestuario, la arquitectura, los diálogos, la música y el diseño del caballo son originales. No se usa ningún material de películas ni la imagen de ningún actor.
 
 Los cuerpos parten de la malla base de MakeHuman, publicada como dominio público (CC0 1.0), y están modificados: proporciones, rasgos, barbas y peinados son propios. El detalle está en `tools/base/CC0-LICENCIA.md`.
+
+Las manos de Odiseo y las caras parten de [MHR](https://github.com/facebookresearch/MHR), de Meta (licencia Apache 2.0, copia en `vendor/MHR.LICENSE.txt`), y están modificadas; el proceso está en `tools/piel/LEEME.md`. Ninguna cara representa a una persona real.
 
 Movimiento: parte de los clips viene de [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0 1.0) y parte de la base de captura de movimiento de Carnegie Mellon, de uso libre. *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
 
