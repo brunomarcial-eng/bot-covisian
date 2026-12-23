@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.min.js';
 import { Pantalla } from './nucleo/pantalla.js';
 import { creaMundo } from './mundo/mundo.js';
 import { creaIsmaro, baseNav } from './mundo/ismaro.js';
+import { creaLoto } from './mundo/loto.js';
 import { Imagen, CALIDADES } from './graficos/imagen.js';
 import { uMundo } from './graficos/materiales.js';
 import { cargaPiezas, uGlobal } from './personajes/modelo.js';
@@ -48,8 +49,13 @@ class Juego {
     if (!Q.has('mudo')) await this.son.fabrica((p) => avisa(0.89 + 0.10 * p, 'Afinando la lira')); this.tamano(); this.menuEscena(); avisa(1, 'Listo');
   }
   // ------------------------------------------------------------ escenarios
-  // Ísmaro se levanta la primera vez que hace falta; después los dos mundos conviven y solo uno está a la vista
-  async levanta(n, avisa = () => {}) { if (n !== 3 || this.mundos[3]) return; await cargaCorceles(); const M = await creaIsmaro(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -79, 60, 0.5, baseNav); avisa(0.96, 'Formando a los hombres'); await new Promise((r) => setTimeout(r)); for (const h of M.hojas) h.col.activa = false; nav.construye(); for (const h of M.hojas) h.col.activa = true; nav.repasa(-3, 3, -21, -18.5); M.nav = nav; M.raiz.visible = false; this.mundos[3] = M; }
+  // Cada isla se levanta la primera vez que hace falta. Troya se queda siempre; de las islas, solo una a la vez en memoria
+  suelta(n) { const M = this.mundos[n]; if (!M) return; if (this.M === M) this.usaMundo(1); delete this.mundos[n]; if (n === 3) this.guion.saqueo = null; else this.guion.loto = null; M.raiz.removeFromParent(); M.raiz.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+  async levanta(n, avisa = () => {}) {
+    if (n < 3 || this.mundos[n]) return; this.suelta(n === 3 ? 4 : 3); if (n === 3) return this.levantaIsmaro(avisa);
+    const M = await creaLoto(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -123, 60, 0.5, M.bases); avisa(0.96, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); nav.construye(); M.nav = nav; M.raiz.visible = false; this.mundos[4] = M;
+  }
+  async levantaIsmaro(avisa) { await cargaCorceles(); const M = await creaIsmaro(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -79, 60, 0.5, baseNav); avisa(0.96, 'Formando a los hombres'); await new Promise((r) => setTimeout(r)); for (const h of M.hojas) h.col.activa = false; nav.construye(); for (const h of M.hojas) h.col.activa = true; nav.repasa(-3, 3, -21, -18.5); M.nav = nav; M.raiz.visible = false; this.mundos[3] = M; }
   usaMundo(n) { const M = this.mundos[n]; if (this.M === M) return; this.guion.borra(); this.guion.guerra.sale(); const V = this.M; V.raiz.visible = false; V.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.M = M; M.raiz.visible = true; this.col = M.col; this.horno = M.horno; this.nav = M.nav; this.cielo.mar = M.mar; M.fuego.pon(M.llamas); if (this.cielo.actual) this.cielo.aplica(this.cielo.actual); }
   // Si se llega andando hasta los pies de alguien, aunque esté más alto (terrazas y cuestas de Ísmaro)
   alcanzable(g) { const { nav } = this; if (!g || this.M.n !== 3) return false; const k = nav.i(g.p.x, g.p.z); return k >= 0 && !!nav.lib[k] && Math.abs(nav.h[k] - g.p.y) < 0.9; }

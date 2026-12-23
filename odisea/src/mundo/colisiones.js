@@ -1,6 +1,6 @@
 // Colisiones: cajas giradas en planta sobre una rejilla. Sirve para caminar, ver, disparar y hornear luz.
 export class Colisiones {
-  constructor(celda = 4) { this.c = celda; this.cajas = []; this.rej = new Map(); this.altura = () => 0; this._m = 0; }
+  constructor(celda = 4) { this.c = celda; this.cajas = []; this.rej = new Map(); this.altura = () => 0; this.limite = null; this._m = 0; }
   // op: vista=false (no tapa la vista ni la luz), paso=false (se atraviesa), tipo
   caja(cx, cz, hx, hz, y0, y1, giro = 0, op = {}) {
     const b = { cx, cz, hx, hz, y0, y1, s: Math.sin(giro), k: Math.cos(giro), vista: op.vista !== false, paso: op.paso !== false, activa: true, m: 0, ...op };
@@ -46,6 +46,7 @@ export class Colisiones {
       }
       if (!mov) break;
     }
+    if (this.limite) this.limite(p, r); // riberas, barrancos y maleza cerrada: cada isla dice por dónde no se pasa
     return toca;
   }
   // ¿Hay algo sólido dentro de este cilindro?

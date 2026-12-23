@@ -58,17 +58,18 @@ export function materialMundo(tex, op = {}) {
 
 // Suelo de campo: tierra, hierba y arena mezcladas por altura del grano, sin cortes a la vista.
 // aTinte lleva los pesos: r hierba, g arena, b humedad
-export function materialTerreno(tierra, hierba, arena) {
+// roca: aflora donde la cuesta es fuerte, proyectada de lado para que no se estire
+export function materialTerreno(tierra, hierba, arena, roca = null) {
   const m = materialMundo(tierra, {}), base = m.onBeforeCompile; m.onBeforeCompile = (s) => {
-    base(s); Object.assign(s.uniforms, { mHie: { value: hierba.color }, nHie: { value: hierba.normal }, mAre: { value: arena.color }, nAre: { value: arena.normal } });
+    base(s); if (roca) Object.assign(s.uniforms, { mRoc: { value: roca.color }, nRoc: { value: roca.normal } }); Object.assign(s.uniforms, { mHie: { value: hierba.color }, nHie: { value: hierba.normal }, mAre: { value: arena.color }, nAre: { value: arena.normal } });
     const f = s.fragmentShader, a = f.indexOf('vec4 tx=texture2D(map,vMapUv)'), b = f.indexOf(';', f.indexOf('diffuseColor.rgb*=tx.rgb*vTinte', a)) + 1;
     s.fragmentShader = f.slice(0, a) + `
         vec2 uH=vMun.xz*${(1 / 2.3).toFixed(4)},uA=vMun.xz*.2; vec4 tx=texture2D(map,vMapUv),t1=texture2D(mHie,uH),t2=texture2D(mAre,uA),tn=texture2D(normalMap,vNormalMapUv),n1=texture2D(nHie,uH),n2=texture2D(nAre,uA);
         float mac=.5+.5*sin(vMun.x*.21+sin(vMun.z*.17)*2.)*sin(vMun.z*.19+vMun.y*.33+1.7*sin(vMun.x*.11)), gr=t2.g*1.2-.7+tn.a*.5-.2;
         float wh=smoothstep(.36,.64,vTinte.r*.5+(n1.a-.5)*.42+(mac-.5)*.22), wa=smoothstep(.34,.66,vTinte.g*.5+gr*.30+(mac-.5)*.26);
         float dL=smoothstep(9.,42.,distance(vMun,cameraPosition)); vec3 t3=texture2D(mHie,uH*.099+.3).rgb; float lej=t3.g; t1.rgb=mix(t1.rgb,t3,dL*.8); n1.xyz=mix(n1.xyz,vec3(.5,.5,1.),dL*.6);
-        tx=mix(mix(tx,t1,wh),t2,wa); tn=mix(mix(tn,n1,wh),n2,wa); float cav=tn.a;
+        tx=mix(mix(tx,t1,wh),t2,wa); tn=mix(mix(tn,n1,wh),n2,wa);${roca ? ` vec3 nW=abs(inverseTransformDirection(normalize(vNormal),viewMatrix)); float wr=smoothstep(.80,.62,nW.y+(mac-.5)*.10); if(wr>.003){ float lx=smoothstep(.40,.60,nW.x/(nW.x+nW.z+1e-3)); vec4 r1=mix(texture2D(mRoc,vMun.xy*.238),texture2D(mRoc,vMun.zy*.238),lx),r2=mix(texture2D(nRoc,vMun.xy*.238),texture2D(nRoc,vMun.zy*.238),lx); r1.rgb*=mix(vec3(1.),vec3(.86,.96,.72),mac); tx=mix(tx,r1,wr); tn=mix(tn,r2,wr); wa*=1.-wr; }` : ''} float cav=tn.a;
         tx.rgb*=tx.rgb; diffuseColor.rgb*=tx.rgb*(.84+.32*mac)*mix(.62,1.12,cav)*mix(1.,.62+1.05*lej,.75*(1.-wa))*vec3(1.,.93,.85+.15*(1.-vTinte.b))*(1.-.27*vTinte.b);` + f.slice(b);
-    s.fragmentShader = s.fragmentShader.replace('varying vec4 vLuz;', 'uniform sampler2D mHie,nHie,mAre,nAre; varying vec4 vLuz;').replace('#include <normal_fragment_maps>', 'vec3 mapN=tn.xyz*2.-1.; mapN.xy*=normalScale; normal=normalize(tbn*mapN);');
-  }; m.customProgramCacheKey = () => 'terreno'; return m;
+    s.fragmentShader = s.fragmentShader.replace('varying vec4 vLuz;', `uniform sampler2D mHie,nHie,mAre,nAre${roca ? ',mRoc,nRoc' : ''}; varying vec4 vLuz;`).replace('#include <normal_fragment_maps>', 'vec3 mapN=tn.xyz*2.-1.; mapN.xy*=normalScale; normal=normalize(tbn*mapN);');
+  }; m.customProgramCacheKey = () => 'terreno' + (roca ? 1 : 0); return m;
 }

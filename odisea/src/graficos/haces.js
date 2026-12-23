@@ -13,3 +13,15 @@ export class Haces {
   }
   pon(cielo, fuerza) { this.m.visible = fuerza > 0; if (fuerza <= 0) return; const d = this.u.uDir.value.copy(cielo.dir); this.u.uLado.value = d.x < 0 ? -1 : 1; const q = cielo.actual; this.u.uCol.value.copy(q.luz).multiplyScalar(q.fza * 0.020 * fuerza * (q.luna ? 0.8 : 1)); }
 }
+// Haces de sol que se cuelan entre las copas: columnas anchas y tenues, con motas, en los claros del bosque
+export class Claros {
+  constructor(padre, l) { // l: [x, y del suelo, z, ancho, largo]
+    const R = azar(17), n = l.length, g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1), a = new Float32Array(n * 4), b = new Float32Array(n * 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); l.forEach(([x, y, z, w, L], i) => { a.set([x, y, z, w], i * 4); b.set([R(), L], i * 2); }); g.setAttribute('aA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('aB', new THREE.InstancedBufferAttribute(b, 2)); g.instanceCount = n;
+    this.u = { uTiempo: uGlobal.uTiempo, uDir: { value: new THREE.Vector3(0, 1, 0) }, uCol: { value: new THREE.Color(0, 0, 0) } };
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: this.u, vertexShader: `attribute vec4 aA; attribute vec2 aB; uniform vec3 uDir; uniform float uTiempo; varying vec2 vUv; varying float vI; varying vec3 vP;
+      void main(){ vec3 c=normalize(cross(uDir,cameraPosition-aA.xyz)); float t=uv.y; vec3 p=aA.xyz+uDir*t*aB.y+c*position.x*aA.w*(1.-.35*t); vUv=uv; vP=p; float d=distance(cameraPosition,p); vI=(.70+.30*sin(uTiempo*(.22+.2*aB.x)+aB.x*30.))*smoothstep(1.2,5.,d)*smoothstep(46.,24.,d); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: `varying vec2 vUv; varying float vI; varying vec3 vP; uniform vec3 uCol; uniform float uTiempo; float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      void main(){ float x=abs(vUv.x-.5)*2., k=.35+.9*n(vec2(vUv.x*7.+uTiempo*.05,vUv.y*.6))*n(vec2(vUv.x*17.-uTiempo*.04,2.)); float a=pow(smoothstep(1.,.0,x),1.3)*smoothstep(0.,.12,vUv.y)*smoothstep(1.,.45,vUv.y); gl_FragColor=vec4(uCol*a*vI*k,1.); }` })); this.m.frustumCulled = false; this.m.renderOrder = 9; padre.add(this.m);
+  }
+  pon(cielo, f = 1) { const q = cielo.actual; if (!q) return; this.u.uDir.value.copy(cielo.dir); this.u.uCol.value.copy(q.luz).multiplyScalar(q.fza * 0.034 * f); this.m.visible = f > 0.01; }
+}

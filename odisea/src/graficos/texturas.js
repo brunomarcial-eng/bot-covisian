@@ -68,14 +68,43 @@ const DEFS3 = {
    float H(vec2 u){return .62*heb(u)+.22*haz(u)+.22*fbm(u,6.,3);}
    vec4 A(vec2 u){float h=heb(u); vec3 c=mix(vec3(.125,.095,.055),vec3(.50,.405,.245),S(.30,.72,h)); c=mix(c,vec3(.29,.275,.235)*(.55+.9*h),S(.40,.68,fbm(u+.5,3.,4))*.75); c*=mix(.55,1.05,haz(u)); return vec4(c*(.72+.55*fbm(u,8.,4)),.96);}` },
 };
-export const ESCALA = Object.fromEntries(Object.entries({ ...DEFS, ...DEFS3 }).map(([k, d]) => [k, d.esc]));
+// La isla del loto: cortezas, sillares con musgo, suelo de hojas y hierba tierna
+const DEFS4 = {
+  corteza: { esc: 1.3, fuerza: 6, glsl: `
+   float gri(vec2 u){vec2 w=vec2(u.x+.05*fbm(u,5.,4),u.y*.25); return vor(w,9.,.95).x;}
+   float H(vec2 u){float g=S(0.,.16,gri(u)); return .18+.44*g+.26*fbm(vec2(u.x,u.y*.25),24.,5)+.10*fbm(u,60.,2);}
+   vec4 A(vec2 u){float g=S(0.,.14,gri(u)); vec3 c=mix(vec3(.21,.165,.115),vec3(.40,.345,.265),fbm(vec2(u.x,u.y*.5),12.,5)); c*=mix(.42,1.,g); float m=S(.50,.70,fbm(u+.37,3.,5)); c=mix(c,vec3(.135,.180,.060)*(.6+.8*fbm(u,40.,3)),m*.80); c=mix(c,vec3(.42,.43,.36),S(.66,.72,fbm(u+.71,9.,4))*.6); return vec4(c,.92);}` },
+  palmera: { esc: 1.3, fuerza: 6, glsl: `
+   float ani(vec2 u){return fract(u.y*7.+.10*sin(u.x*6.2832*2.)+.30*fbm(u,6.,3));}
+   float H(vec2 u){float a=ani(u); return .22+.42*S(0.,.14,a)*(1.-.55*a)+.22*fbm(vec2(u.x,u.y*.25),48.,4)+.08*fbm(u,70.,2);}
+   vec4 A(vec2 u){float a=ani(u); vec3 c=mix(vec3(.235,.190,.140),vec3(.415,.360,.280),fbm(vec2(u.x,u.y*.25),32.,4)); c*=mix(.40,1.,S(0.,.16,a))*(1.05-.25*a); c=mix(c,vec3(.17,.20,.085),S(.56,.74,fbm(u+.4,3.,4))*.55); return vec4(c,.93);}` },
+  musgo: { esc: 4.0, fuerza: 5.5, glsl: `
+   vec4 blo(vec2 u){ u+= (vec2(fbm(u,6.,3),fbm(u+.37,6.,3))-.5)*.035; float F=5.; float y=u.y*F, fi=floor(y); float N=2.+floor(h1(vec2(fi,3.),F)*2.); float x=u.x*N+h1(vec2(fi,9.),F); float ci=floor(x); vec2 f=vec2(fract(x),fract(y)); vec2 b=vec2(min(f.x,1.-f.x)/N*F,min(f.y,1.-f.y)); float d=length(max(vec2(.12)-b,0.)); return vec4(1.-S(.0,.12,d),mod(ci,N)+fi*7.,min(b.x,b.y),fi);}
+   float mu(vec2 u){vec4 b=blo(u); return S(.46,.62,fbm(u+.21,4.,5)+.20*(1.-b.x));}
+   float H(vec2 u){vec4 b=blo(u); float s=b.x*(.56+.20*h1(vec2(b.y,1.),97.)+.20*fbm(u+.2,7.,4))-.16*S(.60,.75,fbm(u+.6,30.,3))*b.x; float m=mu(u); return mix(s,max(s*.8,.34)+.24*fbm(u,40.,4),m*.8)+.08*fbm(u,60.,2);}
+   vec4 A(vec2 u){vec4 b=blo(u); vec3 c=mix(vec3(.245,.232,.200),vec3(.375,.352,.300),h1(vec2(b.y,2.),97.)); c*=.60+.76*fbm(u,14.,5); c=mix(c,vec3(.10,.10,.082),S(.50,.76,fbm(u+.11,3.,4))*.45); c*=mix(.34,1.,b.x); c=mix(c,vec3(.43,.42,.35),S(.66,.70,fbm(u+.5,12.,4))*.35); vec3 g=mix(vec3(.075,.105,.028),vec3(.200,.250,.070),fbm(u,36.,4)); return vec4(mix(c,g,mu(u)*.88),.92);}` },
+  hojarasca: { esc: 2.6, fuerza: 3.6, glsl: `
+   // hojas caídas: cada celda suelta una, con su giro y su tamaño; x = altura, y = tono, z = dentro
+   vec3 capa(vec2 u,float P,float s){ vec2 q=u*P,i=floor(q),f=fract(q); vec3 r=vec3(0.); for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){ vec2 g=vec2(b,a); float k=h1(i+g+s,P); vec2 c=g+.5+(h2(i+g+s+3.,P)-.5)*.9-f; float an=h1(i+g+s+7.,P)*6.2832; vec2 l=vec2(cos(an)*c.x+sin(an)*c.y,cos(an)*c.y-sin(an)*c.x); float L=.52+.36*h1(i+g+s+11.,P),x=l.x/L,w=.24*L*(1.-x*x)*(1.+.5*x)*1.5; float d=1.-abs(l.y)/max(w,.001); if(abs(x)<1.&&d>0.&&k>r.x&&k>.30){ float ner=S(.0,.10,abs(l.y)/L); r=vec3(k,h1(i+g+s+19.,P),S(0.,.22,d)*(.55+.45*ner)); } } return r; }
+   float sue(vec2 u){return fbm(u,7.,6);}
+   float H(vec2 u){vec3 a=capa(u,15.,0.),b=capa(u+.13,21.,31.); float s=.22+.22*sue(u)+.06*fbm(u,80.,2); float k=S(.34,.60,fbm(u+.6,4.,4)+.10); s=mix(s,max(s,.30+.16*b.x*b.z),step(.01,b.x)*k); return mix(s,max(s,.42+.20*a.x*a.z),step(.01,a.x)*k);}
+   vec4 A(vec2 u){vec3 a=capa(u,15.,0.),b=capa(u+.13,21.,31.); vec3 t=mix(vec3(.120,.088,.056),vec3(.235,.178,.115),sue(u)); t*=.75+.5*fbm(u+.4,50.,3); t=mix(t,vec3(.100,.130,.040),S(.52,.72,fbm(u+.13,4.,5))*.7); float k=S(.34,.60,fbm(u+.6,4.,4)+.10);
+    vec3 h=mix(vec3(.190,.118,.058),vec3(.390,.285,.145),b.y); h=mix(h,vec3(.180,.200,.070),step(.80,b.y)); t=mix(t,h*mix(.40,1.,b.z),step(.01,b.x)*k*.92); h=mix(vec3(.230,.140,.066),vec3(.450,.340,.180),a.y); h=mix(h,vec3(.215,.235,.085),step(.82,a.y)); t=mix(t,h*mix(.42,1.,a.z),step(.01,a.x)*k*.95); return vec4(t*(.85+.3*fbm(u,24.,3)),.93);}` },
+  verde: { esc: 2.3, fuerza: 3.4, glsl: `
+   float bri(vec2 u,float P,float a){ vec2 w=vec2(u.x+a*u.y+.05*fbm(u,6.,2),u.y); return fbm(vec2(w.x,w.y*.125),P,2); }
+   float H(vec2 u){float a=bri(u,96.,1.),b=bri(u+.37,96.,-1.),c=bri(u+.61,64.,0.); return .30+.50*max(a,max(b,c))+.35*(fbm(u,7.,4)-.5);}
+   vec4 A(vec2 u){float h=H(u); float g=fbm(u+.2,5.,5); vec3 v=mix(vec3(.050,.078,.020),vec3(.185,.255,.065),S(.45,.80,h)); vec3 s=mix(vec3(.090,.110,.030),vec3(.300,.320,.105),S(.45,.80,h)); vec3 c=mix(v,s,S(.42,.66,g)); c=mix(c,vec3(.120,.095,.060),S(.62,.74,fbm(u+.71,8.,4))*.7); return vec4(c*(.75+.5*fbm(u,30.,2)),.93);}` },
+};
+export const ESCALA = Object.fromEntries(Object.entries({ ...DEFS, ...DEFS3, ...DEFS4 }).map(([k, d]) => [k, d.esc]));
 
+const YA = {}; // las de campo sirven a varios cantos: se pintan una vez
 export function pintaTexturas(renderer, tam, campo = false) {
+  if (campo && YA[campo]) return YA[campo];
   const esc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; esc.add(q);
   const vs = 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}';
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), sal = {}, antes = renderer.getRenderTarget(), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
-  let sem = campo ? 11 : 1;
-  for (const [k, d] of Object.entries(campo ? DEFS3 : DEFS)) {
+  let sem = campo === 'isla' ? 31 : campo ? 11 : 1;
+  for (const [k, d] of Object.entries(campo === 'isla' ? DEFS4 : campo ? DEFS3 : DEFS)) {
     const T = k === 'bronce' || k === 'tela' ? tam / 2 : tam;
     const hacer = (main, srgb) => {
       const rt = new THREE.WebGLRenderTarget(T, T, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso, depthBuffer: false });
@@ -88,6 +117,6 @@ export function pintaTexturas(renderer, tam, campo = false) {
       vec3 N=normalize(vec3((b-a),(f-c),e*2.*${(24 / d.fuerza).toFixed(3)})); float cav=clamp(.5+(h-.25*(a+b+c+f))*6.+.6*(h-.55),0.,1.); gl_FragColor=vec4(N*.5+.5,cav);}`);
     sal[k] = { color, normal }; sem++;
   }
-  renderer.setRenderTarget(antes); renderer.toneMapping = tm; q.geometry.dispose();
+  renderer.setRenderTarget(antes); renderer.toneMapping = tm; q.geometry.dispose(); if (campo) YA[campo] = sal;
   return sal;
 }
