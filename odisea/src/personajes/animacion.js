@@ -83,6 +83,16 @@ const _p = new Float32Array(TAM), _c = new Float32Array(TAM), _d = new Float32Ar
 const BRAZOS = { libre: [1, 0, 1, 0], espada: [1, 0, 0.35, 0.8], tea: [0, 0.35, 0.3, 0.8], lanza: [0, 0.62, 0, 0.42], arco: [0, 0.45, 0.6, 0.8] }, BRAZO0 = [0, 0.42, 0, 0.42];
 const { andar: ANDAR, corre: CORRE, atras: ATRAS, lado: LADO, calma: CALMA, calma2: CALMA2, tenso: TENSO, bote: BOTE, vitorea: VITOREA } = CLIP; CORRE.ap = 0.33;
 const _v = REPOSO[0].clone(), _q = new Quaternion(), curva = (C, t, k) => { let i = 0; while (i < C.length - 2 && t > C[i + 1][0]) i++; const a = C[i], b = C[i + 1]; return mezcla(a[k], b[k], suave(a[0], b[0], t)); };
+// Ademanes de quien espera: la mano libre sube a la frente, a la barba, a la nuca, a la cadera o al cinto; o se sueltan los hombros
+const ADEMANES = {
+  visera: { dura: 3.4, mano: [0.035, 0.385, 0.205], pulgar: [0.05, 0.12, -1], codo: [1, -0.10, 0.35], mas: { hr: [0.02, 0.10, 0], pr: [-0.03, 0, 0] }, abre: 'abierta', mueve: 0.004 },
+  barba: { dura: 3.6, mano: [0.045, 0.200, 0.170], pulgar: [0.75, 0.55, -0.30], codo: [0.55, -1, 0.10], mas: { hr: [0.10, -0.06, 0.05] }, mueve: 0.018 },
+  nuca: { dura: 2.6, mano: [0.090, 0.270, -0.035], pulgar: [0.10, -1, 0.10], codo: [1, 0.55, -0.05], mas: { hr: [0.16, 0.10, -0.10], ho: [0.05, 0] }, mueve: 0.014 },
+  jarra: { dura: 8.5, mano: [0.232, -0.232, 0.025], pulgar: [-0.35, 0.25, -1], codo: [1, -0.05, -0.45], mas: { ho: [0.03, 0] }, mueve: 0.002, foco: true },
+  cinto: { dura: 7.5, mano: [0.150, -0.262, 0.165], pulgar: [-0.55, 0.65, -0.25], codo: [1, -0.25, -0.35], mas: {}, mueve: 0.002, foco: true },
+  hombros: { dura: 1.7, mas: { ho: [0.17, 0.17], pr: [-0.09, 0, 0], hr: [-0.10, 0, 0.20], kr: [0, 0, 0.08] } },
+  suelo: { dura: 2.8, mas: { hr: [0.34, 0.12, 0.03], kr: [0.12, 0, 0], pr: [0.05, 0, 0] } },
+}, ESPERA = { libre: 1, lanza: 1, espada: 1, arco: 1, tea: 1 };
 // Lo que decae al cambiar de una fuente a otra: caderas despacio, brazos más vivos
 const FRENO = Float32Array.from(MUE, (m) => 7.5 + m[1] * 0.30);
 
@@ -126,6 +136,7 @@ export class Animador {
     }
     if (!sentado && this.agacha > 0) { P[O.cad + 1] -= 0.34 * this.agacha; P[O.cr] += 0.32 * this.agacha; P[O.hr] -= 0.34 * this.agacha; }
     if (!alerta && !sentado) { this.tLado -= dt; if (this.tLado < 0) { this.lado *= -1; this.tLado = 4 + Math.random() * 7; } this.pesoL = acerca(this.pesoL, this.lado, 1.8, dt); const l = this.pesoL * calma * 0.7; P[O.cad] += 0.034 * l; P[O.cad + 1] -= 0.010 * calma; P[O.cr + 2] += 0.055 * l; P[O.cr + 1] += 0.06 * l; P[O.er + 2] -= 0.070 * l; P[O.pr + 2] -= 0.022 * l; P[O.kr + 2] += 0.030 * l; P[O.hr + 2] += 0.022 * l; } // el peso descansa en una pierna
+    this.ademanes(P, dt, alerta || sentado || calma < 0.9);
     // el gesto real, ya colocado en su instante
     if (G) this.lee(G, this.t, s, _c); const g1 = G ? 1 - suave(G.hasta, (A?.dur ?? 1) - 0.02, this.t) : 0;
     // nadie está quieto del todo
@@ -155,6 +166,16 @@ export class Animador {
     this.per.esq.aplica(Q, dt, viento);
     if (this.puedeCaer) { const q = this.ant || (this.ant = [new Float32Array(NPUNTOS * 3), new Float32Array(NPUNTOS * 3), 0.016, 0]); [q[0], q[1]] = [q[1], q[0]]; puntos(this.per, q[1]); q[2] = Math.max(dt, 0.004); q[3]++; } // para que la caída herede la velocidad
   }
+  ademan(n, zurda = true) { const D = ADEMANES[n]; if (D) this.adem = { D, t: 0, s: zurda ? 0 : 1, dur: D.dura * (0.85 + 0.4 * Math.random()), w: 0 }; }
+  ocupada(s) { return !!this.per.armas?.some((a) => a.userData.mano === s && a.visible && !a.userData.suelta); }
+  ademanes(P, dt, no) {
+    const O = OFS; let a = this.adem; this.tAdem = (this.tAdem ?? 2 + Math.random() * 12) - dt; if (no || !ESPERA[this.nomPos]) this.tAdem = Math.max(this.tAdem, 3 + Math.random() * 3); else if (!a && this.tAdem < 0 && this.quieto !== true) {
+      this.tAdem = 7 + Math.random() * 15; const iz = !this.ocupada(0), de = !this.ocupada(1), L = Object.keys(ADEMANES).filter((k) => (!ADEMANES[k].mano || iz || de) && (!this.foco || ADEMANES[k].foco)); if (L.length) { const n = L[Math.floor(Math.random() * L.length)]; this.ademan(n, iz && (!de || Math.random() < 0.6)); a = this.adem; }
+    }
+    if (!a) return; a.t += dt; const D = a.D, fin = no || a.t > a.dur; a.w = acerca(a.w, fin ? 0 : 1, no ? 9 : 3.4, dt); if (fin && a.w < 0.02) { this.adem = null; return; } const w = suave(0, 1, a.w), z = a.s ? -1 : 1;
+    for (const k in D.mas) for (let c = 0; c < D.mas[k].length; c++) P[O[k] + c] += D.mas[k][c] * w * (c && k !== 'ho' ? z : 1);
+    if (D.mano) { const [m, u, p] = a.s ? [O.md, O.wd, O.pd] : [O.mi, O.wi, O.pi], q = Math.sin(this.reloj * 7.5) * D.mueve; for (let c = 0; c < 3; c++) { const f = c ? 1 : z; P[m + c] += (D.mano[c] * f + (c === 1 ? q : 0) - P[m + c]) * w; P[u + c] += (D.pulgar[c] * f - P[u + c]) * w; P[p + c] += (D.codo[c] * f - P[p + c]) * w; } const r = Math.sin(Math.PI * Math.min(1, a.w)) * 0.10; P[m + 2] += r; P[m] += z * r * 0.5; } // la mano rodea el cuerpo, no lo atraviesa
+  }
   // Lee un gesto en el instante t sobre la postura P (ya suavizada): con escudo, el brazo izquierdo sigue cubriendo.
   lee(G, t, P, sal) {
     const O = OFS, C = G.C, c = C.c, x = tiempo(G.t, t) * C.fps; lee(sal, C, x); if (G.suma) { for (let k = 0; k < O.ti; k++) sal[k] = (sal[k] - c[k]) * G.suma; return sal; }
@@ -176,7 +197,7 @@ export class Animador {
     const C = this.per.esq.cara; C.ox = this.ojo[0]; C.oy = this.ojo[1]; this.tPar -= dt; if (this.tPar < 0) { this.par = 1.9; this.tPar = 1.6 + Math.random() * 3.8; } this.par = Math.max(0, this.par - dt * 11); const duerme = this.nomPos === 'duerme'; C.par = duerme ? 1 : Math.min(1, this.par > 1 ? 1.9 - this.par + 0.1 : this.par) + 0.05;
     this.tHabla -= dt; this.grito -= dt; const q = this.reloj; const b = this.grito > 0 && !(this.boca && this.tHabla > 0) ? Math.min(1, this.grito * 6) * 0.9 : this.tHabla > 0 && this.boca ? (this.boca.charCodeAt(Math.min(this.boca.length - 1, Math.floor((this.durB - this.tHabla) * 20 + 0.5))) - 48) * 0.092 : this.tHabla > 0 ? Math.max(0, ruido1(q * 9.5) * 0.9 - 0.18) * (0.6 + 0.6 * ruido1(q * 3.1)) : duerme ? 0.30 + 0.1 * r : this.esfuerzo * (0.25 + 0.12 * r); C.boca = acerca(C.boca, b, 24, dt);
   }
-  gestos(dt) { const E = this.per.esq, k = 1 - Math.exp(-13 * dt), G = GESTO[this.nomPos]; for (let m = 0; m < 2; m++) { let g = 'suelta'; if (this.per.armas) for (const a of this.per.armas) if (a.userData.mano === m && a.visible && !a.userData.suelta) g = 'puno'; if (this.accion) { const n = this.nombre; if (n === 'dispara' && m) g = this.t > 0.25 && this.t < 1.46 ? 'cuerda' : 'abierta'; else if (n === 'agarrado') g = this.t < 0.6 ? 'cerrada' : 'suelta'; else if (n === 'cuerno' && !m) g = 'cerrada'; else if (n === 'mazazo') g = 'puno'; } else if (G && !this.caida) g = G[m]; E.gesto(m, g, k); } }
+  gestos(dt) { const E = this.per.esq, k = 1 - Math.exp(-13 * dt), G = GESTO[this.nomPos]; for (let m = 0; m < 2; m++) { let g = 'suelta'; if (this.per.armas) for (const a of this.per.armas) if (a.userData.mano === m && a.visible && !a.userData.suelta) g = 'puno'; if (this.accion) { const n = this.nombre; if (n === 'dispara' && m) g = this.t > 0.25 && this.t < 1.46 ? 'cuerda' : 'abierta'; else if (n === 'agarrado') g = this.t < 0.6 ? 'cerrada' : 'suelta'; else if (n === 'cuerno' && !m) g = 'cerrada'; else if (n === 'mazazo') g = 'puno'; } else if (G && !this.caida) g = G[m]; else if (this.adem?.D.abre && this.adem.s === m && this.adem.w > 0.4) g = this.adem.D.abre; E.gesto(m, g, k); } }
 
   // ------------------------------------------------------------ pies
   levanta(p, dur) { p.x0 = p.x; p.y0 = p.y; p.z0 = p.z; p.g0 = p.g; p.c0 = p.c; p.h0 = p.h || 0; p.vuela = true; p.anda = false; p.u = 0; p.dur = dur; }

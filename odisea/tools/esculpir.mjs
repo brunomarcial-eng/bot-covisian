@@ -23,6 +23,17 @@ const PIEL = 0, PELO = 1, TELA = 2, TELA2 = 3, CUERO = 4, BRONCE = 5, OJO = 6, H
 const FORMA = Object.fromEntries(Object.entries(CARAS).map(([k, f]) => [k, forma(f)]));
 const CUERPO = Object.fromEntries(Object.entries(FORMA).map(([k, v]) => [k, postura(v)]));
 const triCuerpo = triangula(MALLA.body);
+// Musculatura de la pierna: gemelos, sóleo, tendón de Aquiles, tibial, rótula y vastos, alrededor del eje de cada altura
+const EJE = (() => { const s = Array.from({ length: 36 }, () => [1e9, -1e9, 1e9, -1e9]), p = CUERPO.a; for (const i of new Set(MALLA.body.flat())) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2]; if (x < 0.01 || y < 0.06 || y > 0.76) continue; for (const k of [-1, 0, 1]) { const q = s[Math.floor(y / 0.02) + k - 2]; if (q) { q[0] = Math.min(q[0], x); q[1] = Math.max(q[1], x); q[2] = Math.min(q[2], z); q[3] = Math.max(q[3], z); } } } return s.map((q) => [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2]); })();
+const relievePierna = (x, y, z, fino) => {
+  if (y < 0.085 || y > 0.72) return 0; const s = clamp(y / 0.02 - 2.5, 0, 34.99), k = Math.floor(s), e = EJE[k], e2 = EJE[k + 1], f = Math.atan2(Math.abs(x) - mix(e[0], e2[0], s - k), z - mix(e[1], e2[1], s - k));
+  const g = (c, a) => { let d = Math.abs(f - c); if (d > Math.PI) d = 2 * Math.PI - d; return Math.exp(-((d / a) ** 2)); }, B = (a, b, c, d) => smooth(a, b, y) * smooth(d, c, y), H1 = (c, a) => Math.exp(-(((y - c) / a) ** 2)), P = Math.PI; // f: 0 delante, positivo por fuera
+  if (fino) return 0.0010 * g(P, 0.28) * B(0.10, 0.13, 0.20, 0.27) + 0.0016 * g(-0.12, 0.14) * B(0.15, 0.20, 0.40, 0.45) - 0.0015 * g(1.05, 0.12) * B(0.18, 0.24, 0.36, 0.42) - 0.0016 * g(P, 0.10) * B(0.31, 0.35, 0.42, 0.47) + 0.0007 * g(-1.45 + 0.30 * Math.sin(y * 23), 0.045) * B(0.12, 0.16, 0.36, 0.44) + 0.0006 * g(1.8 + 0.22 * Math.sin(y * 31), 0.04) * B(0.10, 0.14, 0.26, 0.32);
+  return 0.0095 * g(-2.45, 0.60) * B(0.280, 0.335, 0.400, 0.480) + 0.0075 * g(2.55, 0.52) * B(0.300, 0.355, 0.410, 0.480) - 0.0045 * g(P, 0.22) * B(0.30, 0.34, 0.42, 0.47) + 0.0035 * g(1.75, 0.5) * B(0.16, 0.22, 0.29, 0.35) + 0.0035 * g(-1.8, 0.5) * B(0.15, 0.20, 0.26, 0.32) - 0.0065 * (g(2.25, 0.42) + g(-2.25, 0.42)) * B(0.088, 0.115, 0.16, 0.25)
+    + 0.0035 * g(0.55, 0.45) * B(0.20, 0.27, 0.38, 0.45) - 0.0022 * g(-0.75, 0.4) * B(0.14, 0.20, 0.38, 0.44) + 0.0045 * g(0, 0.5) * H1(0.515, 0.028) + 0.0028 * g(0, 0.3) * H1(0.455, 0.020) - 0.0045 * (g(0.95, 0.35) + g(-0.95, 0.35)) * H1(0.495, 0.030) + 0.0065 * g(-0.8, 0.5) * B(0.525, 0.56, 0.61, 0.70) + 0.0045 * g(0.9, 0.5) * B(0.55, 0.60, 0.65, 0.71) - 0.0055 * g(P, 0.35) * H1(0.505, 0.035);
+};
+const musculo = (p, idx, fino) => { const n = normales(p, idx); for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i]) < 0.3) { const d = relievePierna(p[i], p[i + 1], p[i + 2], fino); if (d) for (let k = 0; k < 3; k++) p[i + k] += n[i + k] * d * 1.5; } return p; };
+musculo(CUERPO.a, triCuerpo, false);
 // Caras: vienen esculpidas de tools/piel sobre el modelo anatómico MHR; cada una trae malla, pesos, textura y medidas
 const LISTA = leePiel(), K = ['a', 'b', 'c', 'd', 'e', 'f'];
 const campos = isMainThread ? (() => {
@@ -62,7 +73,8 @@ const cuerpoTela = (x, y, z) => {
 const corteManga = (x, y, z) => tBrazo(Math.abs(x), y) - 0.158 - 0.005 * Math.sin(Math.atan2(z, y - 1.32) * 3 + 1) - 0.002 * Math.sin(Math.atan2(z, y - 1.32) * 8);
 const tunicaSolida = (x, y, z) => {
   let d = smax(cuerpoTela(x, y, z), 0.96 - y, 0.03); d = smax(d, Math.min(corteManga(x, y, z), Math.abs(x) - 0.215), 0.005);
-  const f = smax(falda(x, y, z), Math.max(y - 1.035, bajo(x, z) - y), 0.008); return smax(smin(d, f, 0.028), -escote(x, y, z), 0.008);
+  const f = smax(falda(x, y, z), Math.max(y - 1.035, bajo(x, z) - y), 0.008), h = Math.abs(y - 1.024); d = smin(d, f, 0.028); if (h < 0.05) d = smax(d, ml(x, y, z) - 0.0140 - 2.0 * Math.max(0, h - 0.023), 0.004); // el cinto la ciñe por fuera
+  return smax(d, -escote(x, y, z), 0.008);
 };
 const tunica = (x, y, z) => {
   let d = tunicaSolida(x, y, z); if (y < 0.88) d = smax(d, -(falda(x, y, z) + 0.0105), 0.003);
@@ -107,9 +119,9 @@ const muneq = espejo((x, y, z) => {
   const d = su(x, y, z) - 0.0048 - cor - bor + 0.0005 * ruido(x * 120, y * 120, z * 120); return smax(d, Math.max(0.36 - t, t - 0.94) * 0.2593, 0.002);
 });
 const sandalias = espejo((x, y, z) => {
-  if (y > 0.22) return 0.1; const suela = smax(smax(li(x, 0.026, z) - 0.0045, y - 0.0075, 0.003), -0.0075 - y, 0.003); const d = su(x, y, z) - 0.0034; let q = 1e9;
+  if (y > 0.22) return 0.1; const suela = smax(smax(li(x, 0.026, z) - 0.0045, y - 0.0125, 0.003), -0.0075 - y, 0.003); const d = su(x, y, z) - 0.0034; let q = 1e9;
   for (const [zz, inc] of [[0.098, 0.25], [0.052, 0.55], [0.008, 0.85]]) q = Math.min(q, Math.abs(z - zz + (y - 0.05) * inc) - 0.0070);
-  q = Math.min(q, Math.max(Math.abs(x - 0.116 - (z - 0.05) * 0.10) - 0.0055, 0.0 - z, z - 0.11)); let s = smax(d, q, 0.002); for (const h of [0.108, 0.148]) s = Math.min(s, smax(d, Math.abs(y - h + z * 0.18) - 0.0062, 0.002)); return Math.min(suela, Math.max(s, -y));
+  q = Math.min(q, Math.max(Math.abs(x - 0.116 - (z - 0.05) * 0.10) - 0.0055, 0.0 - z, z - 0.11)); let s = smax(d, Math.max(q, y - 0.150 + z * 0.18), 0.002); for (const h of [0.108, 0.148]) s = Math.min(s, smax(d, Math.abs(y - h + z * 0.18) - 0.0062, 0.002)); return Math.min(suela, Math.max(s, -y));
 });
 
 // ------------------------------------------------------------------ cascos (diseños propios sobre tipología de la Edad del Bronce)
@@ -185,10 +197,14 @@ const colorPiel = (k) => {
   };
 };
 const cacheM = {};
+const mete = (c) => { // la base del cuello queda siempre por dentro de la ropa
+  const p = c.pos, mov = []; for (let i = 0; i < p.length; i += 3) { if (p[i + 1] > 1.555) continue; for (let r = 0; r < 3; r++) { const q = [p[i], p[i + 1], p[i + 2]], e = smooth(-0.016, 0.006, escote(...q)), d = cuerpoTela(...q) + 0.006; if (e <= 0 || d <= 0 || d > 0.05) break; const g = gradiente(cuerpoTela, ...q, 0.004); for (let k = 0; k < 3; k++) p[i + k] -= g[k] * d * e; if (!r) mov.push([i, e]); } }
+  const n = normales(p, c.idx); for (const [i, e] of mov) { let l = 0; for (let k = 0; k < 3; k++) { c.nor[i + k] = mix(c.nor[i + k], n[i + k], e); l += c.nor[i + k] ** 2; } l = Math.sqrt(l) || 1; for (let k = 0; k < 3; k++) c.nor[i + k] /= l; }
+};
 const mallaCabeza = (k) => cacheM[k] ||= (() => {
-  const c = LISTA['cara_' + k], w = []; for (let i = 0; i < c.pos.length / 3; i++) w.push([0, 1, 2, 3].map((j) => [c.hue[i * 4 + j], c.pes[i * 4 + j]]).filter((q) => q[1] > 0)); return { p: c.pos, n: c.nor, w, tri: c.idx, uv: Array.from(c.uv, (v, i) => (i % 2 ? v : 0.5 + v * 0.5)), c: Array.from(c.col) };
+  const c = LISTA['cara_' + k], w = []; mete(c); for (let i = 0; i < c.pos.length / 3; i++) w.push([0, 1, 2, 3].map((j) => [c.hue[i * 4 + j], c.pes[i * 4 + j]]).filter((q) => q[1] > 0)); return { p: c.pos, n: c.nor, w, tri: c.idx, uv: Array.from(c.uv, (v, i) => (i % 2 ? v : 0.5 + v * 0.5)), c: Array.from(c.col) };
 })();
-const mallaMiembros = (f, f2, veces = 2) => { let m = recorta({ p: CUERPO.a, w: PESOS, c: MALLA.body }, f); for (let i = 0; i < veces; i++) m = subdivide(m); m = recorta(m, f2); const tri = triangula(m.c); return { p: m.p, w: m.w, tri, n: normales(m.p, tri) }; };
+const mallaMiembros = (f, f2, veces = 2) => { let m = recorta({ p: CUERPO.a, w: PESOS, c: MALLA.body }, f); for (let i = 0; i < veces; i++) m = subdivide(m); m = recorta(m, f2); const tri = triangula(m.c); musculo(m.p, tri, true); return { p: m.p, w: m.w, tri, n: normales(m.p, tri) }; };
 
 const simplifica3 = (ind, pos, nor, t, err) => (ind.length <= t * 3 ? ind : MeshoptSimplifier.simplifyWithAttributes(ind, pos, 3, nor, 3, [0.35, 0.35, 0.35], null, t * 3, err, ['ErrorAbsolute'])[0]);
 // ------------------------------------------------------------------ pelo
@@ -353,8 +369,12 @@ function capa() { // hoja de tela prendida en los hombros, repartida entre 3 x 4
   const U = 48, W = 48, pos = [], nor = [], col = [], pes = [], idx = [], id1 = [], id2 = [], id3 = [];
   const fuera = (p) => { if (p[1] < 1.02) return p; for (let i = 0; i < 6; i++) { const d = Math.min(corazaPlacas(...p), corazaEscamas(...p)); if (d >= 0.013) break; const g = gradiente((x, y, z) => Math.min(corazaPlacas(x, y, z), corazaEscamas(x, y, z)), ...p, 0.004); p = V.add(p, V.uni([g[0], g[1] * 0.35, g[2]]), 0.014 - d); } return p; };
   const P0 = (u, v) => { const a = u * mix(1.86, 1.00, smooth(0, 0.42, v)), r = mix(0.166, 0.300, Math.pow(v, 0.9)), y = mix(1.490, 0.36, v) - 0.055 * u * u * (1 - v), w = 1.1 * Math.sin(v * 2.6 + u * 1.7), pl = 0.024 * smooth(0.05, 0.6, v) * (Math.sin(u * 9.5 + w) * 0.7 + Math.sin(u * 17 + w * 1.6 + 1) * 0.3) + 0.0045 * Math.sin(u * 33 + v * 5 + w) * smooth(0, 0.3, v), e = mix(0.66, 0.80, v); return [Math.sin(a) * (r + pl), y, -Math.cos(a) * (r + pl) * e + 0.006 - 0.045 * smooth(0.1, 0.5, v) * (1 - v)]; };
-  const P = (u, v) => fuera(P0(u, v)); for (const c of [0, 1]) for (let j = 0; j <= W; j++) for (let i = 0; i <= U; i++) {
-    const u = i / U * 2 - 1, v = j / W, p = P(u, v), a = P(u + 0.006, v), b = P(u, v + 0.006); let n = V.uni(V.cruz(V.sub(a, p), V.sub(b, p))); if (V.dot(n, [p[0], 0, p[2]]) < 0) n = V.por(n, -1); const s = c ? -1 : 1; pos.push(...V.add(p, n, -0.004 * c)); nor.push(...V.por(n, s)); const f = (1 + 0.28 * fbm(p[0] * 6, p[1] * 6, p[2] * 6)) * (1 - 0.32 * smooth(0.75, 1, v)); col.push(f, f, f, c ? 0.5 : clamp(0.80 + 11 * (Math.hypot(p[0], (p[2] - 0.006) / mix(0.66, 0.8, v)) - mix(0.166, 0.300, Math.pow(v, 0.9)) - 0.0), 0.45, 1));
+  // la hoja se calcula en una rejilla y se alisa: así el borde cae limpio aunque la armadura la empuje
+  let G = []; for (let j = 0; j <= W; j++) for (let i = 0; i <= U; i++) G.push(fuera(P0(i / U * 2 - 1, j / W))); const G0 = (i, j) => G[j * (U + 1) + i];
+  for (let r = 0; r < 14; r++) { G = G.map((p, q) => { const i = q % (U + 1), j = (q - i) / (U + 1); if (j === 0) return i === 0 || i === U ? p : p.map((v, k) => v * 0.5 + (G0(i - 1, 0)[k] + G0(i + 1, 0)[k]) * 0.25); const ve = [G0(i, j - 1), j < W ? G0(i, j + 1) : p]; if (i > 0 && i < U) ve.push(G0(i - 1, j), G0(i + 1, j)); const f = 0.7 * smooth(0.62, 0.30, j / W); return f > 0 ? p.map((v, k) => mix(v, ve.reduce((a, b) => a + b[k], 0) / ve.length, f)) : p; }); if (r % 5 === 4 && r < 12) G = G.map(fuera); }
+  const P = (u, v) => { const a = clamp((u + 1) / 2 * U, 0, U - 1e-6), b = clamp(v * W, 0, W - 1e-6), i = Math.floor(a), j = Math.floor(b), s = a - i, t = b - j; return [0, 1, 2].map((k) => mix(mix(G0(i, j)[k], G0(i + 1, j)[k], s), mix(G0(i, j + 1)[k], G0(i + 1, j + 1)[k], s), t)); };
+  for (const c of [0, 1]) for (let j = 0; j <= W; j++) for (let i = 0; i <= U; i++) {
+    const u = i / U * 2 - 1, v = j / W, p = P(u, v), a0 = P(Math.max(-1, u - 1.6 / U), v), a = P(Math.min(1, u + 1.6 / U), v), b0 = P(u, Math.max(0, v - 0.8 / W)), b = P(u, Math.min(1, v + 0.8 / W)); let n = V.uni(V.cruz(V.sub(a, a0), V.sub(b, b0))); if (V.dot(n, [p[0], 0, p[2]]) < 0) n = V.por(n, -1); const s = c ? -1 : 1; pos.push(...V.add(p, n, -0.004 * c)); nor.push(...V.por(n, s)); const f = (1 + 0.28 * fbm(p[0] * 6, p[1] * 6, p[2] * 6)) * (1 - 0.32 * smooth(0.75, 1, v)); col.push(f, f, f, c ? 0.5 : clamp(0.80 + 11 * (Math.hypot(p[0], (p[2] - 0.006) / mix(0.66, 0.8, v)) - mix(0.166, 0.300, Math.pow(v, 0.9)) - 0.0), 0.45, 1));
     const cx = (u + 1), fy = Math.max(0, (v - 0.04) / 0.96) * 3, i0 = Math.min(1, Math.floor(cx)), j0 = Math.min(2, Math.floor(fy)), fx = cx - i0, fv = fy - j0, w = []; for (const [q, r, k] of [[i0, j0, (1 - fx) * (1 - fv)], [i0 + 1, j0, fx * (1 - fv)], [i0, j0 + 1, (1 - fx) * fv], [i0 + 1, j0 + 1, fx * fv]]) w.push([CAPA0 + r * 3 + q, k]); pes.push(w);
   }
   const N = (U + 1) * (W + 1), malla2 = (sal, p) => { for (const c of [0, 1]) for (let j = 0; j < W; j += p) for (let i = 0; i < U; i += p) { const j2 = Math.min(W, j + p), i2 = Math.min(U, i + p), a = c * N + j * (U + 1) + i, b = c * N + j * (U + 1) + i2, d = c * N + j2 * (U + 1) + i, e = c * N + j2 * (U + 1) + i2; c ? sal.push(a, b, d, b, e, d) : sal.push(a, d, b, b, d, e); } }; malla2(idx, 1); malla2(id1, 2); malla2(id2, 3); malla2(id3, 6);
