@@ -31,7 +31,7 @@ Después entra en `http://localhost:8000`. Abrir `index.html` con doble clic no 
 ## Canto tercero: Los cícones (unos 10 a 15 minutos)
 
 1. **El desembarco.** Despeja el llano y lleva el ariete hasta la puerta de Ísmaro bajo las flechas de la muralla.
-2. **Ísmaro.** Libera a los cautivos del corral, carga el botín de tres almacenes y decide ante el sacerdote Marón.
+2. **Ísmaro.** Libera a los cautivos del corral, carga el botín de tres almacenes y respeta al sacerdote Marón, que te lo pagará en vino.
 3. **Las naves.** Al alba vuelven los cícones: defiende tres barcos de los hombres con teas y de los carros de guerra, y apaga lo que arda.
 4. **El jefe de los cícones.** Eufemo, primero en su carro y luego a pie.
 5. **Al mar.** Has ganado la batalla y no sirve de nada: corre a la playa, empuja la nave y zarpa.
