@@ -30,9 +30,13 @@ Después entra en `http://localhost:8000`. Abrir `index.html` con doble clic no 
 
 ### Mandar a tus hombres
 
-Todo se hace con el botón del silbido. Al pulsarlo se queda encendido en naranja; mientras lo esté, toca la pantalla (o apunta y haz clic) en un enemigo, un tejado, una puerta o un sitio, y tus hombres van. Si lo pulsas otra vez, vuelven a tu lado. Los escudos los levantan solos. Aguantan sin ti, pero no ganan sin ti.
+Todo se hace con el botón de las ondas. Al pulsarlo, Odiseo llama a los suyos y el botón se queda encendido en naranja; mientras lo esté, toca la pantalla (o apunta y haz clic) en un enemigo, un tejado, una puerta o un sitio, y Odiseo da la orden de viva voz («¡Atacad ahí!») y tus hombres van. Si lo pulsas otra vez, vuelven a tu lado. Los escudos los levantan solos. Aguantan sin ti, pero no ganan sin ti.
 
-Se guarda el avance al empezar cada parte. En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, volumen y calidad gráfica.
+Se guarda el avance al empezar cada parte. En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, volumen, voces (sí o no) y calidad gráfica.
+
+### Vida y flechas
+
+La vida es el casco de la esquina: se vacía de arriba abajo y, cuando queda poca, su borde late en rojo. Las flechas clavadas se recogen con solo pasar cerca: del suelo, de las paredes, de los troyanos caídos y de los escudos de tus hombres, las haya disparado quien las haya disparado.
 
 ## Controles
 
@@ -50,19 +54,21 @@ Se guarda el avance al empezar cada parte. En Opciones hay dos dificultades (Rel
 | Alternar espada y arco | Rueda o Tab (1 y 2, directo) | Y |
 | Puñal: golpe rápido sin soltar el arma, o eliminar en silencio | F | RB |
 | Beber vino | R | LB |
-| Silbar: atrae a un guardia (canto primero) o da órdenes (canto segundo) | G | Cruceta abajo |
+| Silbar a un guardia (canto primero) o dar órdenes (canto segundo) | G | Cruceta abajo |
 | Pausa | Esc | Start |
 
 En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y los botones aparecen en pantalla.
 
 ## Cómo está hecho
 
-- `src/nucleo`: matemáticas, entrada y sonido. Todo el audio se sintetiza en el navegador.
+- `src/nucleo`: matemáticas, entrada, pantalla completa, sonido y voces. Efectos y música se sintetizan en el navegador; las voces están grabadas y se cargan aparte.
 - `src/graficos`: texturas procedurales, materiales, cielo, fuego, haces de luz y posproceso.
 - `src/mundo`: Troya, el caballo, la playa, las colisiones y la luz de las antorchas calculada al cargar.
-- `src/personajes`: esqueleto de 69 huesos, vestuario, armas, animación con inercia y pies clavados al suelo, y caídas con física.
+- `src/personajes`: esqueleto de 69 huesos, vestuario, armas, movimiento humano capturado y adaptado (`clips.js`), con pies clavados al suelo, y caídas con física.
 - `src/juego`: jugador, guardia, flechas, navegación, interfaz, cinemáticas y guion.
-- `src/datos/personajes.js`: modelos ya esculpidos. Se generan con `tools/esculpir.mjs` a partir de una base anatómica libre (`tools/base`).
+- `src/datos/personajes.js`: modelos ya esculpidos. Se generan con `tools/esculpir.mjs` a partir de una base anatómica libre (`tools/base`), en cuatro niveles de detalle.
+- `src/datos/movimiento.js`: movimientos capturados, preparados con `tools/movimiento.mjs`.
+- `src/datos/frases.js` y `src/datos/voces.js`: lo que se dice y sus grabaciones. Se graban con `tools/frases.mjs` y `tools/voces.py`; si cambias un texto, hay que volver a grabarlo.
 - `src/juego/guerra.js`, `tropa.js`, `ordenes.js` y `comandante.js`: el canto segundo, los hombres de Odiseo, las órdenes y el duelo final.
 - `tools/prueba.mjs`: juega partidas completas sola, usando solo los controles. `node tools/prueba.mjs guerra 4 7` empieza en el canto segundo con la semilla 7; las zonas son las fases 4 a 8.
 
@@ -71,5 +77,9 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 El argumento viene de la tradición homérica, de dominio público. Homero cuenta el caballo y nombra la casa de Deífobo (*Odisea*, VIII); la barricada, las zonas y los combates concretos son invención del juego. Los personajes, sus caras, el vestuario, la arquitectura, los diálogos, la música y el diseño del caballo son originales. No se usa ningún material de películas ni la imagen de ningún actor.
 
 Los cuerpos parten de la malla base de MakeHuman, publicada como dominio público (CC0 1.0), y están modificados: proporciones, rasgos, barbas y peinados son propios. El detalle está en `tools/base/CC0-LICENCIA.md`.
+
+Movimiento: parte de los clips viene de [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0 1.0) y parte de la base de captura de movimiento de Carnegie Mellon, de uso libre. *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
+
+Voces: sintéticas, creadas con el modelo [Kokoro](https://github.com/hexgrad/kokoro) (licencia Apache 2.0) y tratadas después para cambiar timbre, tono y fuerza. No imitan a ninguna persona.
 
 De terceros: [three.js](https://threejs.org) (licencia MIT, en `vendor/`) y las tipografías GFS Didot y GFS Neohellenic (licencia OFL, en `fuentes/`).
