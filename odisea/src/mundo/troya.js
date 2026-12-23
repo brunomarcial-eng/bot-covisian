@@ -144,7 +144,7 @@ export function levantaTroya(C, horno) {
   casa(19, -19, 25, -12.4, 2.4, { y: 4.8, zocalo: false, ventanas: [['s', 0.5, 0.8, true]] });
 
   // ------------------------------------------------------------ plaza
-  A.P1 = casa(-32, -56, -20, -44.2, 4.8, { puertas: [['e', 0.35], ['e', 0.8]], ventanas: [['e', 0.58, 2.5, true]] }); A.P2 = casa(-31, -67.5, -20.4, -56.8, 3.7, { puertas: [['e', 0.5]], ventanas: [['e', 0.2, 1.9], ['e', 0.82, 1.9, true]] }); A.P3 = casa(-32, -80, -20, -68.4, 5.8, { puertas: [['e', 0.6]], ventanas: [['e', 0.25, 3.2, true]] });
+  A.P1 = casa(-32, -56, -20, -44.2, 4.8, { puertas: [['e', 0.35], ['e', 0.8]], ventanas: [['e', 0.58, 2.5, true]] }); A.P2 = casa(-31, -67.5, -20.4, -56.8, 3.7, { puertas: [['e', 0.5]], ventanas: [['e', 0.2, 1.9], ['e', 0.82, 1.9, true]], sinPretil: 'n' }); A.P3 = casa(-32, -80, -20, -68.4, 5.8, { puertas: [['e', 0.6]], ventanas: [['e', 0.25, 3.2, true]], sinPretil: 'n' });
   casa(-30.5, -55, -22.5, -46, 2.6, { y: 4.8, zocalo: false, ventanas: [['e', 0.3, 0.9], ['e', 0.7, 0.9, true]] });
   // pórtico este: columnas que se estrechan hacia abajo
   for (let i = 0; i < 7; i++) columna(17.6, -78.2 + i * 5.0, 3.9); C.caja('madera', 17.6, 4.02, -63.2, 0.62, 0.42, 32, { veta: 2, r: 0.03, tinte: OSCURA, base: true, colOp: {} }); C.caja('adobe', 18.9, 4.40, -63.2, 3.7, 0.30, 32.4, { r: 0.06, amp: 0.04, base: true, mundo: true }); for (let i = 0; i < 30; i++) C.viga('madera', [16.75, 4.34, -78.7 + i * 1.07], [20.4, 4.34, -78.7 + i * 1.07], 0.085, { tinte: OSCURA, lados: 6 });
@@ -152,8 +152,8 @@ export function levantaTroya(C, horno) {
   // ciudadela al norte: muro, gradas y propileo cerrado
   C.caja('sillar', -13, -0.2, -81.4, 15, 5.2, 2.6, { r: 0.05, amp: 0.05, mundo: true }); C.caja('sillar', 13, -0.2, -81.4, 15, 5.2, 2.6, { r: 0.05, amp: 0.05, mundo: true });
   for (let i = 0; i < 16; i++) C.caja('losas', 0, -0.1, -80.4 - i * 0.42, 11, (i + 1) * 0.30 + 0.1, 0.43, { r: 0.02, sub: 1.1, mundo: true }); C.caja('losas', 0, -0.1, -91, 40, 4.9, 8.0, { r: 0.03, sub: 1.6, mundo: true });
-  for (const x of [-4.6, -1.7, 1.7, 4.6]) columna(x, -88.4, 4.6, 4.8); C.caja('madera', 0, 9.35, -88.4, 11.6, 0.5, 0.75, { veta: 0, tinte: OSCURA, base: true, r: 0.03 }); C.caja('adobe', 0, 9.8, -90.2, 12.6, 0.9, 5, { r: 0.08, amp: 0.04, base: true, tinte: [0.75, 0.36, 0.25] }); C.caja('adobe', 0, 4.8, -92.6, 13, 5, 1.2, { r: 0.05, amp: 0.04 }); C.caja('bronce', 0, 4.8, -91.94, 3.0, 4.0, 0.18, { r: 0.02, sub: 0.8 });
-  for (const [x, z, w, h, d, y] of [[-14, -98, 16, 9, 12, 4], [14, -99, 18, 7.5, 12, 4], [0, -106, 26, 12, 14, 6], [-24, -110, 20, 11, 16, 5], [24, -112, 22, 13, 16, 5], [4, -122, 20, 17, 14, 8]]) { C.caja('adobe', x, y, z, w, h, d, { r: 0.15, amp: 0.1, sub: 2.6, mundo: true, tinte: [0.92, 0.86, 0.8] }); for (let i = 0; i < Math.floor(w / 1.7); i++) C.caja('adobe', x - w / 2 + 0.8 + i * 1.7, y + h - 0.02, z + d / 2 - 0.4, 0.95, 0.8, 0.7, { r: 0.1, sub: 2, col: false }); for (let i = 0; i < 4; i++) if (R() < 0.62) T.ventanas.push({ x: x + R.entre(-0.4, 0.4) * w, y: y + h * R.entre(0.5, 0.85), z: z + d / 2 + 0.06, giro: 0, w: 0.7, h: 1.0 }); }
+  for (const x of [-4.6, -1.7, 1.7, 4.6]) columna(x, -88.4, 4.6, 4.8); C.caja('madera', 0, 9.35, -88.4, 11.6, 0.5, 0.75, { veta: 0, tinte: OSCURA, base: true, r: 0.03 }); C.caja('adobe', 0, 9.8, -90.2, 12.6, 0.9, 5, { r: 0.08, amp: 0.04, base: true, tinte: [0.75, 0.36, 0.25] }); for (const q of [-1, 1]) C.caja('adobe', q * 4.1, 4.8, -92.6, 4.8, 5, 1.2, { r: 0.05, amp: 0.04 }); C.caja('adobe', 0, 9.0, -92.6, 3.6, 0.8, 1.2, { r: 0.04, amp: 0.03, base: true });
+  for (const [x, z, w, h, d, y] of [[-23, -99, 15.6, 9, 12, 4], [23.6, -100, 17, 7.5, 13, 4], [0, -126, 27, 13, 12, 5], [-25, -114, 19, 11, 16, 5], [25, -116, 20, 13, 16, 5], [4, -138, 20, 19, 14, 8]]) { C.caja('adobe', x, y, z, w, h, d, { r: 0.15, amp: 0.1, sub: 2.6, mundo: true, tinte: [0.92, 0.86, 0.8] }); for (let i = 0; i < Math.floor(w / 1.7); i++) C.caja('adobe', x - w / 2 + 0.8 + i * 1.7, y + h - 0.02, z + d / 2 - 0.4, 0.95, 0.8, 0.7, { r: 0.1, sub: 2, col: false }); for (let i = 0; i < 4; i++) if (R() < 0.62) T.ventanas.push({ x: x + R.entre(-0.4, 0.4) * w, y: y + h * R.entre(0.5, 0.85), z: z + d / 2 + 0.06, giro: 0, w: 0.7, h: 1.0 }); }
   C.caja('sillar', 0, -1, -128, 120, 5, 90, { r: 0, sub: 8, mundo: true, sin: [0, 1, 4] });
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) C.caja('adobe', s * R.entre(44, 60), 0, -20 - i * 17, R.entre(12, 18), R.entre(4, 9), R.entre(11, 15), { r: 0.12, amp: 0.1, sub: 3, mundo: true });
   C.caja('tierra', 0, -0.6, -40, 150, 0.5, 90, { r: 0, sub: 12, mundo: true, sin: [0, 1, 4, 5], col: false });
@@ -200,7 +200,7 @@ export function levantaTroya(C, horno) {
 
   // Resplandores del asalto final (se encienden al acabar)
   A.incendios = [[-22, 7.5, -50], [24, 8.5, -38], [-20, 7, -26], [2, 16, -98]].map(([x, y, z]) => antorcha(x, y, z, { tam: 5.5, fuerza: 22, radio: 34, on: false, tipo: 'incendio' }));
-  void suave; T.zonas = A; return T;
+  void suave; T.zonas = A; T.util = { R, antorcha, anfora, tinaja, cajon, mesa, banco, carro, pajar, escala, brasero, tea, hoguera, columna, toldo, casa }; return T;
 }
 
 // Puertas Esceas: dos hojas que giran. Cada una es un grupo propio.

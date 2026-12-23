@@ -10,14 +10,15 @@ export const MOMENTOS = {
   tarde: { dir: V(-0.62, 0.36, 0.42), cen: C(0.17, 0.27, 0.42), hor: C(0.74, 0.62, 0.48), sol: C(3.2, 2.3, 1.5), luz: C(1, 0.80, 0.56), fza: 4.6, amb: 0.85, est: 0, nub: 0.6, nie: C(0.52, 0.45, 0.36), den: 0.0042, nieL: C(0.45, 0.30, 0.16), exp: 0.86, luna: 0 },
   ocaso: { dir: V(-0.90, 0.20, 0.18), cen: C(0.10, 0.12, 0.21), hor: C(0.78, 0.33, 0.13), sol: C(3.6, 1.3, 0.45), luz: C(1, 0.46, 0.18), fza: 4.2, amb: 0.55, est: 0.05, nub: 0.8, nie: C(0.30, 0.17, 0.10), den: 0.006, nieL: C(0.6, 0.22, 0.07), exp: 0.95, luna: 0 },
   noche: { dir: V(0.40, 0.62, 0.52), cen: C(0.0095, 0.0165, 0.034), hor: C(0.040, 0.058, 0.088), sol: C(1.7, 1.95, 2.3), luz: C(0.52, 0.70, 1.0), fza: 1.55, amb: 1.15, est: 1, nub: 0.55, nie: C(0.020, 0.030, 0.047), den: 0.0085, nieL: C(0.030, 0.042, 0.060), exp: 1.5, luna: 1 },
+  incendio: { dir: V(0.40, 0.62, 0.52), cen: C(0.020, 0.017, 0.022), hor: C(0.30, 0.105, 0.036), sol: C(2.3, 1.45, 0.95), luz: C(0.72, 0.72, 0.86), fza: 1.35, amb: 1.25, est: 0.35, nub: 1.0, nie: C(0.066, 0.034, 0.021), den: 0.0125, nieL: C(0.060, 0.036, 0.024), exp: 1.42, luna: 1, fue: 1 },
 };
 
 export class Cielo {
   constructor(escena, renderer, calidad) {
     this.escena = escena; this.renderer = renderer;
-    this.u = { uTiempo: uGlobal.uTiempo, uDir: { value: V(0, 1, 0) }, uCen: { value: C(0, 0, 0) }, uHor: { value: C(0, 0, 0) }, uSol: { value: C(0, 0, 0) }, uEst: { value: 0 }, uNub: { value: 0 }, uLuna: { value: 0 } };
+    this.u = { uTiempo: uGlobal.uTiempo, uDir: { value: V(0, 1, 0) }, uCen: { value: C(0, 0, 0) }, uHor: { value: C(0, 0, 0) }, uSol: { value: C(0, 0, 0) }, uEst: { value: 0 }, uNub: { value: 0 }, uLuna: { value: 0 }, uFue: { value: 0 } };
     const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec3 vD; void main(){vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww;}', fragmentShader: `
-      varying vec3 vD; uniform float uTiempo,uEst,uNub,uLuna; uniform vec3 uDir,uCen,uHor,uSol;
+      varying vec3 vD; uniform float uTiempo,uEst,uNub,uLuna,uFue; uniform vec3 uDir,uCen,uHor,uSol;
       float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(vec3(i,1.)),h(vec3(i+vec2(1,0),1.)),f.x),mix(h(vec3(i+vec2(0,1),1.)),h(vec3(i+vec2(1,1),1.)),f.x),f.y);}
       float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
@@ -28,7 +29,8 @@ export class Cielo {
         else c+=uSol*4.*smoothstep(.99955,.9998,m);
         if(uEst>.01&&d.y>0.){ vec3 g=d*190.; vec3 i=floor(g),f=fract(g)-.5; float r=h(i); float s=smoothstep(.988,1.,r)*smoothstep(.34,.0,length(f+(h(i+3.)-.5)*.3)); float tw=.7+.3*sin(uTiempo*(2.+4.*h(i+9.))+r*90.); float via=pow(max(0.,1.-abs(dot(d,normalize(vec3(.62,.35,-.7))))*3.2),2.)*fb(d.xz*5.+d.y*3.); c+=(vec3(.85,.92,1.)*s*tw*1.1*(.3+h(i+5.))+vec3(.012,.013,.017)*via*1.6)*uEst*(1.-disco)*smoothstep(.0,.25,d.y); }
         c+=lun;
-        if(uNub>0.&&d.y>.015){ vec2 p=d.xz/(d.y+.16)*1.25+vec2(uTiempo*.0045,0.); float q=fb(p+fb(p*1.7)*.6); float nb=smoothstep(.50,.86,q)*uNub*smoothstep(.015,.16,d.y); float bor=1.-smoothstep(.5,.8,q); vec3 cn=mix(uHor*.62,uHor*1.25+uSol*(.02+.16*pow(m,4.))*mix(1.,.022,uLuna),bor*.8+.2); c=mix(c,cn,nb*.85); }
+        if(uNub>0.&&d.y>.015){ vec2 p=d.xz/(d.y+.16)*1.25+vec2(uTiempo*.0045,0.); float q=fb(p+fb(p*1.7)*.6); float nb=smoothstep(.50,.86,q)*uNub*smoothstep(.015,.16,d.y); float bor=1.-smoothstep(.5,.8,q); vec3 cn=mix(uHor*.62,uHor*1.25+uSol*(.02+.16*pow(m,4.))*mix(1.,.022,uLuna),bor*.8+.2); c=mix(c,cn,nb*.85*(1.-.35*uFue)); }
+        if(uFue>.01){ float yy=max(d.y,0.); vec2 a2=normalize(d.xz+1e-4)*2.2; float r1=fb(a2*1.7+vec2(uTiempo*.012,yy*2.2-uTiempo*.05)); float r2=fb(a2*4.1+vec2(yy*5.5-uTiempo*.10,3.)); float col=smoothstep(.40,.72,r1*.65+r2*.42)*smoothstep(.95,.10,yy); float pul=.86+.14*sin(uTiempo*1.7+r1*9.)*sin(uTiempo*.9); vec3 hu=mix(vec3(.016,.012,.013),vec3(.42,.135,.034)*pul,pow(clamp(1.-yy*1.55,0.,1.),2.2)*(.35+.9*r2)); c=mix(c,hu,col*.86*uFue); c+=vec3(.46,.145,.034)*pow(1.-yy,9.)*(.55+.6*r1)*pul*uFue; }
         c=mix(c,uHor*.72,smoothstep(.0,-.12,d.y)); gl_FragColor=vec4(c,1.);
         }` });
     this.malla = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), mat); this.malla.frustumCulled = false; this.malla.renderOrder = -10; escena.add(this.malla);
@@ -40,10 +42,10 @@ export class Cielo {
     const pm = new THREE.PMREMGenerator(this.renderer), s = new THREE.Scene(), m = this.malla.clone(); s.add(m); const suelo = new THREE.Mesh(new THREE.CircleGeometry(40, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial()); suelo.position.y = -1.6; s.add(suelo);
     for (const n of nombres) { const q = MOMENTOS[n]; this.pinta(q); suelo.material.color.copy(q.hor).multiplyScalar(0.22).add(q.nie.clone().multiplyScalar(0.25)); this.entornos[n] = pm.fromScene(s, 0.02, 0.1, 100).texture; } pm.dispose(); suelo.geometry.dispose();
   }
-  pinta(q) { const u = this.u; u.uDir.value.copy(q.dir); u.uCen.value.copy(q.cen); u.uHor.value.copy(q.hor); u.uSol.value.copy(q.sol); u.uEst.value = q.est; u.uNub.value = q.nub; u.uLuna.value = q.luna; }
+  pinta(q) { const u = this.u; u.uDir.value.copy(q.dir); u.uCen.value.copy(q.cen); u.uHor.value.copy(q.hor); u.uSol.value.copy(q.sol); u.uEst.value = q.est; u.uNub.value = q.nub; u.uLuna.value = q.luna; u.uFue.value = q.fue || 0; }
   pon(nombre) { const q = MOMENTOS[nombre]; this.momento = nombre; this.escena.environment = this.entornos[nombre] || null; this.aplica(q); }
   mezcla(a, b, t) { // transición continua (el paso de las horas)
-    const A = MOMENTOS[a], B = MOMENTOS[b], r = { ...A }; for (const k of ['cen', 'hor', 'sol', 'luz', 'nie', 'nieL']) r[k] = A[k].clone().lerp(B[k], t); for (const k of ['fza', 'amb', 'est', 'nub', 'den', 'exp']) r[k] = A[k] + (B[k] - A[k]) * t; r.dir = A.dir.clone().lerp(B.dir, t).normalize(); r.luna = t > 0.5 ? B.luna : A.luna; this.escena.environment = this.entornos[t > 0.5 ? b : a] || null; this.aplica(r); return r;
+    const A = MOMENTOS[a], B = MOMENTOS[b], r = { ...A }; for (const k of ['cen', 'hor', 'sol', 'luz', 'nie', 'nieL']) r[k] = A[k].clone().lerp(B[k], t); for (const k of ['fza', 'amb', 'est', 'nub', 'den', 'exp']) r[k] = A[k] + (B[k] - A[k]) * t; r.fue = (A.fue || 0) * (1 - t) + (B.fue || 0) * t; r.dir = A.dir.clone().lerp(B.dir, t).normalize(); r.luna = t > 0.5 ? B.luna : A.luna; this.escena.environment = this.entornos[t > 0.5 ? b : a] || null; this.aplica(r); return r;
   }
   aplica(q) {
     this.pinta(q); this.dir = q.dir; this.luz.color.copy(q.luz); this.luz.intensity = q.fza; this.escena.environmentIntensity = q.amb; this.escena.fog.color.copy(q.nie); this.escena.fog.density = q.den; uMundo.uNieblaLuz.value.set(q.nieL.r, q.nieL.g, q.nieL.b); uMundo.uNieblaDir.value.copy(q.dir); this.exposicion = q.exp; this.actual = q;

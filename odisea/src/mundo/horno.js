@@ -12,7 +12,7 @@ export class Horno {
   async hornea(mallas, { rayos = 14, avisa } = {}) {
     this.mallas = mallas; const col = this.col; let hechos = 0, total = mallas.reduce((a, m) => a + m.geometry.attributes.position.count, 0), t0 = performance.now();
     this.tiempos = {}; for (const m of mallas) { const tm = performance.now(); this.tiempos[m.name + mallas.indexOf(m)] = [tm, m.geometry.attributes.position.count];
-      m.updateMatrixWorld(true); const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, n = P.count, M = m.matrixWorld.elements;
+      m.userData.antes?.(); m.updateWorldMatrix(true, false); const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, n = P.count, M = m.matrixWorld.elements;
       const ao = m.userData.ao = new Uint8Array(n), acu = m.userData.acu = new Float32Array(n * 6), cache = new Map(); // rgb + dirección
       for (let i = 0; i < n; i++) {
         const lx = P.getX(i), ly = P.getY(i), lz = P.getZ(i), a = N.getX(i), b = N.getY(i), c = N.getZ(i);
@@ -53,6 +53,8 @@ export class Horno {
     l.needsUpdate = true; d.needsUpdate = true;
   }
   enciende(L, si) { if (L.on === si) return; L.on = si; this.suma(L, si ? 1 : -1); L.aporta.forEach((a, k) => a && this.vuelca(this.mallas[k])); }
+  // Varias a la vez: se suman todas y cada malla se vuelca una sola vez
+  varias(l) { const t = new Set(); for (const [L, si] of l) { if (L.on === si) continue; L.on = si; this.suma(L, si ? 1 : -1); L.aporta.forEach((a, k) => a && t.add(k)); } for (const k of t) this.vuelca(this.mallas[k]); }
   // Luz de fuego que llega a un punto: para personajes, sigilo y brazos. Devuelve las dos más fuertes.
   en(x, y, z, sal) {
     let a = null, b = null, fa = 0, fb = 0, suma = 0;

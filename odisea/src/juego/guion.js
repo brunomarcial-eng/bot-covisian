@@ -1,4 +1,5 @@
 // El primer canto: objetivos, guardias, oleadas y puntos de control.
+import { Guerra } from './guerra.js';
 import { Guardia } from './guardia.js';
 import { Figurante } from './figurante.js';
 import { prologo, senal, asalto, hojas } from './cine.js';
@@ -23,14 +24,16 @@ const MURO = [
   { id: 'adarve', tipo: 'arquero', x: 16, y: 7, z: -3.2, puntos: [[14.6, -3.2, 3.6, PI], [28.0, -3.2, 3.2, PI]] },
   { id: 'torre', tipo: 'espada', x: 6.0, y: 11, z: -5.0, g: PI * 0.96, clave: 2 },
 ];
-export const NOMBRES = ['El vientre del caballo', 'La plaza', 'La torre', 'Las Puertas Esceas'];
+export const NOMBRES = ['El vientre del caballo', 'La plaza', 'La torre', 'Las Puertas Esceas', 'La calle de las flechas', 'La plaza del caballo', 'El contraataque', 'Las gradas', 'La casa de Deífobo'];
 export class Guion {
-  constructor(J) { this.J = J; this.fase = -1; this.t = 0; this.usables = []; this.aliados = []; }
+  constructor(J) { this.J = J; this.fase = -1; this.t = 0; this.usables = []; this.aliados = []; this.guerra = new Guerra(J, this); }
+  lugares() { return this.guerra.activa ? this.guerra.lugares() : []; }
   borra() { const { J } = this; J.guardias.forEach((g) => g.quita()); J.guardias.length = 0; J.cuerpos.length = 0; [...J.figurantes].forEach((f) => f.quita()); this.aliados = []; J.flechas.limpia(); J.lucesDin.length = 0; J.lampara(false); J.cuerno = false; J.jefe = null; J.citas = []; this.usables = []; this.ola = 0; this.giro = null; J.usoP = 0; J.usando = false; }
   pon(l) { for (const o of l) { const g = new Guardia(this.J, o); g.clave = o.clave; this.J.guardias.push(g); } }
-  luces() { const { J } = this; for (const a of J.M.T.antorchas) { const on = !['senal', 'incendio'].includes(a.tipo); J.horno.enciende(a.luz, on); } J.M.faroles.forEach((f) => { f.luz.on = false; }); }
+  luces() { const { J } = this; for (const a of J.M.T.antorchas) { const on = !['senal', 'incendio', 'guerra', 'palacio'].includes(a.tipo); J.horno.enciende(a.luz, on); } J.M.faroles.forEach((f) => { f.luz.on = false; }); }
   // Prepara el mundo para empezar en una fase (también al reintentar)
   prepara(f) {
+    if (f >= 4) { this.borra(); this.J.hud.olvida(); this.t = 0; this.guerra.prepara(f); return; } this.guerra.sale();
     const { J } = this, { M } = J, ju = J.jug; this.borra(); J.hud.olvida(); this.fase = f; this.t = 0; J.noche = true; M.uHorno.value = 1; M.cielo.pon('noche'); M.cielo.radioSombra(J.cal.radioSombra); M.caballo.position.set(CABALLO.x, 0, CABALLO.z); M.caballo.rotation.set(0, 0, 0); hojas(J, 0); this.luces(); const v = J.arma0; ju.nuevo(); if (v) ju.arma = v; M.cabrestante.rotation.y = 0.4; this.tramo = 0; J.adentro = null;
     const abierta = f > 0; this.sinTranca = this.abierta = false; this.trA = 1; M.tranca.position.set(abierta ? 0.98 : 0, abierta ? 4.44 : 4.48, 0); M.tranca.rotation.set(0, abierta ? PI / 2 : 0, 0); M.tapa.rotation.x = abierta ? 1.62 : 0; this.tapaA = M.tapa.rotation.x; this.tapaV = 0; M.vientre.tapa.activa = !abierta; for (const c of M.vientre.cajas) c.activa = !abierta; M.cuerda.visible = abierta; J.dentro = !abierta;
     if (f === 0) { J.lampara(true); ju.coloca(CABALLO.x + 0.06, SUELO_VIENTRE, CABALLO.z + 1.45, PI, -0.45); this.pon(PLAZA); this.pon(CALLE); this.pon(MURO); this.companeros(); }
@@ -56,7 +59,7 @@ export class Guion {
   tras() {
     const { J } = this; this.texto(); if (this.tramo === 1) { J.hud.subtitulo('Troyano', '¡La puerta! ¡Están abriendo la puerta!', 2.6); J.son.toca('cuerno', { vol: 0.6 }); this.ola2(); }
     if (this.tramo === 2) { this.capitan(); }
-    if (this.tramo === 3) { J.puertaIni = J.puerta; J.punto(-1); this.fin(); }
+    if (this.tramo === 3) { J.puertaIni = J.puerta; J.punto(4); this.fin(); }
   }
   nuevos(l) { const n = J_n(this.J); this.pon(l); for (const g of this.J.guardias.slice(n)) { g.alerta(false); } }
   puertas() { const { J } = this; this.pon([{ tipo: 'guardia', x: 1.5, z: -16.5, g: -0.4 }, { tipo: 'espada', x: -5.2, z: -19, g: 0.3 }, { tipo: 'tea', x: 0.5, z: -38, puntos: [[0.5, -26, 1, 0], [-0.5, -38, 1, PI]] }]); void J; }
@@ -66,17 +69,17 @@ export class Guion {
   fin() { const { J } = this; J.usando = false; J.cine.empieza(asalto(J), () => J.victoria()); }
 
   texto() {
-    const { J } = this, h = J.hud; if (this.fase === 0) h.objetivo(this.abierta ? 'Baja por la cuerda' : this.sinTranca ? 'Abre la trampilla' : 'Quita la tranca', 'En silencio. La ciudad duerme.'); else if (this.fase === 1) { const n = J.guardias.filter((g) => g.clave === 1 && g.estado === 'muerto').length; h.objetivo('Elimina a la guardia de la plaza', `${n} de 3`); } else if (this.fase === 2) h.objetivo('Toma la torre de la puerta', J.jug.p.y > 10 ? (J.guardias.some((g) => g.estado !== 'muerto' && g.p.y > 10) ? 'Acaba con el centinela' : 'Enciende la señal') : 'Busca la escalera de la muralla, al este'); else if (this.fase === 3) h.objetivo(this.tramo === 2 && J.jefe && J.jefe.estado !== 'muerto' ? 'Derrota al capitán' : 'Abre las Puertas Esceas', this.tramo === 2 && J.jefe?.estado !== 'muerto' ? 'Defiende el cabrestante' : `Cabrestante: ${this.tramo} de 3 vueltas`);
+    if (this.fase >= 4) { this.guerra.texto(); return; } const { J } = this, h = J.hud; if (this.fase === 0) h.objetivo(this.abierta ? 'Baja por la cuerda' : this.sinTranca ? 'Abre la trampilla' : 'Quita la tranca', 'En silencio. La ciudad duerme.'); else if (this.fase === 1) { const n = J.guardias.filter((g) => g.clave === 1 && g.estado === 'muerto').length; h.objetivo('Elimina a la guardia de la plaza', `${n} de 3`); } else if (this.fase === 2) h.objetivo('Toma la torre de la puerta', J.jug.p.y > 10 ? (J.guardias.some((g) => g.estado !== 'muerto' && g.p.y > 10) ? 'Acaba con el centinela' : 'Enciende la señal') : 'Busca la escalera de la muralla, al este'); else if (this.fase === 3) h.objetivo(this.tramo === 2 && J.jefe && J.jefe.estado !== 'muerto' ? 'Derrota al capitán' : 'Abre las Puertas Esceas', this.tramo === 2 && J.jefe?.estado !== 'muerto' ? 'Defiende el cabrestante' : `Cabrestante: ${this.tramo} de 3 vueltas`);
   }
   marcas() {
-    const { J } = this, ju = J.jug, l = []; if (this.fase === 0 && !this.abierta) return l; if (this.fase === 1) for (const g of J.guardias) if (g.clave === 1 && g.estado !== 'muerto') l.push({ x: g.p.x, y: g.p.y + 2.25, z: g.p.z, sec: Math.hypot(g.p.x - ju.p.x, g.p.z - ju.p.z) > 60 });
+    if (this.fase >= 4) return this.guerra.marcas(); const { J } = this, ju = J.jug, l = []; if (this.fase === 0 && !this.abierta) return l; if (this.fase === 1) for (const g of J.guardias) if (g.clave === 1 && g.estado !== 'muerto') l.push({ x: g.p.x, y: g.p.y + 2.25, z: g.p.z, sec: Math.hypot(g.p.x - ju.p.x, g.p.z - ju.p.z) > 60 });
     if (this.fase === 2) { if (ju.p.y > 10) l.push({ x: 7, y: 13, z: -1.6 }); else if (ju.p.y > 6.3 && ju.p.z > -7.6) l.push({ x: 10.7, y: 8.6, z: -3 }); else if (ju.p.x > 12 && ju.p.z > -11.5 && ju.p.x < 27.5) l.push({ x: 25.8, y: 1.6, z: -6.6 }); else l.push({ x: 13.5, y: 1.6, z: -9 }); }
     if (this.fase === 3) { if (this.tramo === 2 && J.jefe && J.jefe.estado !== 'muerto') l.push({ x: J.jefe.p.x, y: 2.5, z: J.jefe.p.z, color: '#c4553c' }); else l.push({ x: J.M.cabrestante.position.x, y: 1.9, z: J.M.cabrestante.position.z }); } return l;
   }
-  alCaer(g) { const { J } = this; this.texto(); if (this.fase === 1 && J.guardias.filter((q) => q.clave === 1 && q.estado !== 'muerto').length === 0) { J.luego(1.4, () => { if (this.fase !== 1 || !J.jug.vivo) return; J.punto(2); this.fase = 2; this.t = 0; this.interactua(); this.texto(); this.diomedes(); J.hud.rotulo('La plaza es nuestra', 'Ahora, la torre', 3.6); J.hud.dialogo([['Diomedes', 'Yo sostengo la plaza. Tú, a la torre: enciende la señal.', 4]]); J.jug.flechas = Math.max(J.jug.flechas, 8); J.hud.pista('trepa'); }); } if (g.k.jefe) { J.hud.rotulo('El capitán ha caído', 'Termina de abrir la puerta', 3.6); J.frena(0.35); } }
+  alCaer(g) { if (this.fase >= 4) { this.guerra.alCaer(g); return; } const { J } = this; this.texto(); if (this.fase === 1 && J.guardias.filter((q) => q.clave === 1 && q.estado !== 'muerto').length === 0) { J.luego(1.4, () => { if (this.fase !== 1 || !J.jug.vivo) return; J.punto(2); this.fase = 2; this.t = 0; this.interactua(); this.texto(); this.diomedes(); J.hud.rotulo('La plaza es nuestra', 'Ahora, la torre', 3.6); J.hud.dialogo([['Diomedes', 'Yo sostengo la plaza. Tú, a la torre: enciende la señal.', 4]]); J.jug.flechas = Math.max(J.jug.flechas, 8); J.hud.pista('trepa'); }); } if (g.k.jefe) { J.hud.rotulo('El capitán ha caído', 'Termina de abrir la puerta', 3.6); J.frena(0.35); } }
 
   paso(dt) {
-    const { J } = this, { M } = J, ju = J.jug; this.t += dt; // trampilla con peso
+    if (this.fase >= 4) { this.guerra.paso(dt); return; } const { J } = this, { M } = J, ju = J.jug; this.t += dt; // trampilla con peso
     if (this.fase <= 1 || this.tapaV) { if (this.abierta || this.fase >= 1) { this.tapaV += (-(this.tapaA - 1.57) * 26 - this.tapaV * 1.7) * dt; this.tapaA += this.tapaV * dt; if (this.fase > 1 && Math.abs(this.tapaV) < 0.002) this.tapaV = 0; } M.tapa.rotation.x = this.tapaA; if (this.sinTranca || this.fase >= 1) { this.trA = Math.min(1, (this.trA ?? 1) + dt * 1.8); M.tranca.position.x = mezcla(0.42, 0.98, this.trA); M.tranca.rotation.y = this.trA * PI / 2; } }
     if (M.cuerda.visible) { const q = ju.modo === 'cuerda' ? 0.02 : 0.008; M.cuerda.rotation.x = Math.sin(J.t * 1.1) * q; M.cuerda.rotation.z = Math.cos(J.t * 0.9) * q; }
     if (this.fase === 0) { if (this.t > 0.8) J.hud.pista('mueve'); if (ju.modo === 'pie' && ju.p.y < 3.6 && this.abierta) this.pisaTroya(); }
