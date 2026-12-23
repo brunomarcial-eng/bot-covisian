@@ -1,5 +1,6 @@
-// Voces: cada personaje tiene la suya. Las grabaciones llegan aparte, cuando la portada ya se ve,
-// y se descomprimen al usarlas. Sin ellas (o apagadas en Opciones) el juego sigue con subtítulos.
+// Voces grabadas. De momento solo habla el narrador de las cinemáticas: los demás van con subtítulos y sonidos.
+// Las grabaciones llegan aparte, cuando la portada ya se ve, y se descomprimen al usarlas. El sitio de cada
+// personaje se conserva: basta con que src/datos/voces.js traiga sus frases para que vuelva a hablar.
 export const QUIEN = { Odiseo: 'od', Diomedes: 'di', Epeo: 'ep', 'Neoptólemo': 'ne', 'Euríloco': 'eu', Polites: 'po', 'Deífobo': 'de', Menelao: 'me', 'Capitán': 'ca', '': 'na', Troyano: 't1', Centinela: 't3' };
 const TOPE = 48; // tomas descomprimidas a la vez en memoria
 

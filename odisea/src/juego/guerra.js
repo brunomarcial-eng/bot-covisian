@@ -44,7 +44,7 @@ export class Guerra {
     }
     J.punto(f); this['ini' + f](); this.interactua(); this.texto(); J.son.estado('combate');
   }
-  sigue(f) { const { J } = this, T = J.tropa, d = { 5: [0, -31], 6: [0, -44], 7: [0, -58], 8: [0, -79] }[f]; J.jug.vino = Math.min(4, J.jug.vino + 2); J.jug.vida = Math.min(100, J.jug.vida + 45); J.jug.flechas = Math.max(J.jug.flechas, Math.min(20, Math.max(J.jug.flechas, 10) + 4)); if (T.orden.tipo !== 'sigue') J.ordenes.vuelve(false); const n = T.refuerza(d[0], d[1]); if (n) J.luego(2.2, () => J.hud.aviso(n === 1 ? 'Llega un hombre de refuerzo' : `Llegan ${n} hombres de refuerzo`, 2.2)); this.prepara(f, true); J.hud.rotulo(...TITULO[f], 3.8); }
+  sigue(f) { const { J } = this, T = J.tropa, d = { 5: [0, -31], 6: [0, -44], 7: [0, -58], 8: [0, -79] }[f]; J.jug.vino = Math.min(4, J.jug.vino + 2); J.jug.vida = Math.min(100, J.jug.vida + 45); J.jug.flechas = Math.max(J.jug.flechas, Math.min(20, Math.max(J.jug.flechas, 10) + 4)); if (T.orden.tipo !== 'sigue') J.ordenes.vuelve(false); for (const g of [...J.guardias]) if (g.vivo && g.estado !== 'guion') g.recibe(999, J.jug.p.x, J.jug.p.z, { de: T.l[0] || g, cab: true }); /* los rezagados de la zona tomada los acaban tus hombres */ const n = T.refuerza(d[0], d[1]); if (n) J.luego(2.2, () => J.hud.aviso(n === 1 ? 'Llega un hombre de refuerzo' : `Llegan ${n} hombres de refuerzo`, 2.2)); this.prepara(f, true); J.hud.rotulo(...TITULO[f], 3.8); }
   // Una zona tomada: se clava el estandarte, suena el cuerno y se gana terreno
   tomada(k, txt) { const { J } = this; this.iza(k); J.tropa.anima(0.18); J.tropa.tFiesta = 2.6; J.tropa.dice('gana', null, 0.5); J.son.toca('cuerno', { vol: 0.8, tono: 1.12 }); J.hud.aviso(txt, 2.4); J.frena(0.2); }
 

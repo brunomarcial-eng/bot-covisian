@@ -35,8 +35,8 @@ export class Proyectiles {
       if (f.e === 3) { f.v.y -= 9.8 * dt; f.p.addScaledVector(f.v, dt); f.m.position.copy(f.p); f.m.rotateX(9 * dt); if (f.v.y < 0 && f.p.y < J.col.suelo(f.p.x, f.p.z, f.p.y + 0.3, 0.05, 0.4) + 0.06) this.alSuelo(f); else if (f.t > 4) { f.e = 0; f.m.visible = false; } }
     }
   }
-  // Las de un vivo no se tocan, salvo que las lleve en el escudo un compañero. Las que lleva un griego en el cuerpo se quedan con él.
-  esMia(f) { const g = f.gu; if (!g) return true; if (f.sop) return g.bando === 'g' || g.estado === 'muerto'; return g.bando !== 'g' && g.estado === 'muerto'; }
+  // De cualquier caído, sea de quien sea. A un vivo solo se le quitan del escudo, y si es de los tuyos.
+  esMia(f) { const g = f.gu; return !g || g.estado === 'muerto' || (!!f.sop && g.bando === 'g'); }
   // Queda tumbada donde cae
   alSuelo(f) { f.gu = f.sop = null; f.e = 2; f.t = 0; f.p.y = this.J.col.suelo(f.p.x, f.p.z, f.p.y + 0.3, 0.05, 0.4) + 0.02; const a = Math.random() * 6.28; f.v.set(Math.sin(a), 0.03, Math.cos(a)); f.m.matrixAutoUpdate = true; this.orienta(f); }
   // Clavada en el escudo de g, donde la trayectoria corta el disco

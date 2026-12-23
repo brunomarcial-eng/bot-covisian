@@ -30,13 +30,13 @@ Después entra en `http://localhost:8000`. Abrir `index.html` con doble clic no 
 
 ### Mandar a tus hombres
 
-Todo se hace con el botón de las ondas. Al pulsarlo, Odiseo llama a los suyos y el botón se queda encendido en naranja; mientras lo esté, toca la pantalla (o apunta y haz clic) en un enemigo, un tejado, una puerta o un sitio, y Odiseo da la orden de viva voz («¡Atacad ahí!») y tus hombres van. Si lo pulsas otra vez, vuelven a tu lado. Los escudos los levantan solos. Aguantan sin ti, pero no ganan sin ti.
+Todo se hace con el botón de las ondas. Al pulsarlo, Odiseo llama a los suyos y el botón se queda encendido en naranja; mientras lo esté, toca la pantalla (o apunta y haz clic) en un enemigo, un tejado, una puerta o un sitio, y tus hombres van. Si lo pulsas otra vez, vuelven a tu lado. Los escudos los levantan solos. Aguantan sin ti, pero no ganan sin ti.
 
-Se guarda el avance al empezar cada parte. En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, volumen, voces (sí o no) y calidad gráfica.
+Se guarda el avance al empezar cada parte. En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, volumen, narrador (sí o no) y calidad gráfica.
 
 ### Vida y flechas
 
-La vida es el casco de la esquina: se vacía de arriba abajo y, cuando queda poca, su borde late en rojo. Las flechas clavadas se recogen con solo pasar cerca: del suelo, de las paredes, de los troyanos caídos y de los escudos de tus hombres, las haya disparado quien las haya disparado.
+La vida es el casco de la esquina: se vacía de arriba abajo y, cuando queda poca, su borde late en rojo. Las flechas clavadas se recogen con solo pasar cerca: del suelo, de las paredes, de cualquier caído y de los escudos de tus hombres, las haya disparado quien las haya disparado. A un compañero vivo no se le arrancan del cuerpo.
 
 ## Controles
 
@@ -61,14 +61,15 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 
 ## Cómo está hecho
 
-- `src/nucleo`: matemáticas, entrada, pantalla completa, sonido y voces. Efectos y música se sintetizan en el navegador; las voces están grabadas y se cargan aparte.
+- `src/nucleo`: matemáticas, entrada, pantalla completa, sonido y narrador. Efectos y música se sintetizan en el navegador; el narrador está grabado y se carga aparte.
 - `src/graficos`: texturas procedurales, materiales, cielo, fuego, haces de luz y posproceso.
 - `src/mundo`: Troya, el caballo, la playa, las colisiones y la luz de las antorchas calculada al cargar.
 - `src/personajes`: esqueleto de 69 huesos, vestuario, armas, movimiento humano capturado y adaptado (`clips.js`), con pies clavados al suelo, y caídas con física.
 - `src/juego`: jugador, guardia, flechas, navegación, interfaz, cinemáticas y guion.
 - `src/datos/personajes.js`: modelos ya esculpidos. Se generan con `tools/esculpir.mjs` a partir de una base anatómica libre (`tools/base`), en cuatro niveles de detalle.
 - `src/datos/movimiento.js`: movimientos capturados, preparados con `tools/movimiento.mjs`.
-- `src/datos/frases.js` y `src/datos/voces.js`: lo que se dice y sus grabaciones. Se graban con `tools/frases.mjs` y `tools/voces.py`; si cambias un texto, hay que volver a grabarlo.
+- `src/datos/frases.js`: lo que se grita en combate, solo en subtítulos.
+- `src/datos/voces.js`: las grabaciones del narrador. Se hacen con `tools/frases.mjs` y `tools/voces.py`; si cambias una de sus frases, hay que volver a grabarla.
 - `src/juego/guerra.js`, `tropa.js`, `ordenes.js` y `comandante.js`: el canto segundo, los hombres de Odiseo, las órdenes y el duelo final.
 - `tools/prueba.mjs`: juega partidas completas sola, usando solo los controles. `node tools/prueba.mjs guerra 4 7` empieza en el canto segundo con la semilla 7; las zonas son las fases 4 a 8.
 
@@ -80,6 +81,6 @@ Los cuerpos parten de la malla base de MakeHuman, publicada como dominio públic
 
 Movimiento: parte de los clips viene de [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0 1.0) y parte de la base de captura de movimiento de Carnegie Mellon, de uso libre. *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
 
-Voces: sintéticas, creadas con el modelo [Kokoro](https://github.com/hexgrad/kokoro) (licencia Apache 2.0) y tratadas después para cambiar timbre, tono y fuerza. No imitan a ninguna persona.
+Narrador: es una voz sintética, generada con el modelo [Supertonic 3](https://github.com/supertone-inc/supertonic) (código con licencia MIT, modelo con licencia OpenRAIL-M). No imita a ninguna persona.
 
 De terceros: [three.js](https://threejs.org) (licencia MIT, en `vendor/`) y las tipografías GFS Didot y GFS Neohellenic (licencia OFL, en `fuentes/`).

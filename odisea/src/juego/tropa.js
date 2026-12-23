@@ -71,7 +71,7 @@ export class Tropa {
     if (!J.bloqueo) mira(ju, q.k.jefe ? -9 : q.op.fijado ? -14 : -1.2); for (const g of this.l) if (g.tMal <= 0) mira(g, q.k.jefe ? 4 : 0); return m;
   }
   // d: lo que tarda Odiseo en decirlo; contestan cuando acaba
-  ordena(o, d = 0) { this.orden = o; for (const g of this.l) { g.tDec = Math.random() * 0.18; g.quieto = false; g.ruta = null; } this.fila.clear(); this.reparte(); this.dice(o.tipo === 'sigue' ? 'vuelve' : o.empuja ? 'empuja' : o.tipo === 'blanco' ? (o.alto ? 'arqueros' : 'blanco') : 'lugar', null, d || !this.J.voces.lista ? Math.max(0.55, d + 0.12) : 0); }
+  ordena(o, d = 0) { this.orden = o; for (const g of this.l) { g.tDec = Math.random() * 0.18; g.quieto = false; g.ruta = null; } this.fila.clear(); this.reparte(); this.dice(o.tipo === 'sigue' ? 'vuelve' : o.empuja ? 'empuja' : o.tipo === 'blanco' ? (o.alto ? 'arqueros' : 'blanco') : 'lugar', null, Math.max(0.55, d + 0.12)); }
   reparte() { const m = [], a = []; for (const g of this.l) if (g.vivo) (g.k.lejos ? a : m).push(g); m.forEach((g, i) => this.fila.set(g, FILA.m[i % FILA.m.length])); a.forEach((g, i) => this.fila.set(g, FILA.a[i % FILA.a.length])); this.nm = m.length; }
   // Dónde le toca estar ahora mismo
   sitio(g) {
