@@ -5,7 +5,7 @@ import { AGARRE, REPOSO } from './esqueleto.js';
 import { mezcla, suave, TAU } from '../nucleo/mates.js';
 
 const CUERO = 4, BRONCE = 5, HUESO = 7, ORO = 9, PELO = 1, TELA2 = 3;
-class Taller {
+export class Taller {
   constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; }
   v(x, y, z, a, b, c, mat, s = 1, ao = 1) { const e = this.cara || 0; this.p.push(x, y, z); this.n.push(a, b, c); this.c.push(Math.min(255, s * 128), Math.min(255, s * 128), Math.min(255, s * 128), ao * 255); this.m.push(mat, e, 0, 0); return this.p.length / 3 - 1; }
   // hoja de sección romboidal: perfil [[z, semiancho, semigrueso], ...]
@@ -17,6 +17,11 @@ class Taller {
     for (let j = 0; j < per.length - 1; j++) for (let i = 0; i < N; i++) { const a = o + j * (N + 1) + i, b = a + N + 1; this.i.push(a, a + 1, b, a + 1, b + 1, b); }
   }
   tubo(mat, pts, r, op = {}) { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(c, op.tramos || 24, 1, op.lados || 14), P = g.attributes.position, N = g.attributes.normal, o = this.p.length / 3, T = op.tramos || 24, L = op.lados || 14, q = new THREE.Vector3(); for (let j = 0; j <= T; j++) { c.getPointAt(j / T, q); const rr = typeof r === 'function' ? r(j / T) : r; for (let i = 0; i <= L; i++) { const k = j * (L + 1) + i; this.v(q.x + N.getX(k) * rr, q.y + N.getY(k) * rr * (op.ey || 1), q.z + N.getZ(k) * rr, N.getX(k), N.getY(k), N.getZ(k), mat, op.s ?? 1); } } for (let i = 0; i < g.index.count; i++) this.i.push(g.index.getX(i) + o); void P; }
+  // chapa curva con grueso: P(u, v) → [x, y, z], con u y v de 0 a 1
+  lamina(mat, P, nu, nv, g, op = {}) {
+    const N = (u, v) => { const e = 1e-3, a = P(Math.max(0, u - e), v), b = P(Math.min(1, u + e), v), c = P(u, Math.max(0, v - e)), d2 = P(u, Math.min(1, v + e)), x = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], y = [d2[0] - c[0], d2[1] - c[1], d2[2] - c[2]], n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], l = Math.hypot(...n) || 1; return n.map((q) => q / l); };
+    for (const s of [1, -1]) { const o = this.p.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = P(u, v), n = N(u, v), h = g / 2 * s; this.v(p[0] + n[0] * h, p[1] + n[1] * h, p[2] + n[2] * h, n[0] * s, n[1] * s, n[2] * s, mat, op.s ?? 1, op.ao ? op.ao(u, v, s) : 1); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = o + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d2 = c + 1; if (s > 0) this.i.push(a, b, c, b, d2, c); else this.i.push(a, c, b, b, c, d2); } }
+  }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('aColor', new THREE.BufferAttribute(new Uint8Array(this.c), 4, true)); const m = new THREE.BufferAttribute(new Uint8Array(this.m), 4); m.gpuType = THREE.FloatType; g.setAttribute('aMat', m); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
 }
 
@@ -40,6 +45,14 @@ const HACE = {
     for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU; t.torno(BRONCE, [[0.011, g(R * 0.86) - 0.012], [0.009, g(R * 0.86) - 0.020], [0, g(R * 0.86) - 0.022]].reverse(), { lados: 7, x: Math.cos(a) * R * 0.86, y: Math.sin(a) * R * 0.86 }); } t.torno(BRONCE, [[R * 0.93, g(R * 0.93) + 0.002], [R * 0.95, g(R * 0.95) + 0.011], [R * 1.02, 0.004], [R * 1.02, -0.010], [R * 0.96, -0.012]].reverse(), { lados: 30 }); t.torno(BRONCE, [[0, 0.101], [0.014, 0.099], [0.028, 0.092], [0.038, 0.083], [0.046, 0.072]].reverse(), { lados: 20 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; t.torno(ORO, [[0, g(R * 0.68) + 0.016], [0.013, g(R * 0.68) + 0.009], [0.017, g(R * 0.68) - 0.004]].reverse(), { lados: 8, x: Math.cos(a) * R * 0.68, y: Math.sin(a) * R * 0.68 }); }
     const G = t.geo(); G.rotateX(-Math.PI / 2); return G;
   },
+  pelta() { // escudo tracio de mimbre y cuero, en media luna; mira hacia +y
+    const t = new Taller(), R = 0.36, c0 = -0.30 * R, bx = 1.10 * R, br = 0.66 * R, fin = (a) => { const dx = Math.sin(a), dy = -Math.cos(a), b = c0 * dy, r1 = -b + Math.sqrt(b * b - c0 * c0 + R * R), h = c0 - bx, b2 = h * dy, q = b2 * b2 - h * h + br * br; return q > 0 && -b2 - Math.sqrt(q) > 0 ? Math.min(r1, -b2 - Math.sqrt(q)) : r1; }, F = []; for (let i = 0; i <= 120; i++) F.push(fin(i / 120 * TAU)); const fi = (u) => { const x = u * 120, i = Math.min(119, Math.floor(x)); let s = 0; for (const [d, k] of [[-1, 0.25], [0, 0.5], [1, 0.25]]) { const a = F[(i + d + 120) % 120], b = F[(i + d + 121) % 120]; s += (a + (b - a) * (x - i)) * k; } return s; };
+    const P = (e) => (u, v) => { const a = u * TAU, r = v * fi(u), x = Math.sin(a) * r, y = c0 - Math.cos(a) * r; return [x, y, 0.062 * (1 - (x * x + y * y) / (R * R)) + e]; }; t.cara = 255; t.lamina(TELA2, P(0), 64, 9, 0.006); t.cara = 0; t.lamina(CUERO, P(-0.010), 64, 9, 0.006, { s: 1.3 });
+    const bo = []; for (let i = 0; i < 40; i++) { const p = P(-0.004)(i / 40, 1); bo.push(p); } bo.push(bo[0]); t.tubo(CUERO, bo, 0.0105, { tramos: 90, lados: 8, s: 0.75 }); t.torno(BRONCE, [[0, 0.084], [0.018, 0.081], [0.036, 0.070], [0.043, 0.058]].reverse(), { lados: 16, y: -0.02 });
+    t.tubo(CUERO, [[0, -0.115, 0.044], [0, -0.092, -0.008], [0, -0.060, -0.052], [0, 0, -0.063], [0, 0.060, -0.052], [0, 0.092, -0.008], [0, 0.115, 0.044]], (u) => 0.0125 + 0.0035 * Math.sin(u * Math.PI), { tramos: 26, lados: 10, s: 1.5 });
+    const G = t.geo(); G.rotateX(-Math.PI / 2); G.rotateY(Math.PI); return G; // el bocado queda arriba
+  },
+  venablo() { const t = new Taller(); t.torno(CUERO, [[0, -0.80], [0.0085, -0.80], [0.0092, 0.1], [0.0085, 0.66]], { lados: 9, s: 1.6 }); t.torno(BRONCE, [[0.0115, 0.60], [0.0125, 0.64], [0.0095, 0.72]], { lados: 10 }); const p = []; for (let i = 0; i <= 8; i++) { const u = i / 8; p.push([0.69 + 0.19 * u, 0.023 * Math.pow(Math.sin(Math.min(1, u * 0.93 + 0.07) * Math.PI), 0.7) * (1 - u * 0.35), mezcla(0.006, 0.0010, u)]); } t.hoja(ORO, p); return t.geo(); },
   tea() { const t = new Taller(); t.torno(CUERO, [[0, -0.26], [0.015, -0.26], [0.019, 0.28]], { lados: 8, s: 1.3 }); t.torno(PELO, [[0.02, 0.24], [0.040, 0.29], [0.044, 0.38], [0.024, 0.44], [0, 0.45]], { lados: 10 }); return t.geo(); },
   odre() { const t = new Taller(); t.torno(CUERO, [[0, -0.122], [0.022, -0.120], [0.042, -0.112], [0.058, -0.094], [0.068, -0.068], [0.071, -0.040], [0.068, -0.010], [0.060, 0.022], [0.046, 0.052], [0.030, 0.076], [0.018, 0.094], [0.014, 0.108], [0.016, 0.126], [0.0, 0.130]], { ey: 0.7, lados: 16, s: 1.1 }); t.torno(HUESO, [[0.012, 0.125], [0.014, 0.15], [0.0, 0.152]], { lados: 8 }); return t.geo(); },
 };

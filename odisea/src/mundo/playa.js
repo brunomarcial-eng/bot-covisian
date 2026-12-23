@@ -25,22 +25,23 @@ export function llanura(C) {
   for (let i = 0; i < 26; i++) { const s = R() < 0.5 ? -1 : 1, x = s * R.entre(7, 70), z = R.entre(10, 172), e = R.entre(0.3, 1.5); C.caja('sillar', x, altura(x, z) - e * 0.35, z, e * 1.4, e, e, { giro: R() * 6, r: e * 0.3, amp: 0.1, sub: 0.7, col: false }); }
 }
 
-export function matojos(n) {
-  const R = azar(5), hojas = [], idx = [], nor = [];
+// op.donde(R) → [x, z] o null; op.altura; op.tono
+export function matojos(n, op = {}) {
+  const alt = op.altura || altura, R = azar(5), hojas = [], idx = [], nor = [];
   for (let i = 0; i < 13; i++) { const a = R() * TAU, l = R.entre(0.25, 0.62), b = R.entre(0.12, 0.42), c = Math.cos(a), s = Math.sin(a), w = 0.014, o = hojas.length / 3; hojas.push(-s * w + c * 0.05, 0, c * w + s * 0.05, s * w + c * 0.05, 0, -c * w + s * 0.05, c * b * 0.5 - s * w * 0.7, l * 0.7, s * b * 0.5 + c * w * 0.7, c * b * 0.5 + s * w * 0.7, l * 0.7, s * b * 0.5 - c * w * 0.7, c * b, l, s * b); for (let k = 0; k < 5; k++) nor.push(c * 0.3, 0.9, s * 0.3); idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(hojas, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
-  const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: '#6d6138', roughness: 1, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(); m.material.onBeforeCompile = (s) => { conNiebla(s.uniforms); s.uniforms.uTiempo = uGlobal.uTiempo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTiempo;').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.x+=position.y*position.y*.35*sin(uTiempo*1.7+instanceMatrix[3].x*.4+instanceMatrix[3].z*.3);'); };
-  for (let i = 0; i < n; i++) { let x, z; do { x = R.entre(-75, 75); z = R.entre(5, 158); } while (Math.abs(x) < 4.6 + R() * 2 || Math.sin(x * 0.2) * Math.sin(z * 0.17 + 1) + R() * 0.8 < 0.1); const s = R.entre(0.7, 1.9); M.compose(new THREE.Vector3(x, altura(x, z) - 0.03, z), q.setFromEuler(e.set(0, R() * 6.28, 0)), new THREE.Vector3(s, s * R.entre(0.8, 1.3), s)); m.setMatrixAt(i, M); m.setColorAt(i, c.setRGB(R.entre(0.7, 1.2), R.entre(0.7, 1.1), R.entre(0.6, 1))); }
+  const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: op.tono || '#6d6138', roughness: 1, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(); m.material.onBeforeCompile = (s) => { conNiebla(s.uniforms); s.uniforms.uTiempo = uGlobal.uTiempo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTiempo;').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.x+=position.y*position.y*.35*sin(uTiempo*1.7+instanceMatrix[3].x*.4+instanceMatrix[3].z*.3);'); };
+  for (let i = 0; i < n; i++) { let x, z; if (op.donde) { let q; do q = op.donde(R); while (!q); [x, z] = q; } else do { x = R.entre(-75, 75); z = R.entre(5, 158); } while (Math.abs(x) < 4.6 + R() * 2 || Math.sin(x * 0.2) * Math.sin(z * 0.17 + 1) + R() * 0.8 < 0.1); const s = R.entre(0.7, 1.9); M.compose(new THREE.Vector3(x, alt(x, z) - 0.03, z), q.setFromEuler(e.set(0, R() * 6.28, 0)), new THREE.Vector3(s, s * R.entre(0.8, 1.3), s)); m.setMatrixAt(i, M); m.setColorAt(i, c.setRGB(R.entre(0.7, 1.2), R.entre(0.7, 1.1), R.entre(0.6, 1))); }
   m.receiveShadow = true; m.frustumCulled = false; return m;
 }
 
-export function mar() {
+export function mar({ nivel = NIVEL_MAR, orilla = 174.5, desde = 150 } = {}) {
   const g = new THREE.PlaneGeometry(1800, 900, 90, 90); g.rotateX(-Math.PI / 2);
-  { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getZ(i) + 450) / 900; p.setZ(i, 150 + 900 * t * t); } }
+  { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getZ(i) + 450) / 900; p.setZ(i, desde + 900 * t * t); } }
   const u = conNiebla({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTiempo: uGlobal.uTiempo, uAstro: { value: new THREE.Vector3(0, 1, 0) }, uAstroC: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCen: { value: new THREE.Color() } });
   const m = new THREE.ShaderMaterial({ uniforms: u, fog: true, transparent: true, vertexShader: `#include <common>
     #include <fog_pars_vertex>
-    varying vec3 vP; uniform float uTiempo; void main(){ vec3 p=position; p.y=${NIVEL_MAR.toFixed(2)}+.10*sin(p.z*.35-uTiempo*1.1+sin(p.x*.05)*2.)+.06*sin(p.x*.21+uTiempo*.8); vP=p; vec4 mvPosition=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mvPosition;
+    varying vec3 vP; uniform float uTiempo; void main(){ vec3 p=position; p.y=${nivel.toFixed(2)}+.10*sin(p.z*.35-uTiempo*1.1+sin(p.x*.05)*2.)+.06*sin(p.x*.21+uTiempo*.8); vP=p; vec4 mvPosition=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
     }`, fragmentShader: `#include <common>
     #include <fog_pars_fragment>
@@ -49,8 +50,8 @@ export function mar() {
     float ola(vec2 p){float t=uTiempo; return n(p*.35+vec2(t*.25,-t*.5))*.55+n(p*.9+vec2(-t*.4,-t*.7))*.27+n(p*2.3+vec2(t*.6,-t*.9))*.13+n(p*5.7-vec2(t*.9,t*.6))*.05;}
     void main(){ vec3 V=normalize(cameraPosition-vP); float d=length(cameraPosition-vP), e=.05+d*.004; float a=ola(vP.xz),b=ola(vP.xz+vec2(e,0.)),c=ola(vP.xz+vec2(0.,e)); float k=.85/(1.+d*.006); vec3 N=normalize(vec3((a-b)/e*k*.5,1.,(a-c)/e*k*.5));
       float F=.02+.98*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N); vec3 cielo=mix(uHor,uCen,pow(clamp(R.y,0.,1.),.55)); vec3 H=normalize(V+uAstro); float s=pow(max(dot(N,H),0.),380.)*9.+pow(max(dot(N,H),0.),60.)*.45;
-      float prof=clamp((vP.z-172.)/46.,0.,1.); vec3 agua=mix(vec3(.10,.115,.10),vec3(.012,.030,.040),prof)*(uHor*.8+uAstroC*.10); vec3 col=mix(agua,cielo,F)+uAstroC*s;
-      float bor=vP.z-(174.5+2.2*sin(uTiempo*.42+vP.x*.05)+1.6*n(vec2(vP.x*.12,uTiempo*.1))); float esp=smoothstep(2.6,0.,abs(bor-.6))*smoothstep(.35,.7,n(vP.xz*vec2(.8,2.2)+uTiempo*.2)+.25); float r2=smoothstep(.72,.84,n(vec2(vP.x*.05,vP.z*.22-uTiempo*.28)))*smoothstep(40.,6.,bor)*step(0.,bor)*smoothstep(.4,.6,n(vP.xz*1.4)); col+=(uHor*1.3+uAstroC*.35)*max(esp,r2*.7);
+      float prof=clamp((vP.z-${(orilla - 2.5).toFixed(1)})/46.,0.,1.); vec3 agua=mix(vec3(.10,.115,.10),vec3(.012,.030,.040),prof)*(uHor*.8+uAstroC*.10); vec3 col=mix(agua,cielo,F)+uAstroC*s;
+      float bor=vP.z-(${orilla.toFixed(1)}+2.2*sin(uTiempo*.42+vP.x*.05)+1.6*n(vec2(vP.x*.12,uTiempo*.1))); float esp=smoothstep(2.6,0.,abs(bor-.6))*smoothstep(.35,.7,n(vP.xz*vec2(.8,2.2)+uTiempo*.2)+.25); float r2=smoothstep(.72,.84,n(vec2(vP.x*.05,vP.z*.22-uTiempo*.28)))*smoothstep(40.,6.,bor)*step(0.,bor)*smoothstep(.4,.6,n(vP.xz*1.4)); col+=(uHor*1.3+uAstroC*.35)*max(esp,r2*.7);
       gl_FragColor=vec4(col,smoothstep(-1.4,1.2,bor));
       #include <fog_fragment>
     }` });

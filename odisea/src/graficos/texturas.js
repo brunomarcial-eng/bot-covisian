@@ -51,14 +51,31 @@ const DEFS = {
    float H(vec2 u){float a=fbm(vec2(u.x+.15*fbm(u,4.,2),u.y*.0625),64.,3),b=fbm(vec2(u.x*.0625,u.y+.15*fbm(u+.3,4.,2)),64.,3); return max(a,b*.95)+.3*fbm(u,5.,3)*.5;}
    vec4 A(vec2 u){float h=H(u); vec3 c=mix(vec3(.17,.115,.055),vec3(.52,.40,.215),S(.42,.85,h)); return vec4(c*(.75+.5*fbm(u,9.,3)),.93);}` },
 };
-export const ESCALA = Object.fromEntries(Object.entries(DEFS).map(([k, d]) => [k, d.esc]));
+// Las de campo solo se pintan si la partida llega a Ísmaro
+const DEFS3 = {
+  hierba: { esc: 2.3, fuerza: 3.4, glsl: `
+   float bri(vec2 u,float P,float a){ vec2 w=vec2(u.x+a*u.y+.05*fbm(u,6.,2),u.y); return fbm(vec2(w.x,w.y*.125),P,2); }
+   float H(vec2 u){float a=bri(u,96.,1.),b=bri(u+.37,96.,-1.),c=bri(u+.61,64.,0.); return .30+.50*max(a,max(b,c))+.35*(fbm(u,7.,4)-.5);}
+   vec4 A(vec2 u){float h=H(u); float g=fbm(u+.2,5.,5); vec3 v=mix(vec3(.085,.115,.030),vec3(.235,.270,.085),S(.45,.80,h)); vec3 s=mix(vec3(.20,.150,.075),vec3(.47,.395,.205),S(.45,.80,h)); vec3 c=mix(v,s,S(.42,.66,g)); c=mix(c,vec3(.175,.130,.085),S(.60,.72,fbm(u+.71,8.,4))*.75); return vec4(c*(.75+.5*fbm(u,30.,2)),.95);}` },
+  roca: { esc: 4.2, fuerza: 9, glsl: `
+   float gri(vec2 u,float P){vec2 w=u+(vec2(fbm(u,5.,4),fbm(u+.41,5.,4))-.5)*.20; return vor(vec2(w.x,w.y),P,.95).x;}
+   float est(vec2 u){return fbm(vec2(u.x*.25+.0,u.y+.12*fbm(u,4.,3)),16.,4);}
+   float H(vec2 u){float a=S(0.,.10,gri(u,4.)),b=S(0.,.06,gri(u+.3,9.)); return .20+.15*a+.05*b+.46*fbm(u,6.,6)+.42*(est(u)-.5)+.05*fbm(u,80.,2);}
+   vec4 A(vec2 u){vec3 c=mix(vec3(.225,.205,.175),vec3(.435,.400,.345),fbm(u,5.,6)); c=mix(c,vec3(.36,.285,.20),S(.52,.74,fbm(u+.33,3.,5))*.7); c*=mix(.62,1.,S(0.,.06,gri(u,4.)))*mix(.84,1.,S(0.,.05,gri(u+.3,9.)))*(.72+.56*est(u)); float l=S(.58,.66,fbm(u+.8,11.,5)); c=mix(c,vec3(.33,.335,.235),l*.55); c=mix(c,vec3(.46,.30,.10),S(.68,.72,fbm(u+.15,17.,4))*.6); return vec4(c*(.75+.5*fbm(u,50.,3)),.90);}` },
+  cana: { esc: 1.7, fuerza: 5, glsl: `
+   float heb(vec2 u){vec2 w=vec2(u.x+.030*fbm(u,3.,3),u.y); return .55*fbm(vec2(w.x,w.y*.03125),96.,2)+.45*fbm(vec2(w.x+.4,w.y*.0625),48.,3);}
+   float haz(vec2 u){float N=9.; float x=u.x*N+.35*sin(u.y*6.2832+h1(vec2(floor(u.x*N),2.),N)*6.); float f=fract(x); return sqrt(max(0.,1.-pow(abs(f*2.-1.),3.)));}
+   float H(vec2 u){return .62*heb(u)+.22*haz(u)+.22*fbm(u,6.,3);}
+   vec4 A(vec2 u){float h=heb(u); vec3 c=mix(vec3(.125,.095,.055),vec3(.50,.405,.245),S(.30,.72,h)); c=mix(c,vec3(.29,.275,.235)*(.55+.9*h),S(.40,.68,fbm(u+.5,3.,4))*.75); c*=mix(.55,1.05,haz(u)); return vec4(c*(.72+.55*fbm(u,8.,4)),.96);}` },
+};
+export const ESCALA = Object.fromEntries(Object.entries({ ...DEFS, ...DEFS3 }).map(([k, d]) => [k, d.esc]));
 
-export function pintaTexturas(renderer, tam) {
+export function pintaTexturas(renderer, tam, campo = false) {
   const esc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; esc.add(q);
   const vs = 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}';
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), sal = {}, antes = renderer.getRenderTarget(), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
-  let sem = 1;
-  for (const [k, d] of Object.entries(DEFS)) {
+  let sem = campo ? 11 : 1;
+  for (const [k, d] of Object.entries(campo ? DEFS3 : DEFS)) {
     const T = k === 'bronce' || k === 'tela' ? tam / 2 : tam;
     const hacer = (main, srgb) => {
       const rt = new THREE.WebGLRenderTarget(T, T, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso, depthBuffer: false });

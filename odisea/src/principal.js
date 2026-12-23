@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { Pantalla } from './nucleo/pantalla.js';
 import { creaMundo } from './mundo/mundo.js';
+import { creaIsmaro, baseNav } from './mundo/ismaro.js';
 import { Imagen, CALIDADES } from './graficos/imagen.js';
 import { uMundo } from './graficos/materiales.js';
 import { cargaPiezas, uGlobal } from './personajes/modelo.js';
@@ -40,11 +41,15 @@ class Juego {
   cuentaNueva() { this.cuenta = { flechas: 0, paradas: 0, dano: 0, golpes: 0, esquivas: 0, sigilo: 0, aereos: 0, bajas: 0, alarmas: 0, muertes: 0, salto: false, ordenes: 0, perdidos: 0, t: 0 }; }
   async carga(avisa) {
     await cargaPiezas(); const M = this.M = await creaMundo(this.r, this.cal, (p, t) => avisa(p * 0.86, t)); M.uHorno = uMundo.uHorno; this.col = M.col; this.horno = M.horno; this.cielo = M.cielo; avisa(0.88, 'Despertando a la guardia'); await new Promise((r) => setTimeout(r));
-    this.nav = new Nav(M.col); for (const h of M.hojas) h.col.activa = true; for (const c of M.vientre.cajas) c.activa = false; M.vientre.tapa.activa = false; this.nav.construye(); this.ent = new Entrada(this.lienzo); this.son = new Sonido(); this.voces = new Voces(this.son); this.hud = new Interfaz(this); this.jug = new Jugador(this); this.brazos = new Brazos(this); this.flechas = new Proyectiles(this, M.escena); this.fx = new Efectos(M.escena); this.haces = new Haces(M.caballo); this.im = new Imagen(this.r, this.cal); this.cine = new Cine(this); this.tropa = new Tropa(this); this.ordenes = new Ordenes(this, M.escena); this.guion = new Guion(this); this.guion.guerra.sale();
+    this.nav = new Nav(M.col); for (const h of M.hojas) h.col.activa = true; for (const c of M.vientre.cajas) c.activa = false; M.vientre.tapa.activa = false; this.nav.construye(); M.nav = this.nav; this.mundos = { 1: M }; this.ent = new Entrada(this.lienzo); this.son = new Sonido(); this.voces = new Voces(this.son); this.hud = new Interfaz(this); this.jug = new Jugador(this); this.brazos = new Brazos(this); this.flechas = new Proyectiles(this, M.escena); this.fx = new Efectos(M.escena); this.haces = new Haces(M.caballo); this.im = new Imagen(this.r, this.cal); this.cine = new Cine(this); this.tropa = new Tropa(this); this.ordenes = new Ordenes(this, M.escena); this.guion = new Guion(this); this.guion.guerra.sale();
     if (!Q.has('mudo')) await this.son.fabrica((p) => avisa(0.89 + 0.10 * p, 'Afinando la lira')); this.tamano(); this.menuEscena(); avisa(1, 'Listo');
   }
+  // ------------------------------------------------------------ escenarios
+  // Ísmaro se levanta la primera vez que hace falta; después los dos mundos conviven y solo uno está a la vista
+  async levanta(n, avisa = () => {}) { if (n !== 3 || this.mundos[3]) return; const M = await creaIsmaro(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -79, 60, 0.5, baseNav); avisa(0.96, 'Formando a los hombres'); await new Promise((r) => setTimeout(r)); for (const h of M.hojas) h.col.activa = false; nav.construye(); for (const h of M.hojas) h.col.activa = true; nav.repasa(-3, 3, -21, -18.5); M.nav = nav; M.raiz.visible = false; this.mundos[3] = M; }
+  usaMundo(n) { const M = this.mundos[n]; if (this.M === M) return; const V = this.M; V.raiz.visible = false; V.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.M = M; M.raiz.visible = true; this.col = M.col; this.horno = M.horno; this.nav = M.nav; this.cielo.mar = M.mar; M.fuego.pon(M.llamas); if (this.cielo.actual) this.cielo.aplica(this.cielo.actual); }
   tamano() { const w = innerWidth, h = innerHeight; this.im.tamano(w, h); this.hud.tamano(w, h); this.cam.aspect = w / h; this.fov = w < h ? 80 : 66; if (!this.cine.activa) this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); this.fx.u.uAlto.value = this.im.H; this.M.fuego.chispas.material.uniforms.uAlto.value = this.im.H; this.M.ceniza.paso(0, this.im.H); }
-  menuEscena() { this.escenaMenu = true; this.bloqueo = true; this.guion.borra(); this.guion.guerra.sale(); this.guion.fase = -1; this.guion.luces(); this.noche = true; uMundo.uHorno.value = 1; this.cielo.pon('noche'); this.cielo.radioSombra(this.cal.radioSombra); this.M.caballo.position.set(0, 0, -61); this.M.caballo.rotation.set(0, 0, 0); this.brazos.sentado = 0; this.adentro = null; this.dentro = false; this.jug.nuevo(); this.jug.coloca(-9, 0, -44, Math.PI * 0.94); for (const o of [{ tipo: 'guardia', x: 1.9, z: -50.6, g: 0.55 }, { tipo: 'espada', x: 5.4, z: -48.4, g: -2.2 }]) { const g = new Guardia(this, o); g.estado = 'guion'; this.guardias.push(g); } this.son.estado('menu'); this.ambiente(); this.fundido = 0; }
+  menuEscena() { this.usaMundo(1); this.escenaMenu = true; this.bloqueo = true; this.guion.borra(); this.guion.guerra.sale(); this.guion.fase = -1; this.guion.luces(); this.noche = true; uMundo.uHorno.value = 1; this.cielo.pon('noche'); this.cielo.radioSombra(this.cal.radioSombra); this.M.caballo.position.set(0, 0, -61); this.M.caballo.rotation.set(0, 0, 0); this.brazos.sentado = 0; this.adentro = null; this.dentro = false; this.jug.nuevo(); this.jug.coloca(-9, 0, -44, Math.PI * 0.94); for (const o of [{ tipo: 'guardia', x: 1.9, z: -50.6, g: 0.55 }, { tipo: 'espada', x: 5.4, z: -48.4, g: -2.2 }]) { const g = new Guardia(this, o); g.estado = 'guion'; this.guardias.push(g); } this.son.estado('menu'); this.ambiente(); this.fundido = 0; }
   ambiente() { const s = this.son; s.bucle('viento', 0.26); s.bucle('grillos', 0.55); s.bucle('mar', 0.07); s.bucle('multitud', 0); s.bucle('ruedas', 0); s.bucle('puerta', 0); s.bucle('fuego', 0); }
 
   // ------------------------------------------------------------ partida
@@ -112,7 +117,7 @@ class Juego {
     // luces móviles más próximas
     const c = this.cam.position, L = this.lucesDin.filter((l) => l.on !== false && (this.noche || l.dia)).map((l) => [l, (l.x - c.x) ** 2 + (l.y - c.y) ** 2 + (l.z - c.z) ** 2]).sort((a, b) => a[1] - b[1]); for (let i = 0; i < 3; i++) { const l = L[i]?.[0], C = uMundo.uDinC.value[i]; if (l) { const f = l.f * (0.9 + 0.1 * Math.sin(this.t * 11 + i * 2) * Math.sin(this.t * 7.3)); uMundo.uDinP.value[i].set(l.x, l.y, l.z); l.c ? C.set(f * l.c[0], f * l.c[1], f * l.c[2]) : C.set(f, f * 0.5, f * 0.185); } else C.set(0, 0, 0); }
     // la flota cabecea
-    if (M.flota.visible) for (const n of M.flota.children) { const f = n.userData.f; n.position.y = -7.7 + Math.sin(this.t * 0.7 + f) * 0.35; n.rotation.z = Math.sin(this.t * 0.55 + f) * 0.05; }
+    if (M.flota.visible) for (const n of M.flota.children) { const f = n.userData.f; n.position.y = n.userData.y + Math.sin(this.t * 0.7 + f) * 0.35; n.rotation.z = Math.sin(this.t * 0.55 + f) * 0.05; }
     this.sonidos(comb.length, sos || det > 0.36, dtr); if (!this.escenaMenu) this.hud.paso(dtr); this.marcaJuego();
   }
   // Con el botón de mando encendido, el toque o el disparo son una orden, no un golpe

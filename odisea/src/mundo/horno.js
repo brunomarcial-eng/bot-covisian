@@ -5,7 +5,7 @@ import * as THREE from '../../vendor/three.min.js';
 const DIRS = (() => { const l = []; for (let i = 0; i < 14; i++) { const t = (i + 0.5) / 14, a = i * 2.39996, y = Math.sqrt(1 - t * 0.92), r = Math.sqrt(1 - y * y); l.push([r * Math.cos(a), y, r * Math.sin(a)]); } return l; })();
 
 export class Horno {
-  constructor(col) { this.col = col; this.mallas = []; this.luces = []; }
+  constructor(col) { this.col = col; this.mallas = []; this.luces = []; this.bajo = (x, y, z) => y < 4 && z < 2; } // bajo: dónde un rayo hacia el suelo da en tierra
   // luz: {x,y,z, r,g,b, fuerza, radio, on}
   luz(l) { l.on = l.on !== false; l.id = this.luces.length; l.aporta = []; this.luces.push(l); return l; }
 
@@ -25,7 +25,7 @@ export class Horno {
           cache.set(clave, i);
           // base alrededor de la normal
           let tx = ny, ty = -nx, tz = 0; if (Math.abs(nz) > 0.8) { tx = nz; ty = 0; tz = -nx; } let l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l; const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx;
-          let s = 0, w = 0; for (let q = 0; q < rayos; q++) { const d = DIRS[(q * 5) % 14], dx = tx * d[0] + nx * d[1] + bx * d[2], dy = ty * d[0] + ny * d[1] + by * d[2], dz = tz * d[0] + nz * d[1] + bz * d[2], pe = dy > -0.1 ? 1 : 0.45; w += pe; const t = col.rayo(ox, oy, oz, dx, dy, dz, 7); s += pe * (t === Infinity ? (dy < -0.05 && y < 4 && z < 2 ? 0.35 : 1) : Math.min(1, t / 7) * 0.62); }
+          let s = 0, w = 0; for (let q = 0; q < rayos; q++) { const d = DIRS[(q * 5) % 14], dx = tx * d[0] + nx * d[1] + bx * d[2], dy = ty * d[0] + ny * d[1] + by * d[2], dz = tz * d[0] + nz * d[1] + bz * d[2], pe = dy > -0.1 ? 1 : 0.45; w += pe; const t = col.rayo(ox, oy, oz, dx, dy, dz, 7); s += pe * (t === Infinity ? (dy < -0.05 && this.bajo(x, y, z) ? 0.35 : 1) : Math.min(1, t / 7) * 0.62); }
           ao[i] = Math.round(255 * Math.pow(s / w, 1.15));
         }
         for (const L of this.luces) {

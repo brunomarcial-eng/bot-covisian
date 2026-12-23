@@ -63,7 +63,9 @@ export class Constructor {
   }
   // Cuerda por puntos (curva suave)
   cuerda(mat, pts, r, op = {}) {
-    const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), n = op.tramos || pts.length * 5, geo = new THREE.TubeGeometry(c, n, r, op.lados || 8, false); this.malla(mat, geo, null, { ...op, escUV: [n * 0.12, 0.3] });
+    const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), n = op.tramos || pts.length * 5, geo = new THREE.TubeGeometry(c, n, r, op.lados || 8, false);
+    if (op.fibra) { const U = geo.attributes.uv, E = ESCALA[mat], L = c.getLength(), az = h3(pts[0][0], pts[0][1], pts[0][2]) * 5; if (op.r2) { const P = geo.attributes.position, q = new THREE.Vector3(), k0 = (op.lados || 8) + 1; for (let i = 0; i <= n; i++) { c.getPointAt(i / n, q); const k = 1 + (op.r2 / r - 1) * i / n; for (let j = 0; j < k0; j++) { const o = i * k0 + j; P.setXYZ(o, q.x + (P.getX(o) - q.x) * k, q.y + (P.getY(o) - q.y) * k, q.z + (P.getZ(o) - q.z) * k); } } } for (let i = 0; i < U.count; i++) U.setXY(i, U.getY(i) * Math.max(0.35, TAU * r / E) + az, U.getX(i) * L / E + az); this.malla(mat, geo, null, op); return; } // la veta corre a lo largo
+    this.malla(mat, geo, null, { ...op, escUV: [n * 0.12, 0.3] });
   }
   // Soga de tres cabos retorcidos: los vértices siguen a los cabos, así los surcos salen limpios con pocos triángulos
   soga(mat, pts, r, op = {}) {
@@ -77,6 +79,12 @@ export class Constructor {
     const g = this.cubo(mat), o = g.p.length / 3, P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, v = new THREE.Vector3(), tin = op.tinte || [1, 1, 1], e = op.escUV || [1, 1], NM = M ? new THREE.Matrix3().getNormalMatrix(M) : null;
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); if (M) v.applyMatrix4(M); g.p.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i); if (NM) v.applyMatrix3(NM).normalize(); g.n.push(v.x, v.y, v.z); g.u.push((U ? U.getX(i) : 0) * e[0], (U ? U.getY(i) : 0) * e[1]); g.t.push(...tin); }
     if (geo.index) for (let i = 0; i < geo.index.count; i++) g.i.push(geo.index.getX(i) + o); else for (let i = 0; i < P.count; i++) g.i.push(i + o);
+  }
+  // Superficie libre P(u, v) con normales suaves: cascos, techos de paja, lomas
+  manto(mat, nu, nv, P, op = {}) {
+    const g = this.cubo(mat), o = g.p.length / 3, c = op.cara || 1, e = 0.002, n = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), E = ESCALA[mat];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = P(u, v), q = [P(Math.max(0, u - e), v), P(Math.min(1, u + e), v), P(u, Math.max(0, v - e)), P(u, Math.min(1, v + e))]; a.set(q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]); b.set(q[3][0] - q[2][0], q[3][1] - q[2][1], q[3][2] - q[2][2]); n.crossVectors(a, b); if (n.lengthSq() < 1e-14) n.set(0, c, 0); n.normalize().multiplyScalar(c); g.p.push(p[0], p[1], p[2]); g.n.push(n.x, n.y, n.z); const t = op.tinte ? (typeof op.tinte === 'function' ? op.tinte(u, v, p) : op.tinte) : [1, 1, 1]; g.t.push(t[0], t[1], t[2]); const w = op.uv ? op.uv(u, v, p) : [p[0] / E, p[2] / E]; g.u.push(w[0], w[1]); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = o + j * (nu + 1) + i, r = q + 1, s = q + nu + 1, t = s + 1; if (c > 0) g.i.push(q, r, s, r, t, s); else g.i.push(q, s, r, r, s, t); }
   }
   cuad(mat, pts, uv, op = {}) { // cuadrilátero suelto [a,b,c,d] antihorario
     const g = this.cubo(mat), o = g.p.length / 3, a = pts[0], b = pts[1], c = pts[2], n = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2])).normalize();

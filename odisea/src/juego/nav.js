@@ -1,11 +1,12 @@
 // Navegación de la guardia: rejilla de medio metro con altura por celda (calle, escalera, adarve y torre) y A*.
 const N8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
 export class Nav {
-  constructor(col, x0 = -40, x1 = 40, z0 = -118, z1 = 2.4, e = 0.5) { this.col = col; this.e = e; this.x0 = x0; this.z0 = z0; this.nx = Math.round((x1 - x0) / e); this.nz = Math.round((z1 - z0) / e); const n = this.nx * this.nz; this.h = new Float32Array(n); this.lib = new Uint8Array(n); this.g = new Float32Array(n); this.de = new Int32Array(n); this.marca = new Uint32Array(n); this.cerr = new Uint32Array(n); this.zona = new Int32Array(n); this.sucio = true; this.vez = 0; this.kGra = Math.floor((-80 - z0) / e) * this.nx; } // por debajo de esta celda, las gradas de la ciudadela suben a lo largo de z
+  constructor(col, x0 = -40, x1 = 40, z0 = -118, z1 = 2.4, e = 0.5, bases = null) { this.col = col; this.bases = bases; this.e = e; this.x0 = x0; this.z0 = z0; this.nx = Math.round((x1 - x0) / e); this.nz = Math.round((z1 - z0) / e); const n = this.nx * this.nz; this.h = new Float32Array(n); this.lib = new Uint8Array(n); this.g = new Float32Array(n); this.de = new Int32Array(n); this.marca = new Uint32Array(n); this.cerr = new Uint32Array(n); this.zona = new Int32Array(n); this.sucio = true; this.vez = 0; this.kGra = bases ? n : Math.floor((-80 - z0) / e) * this.nx; } // por debajo de esta celda, las gradas de la ciudadela suben a lo largo de z
   construye() {
     const { col } = this; this.sucio = true;
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
       const x = this.x0 + (i + 0.5) * this.e, z = this.z0 + (j + 0.5) * this.e, k = j * this.nx + i; let base = 0, esc = 0.45;
+      if (this.bases) { [base, esc] = this.bases(x, z); const h = col.suelo(x, z, base, 0.02, esc); this.h[k] = h; this.lib[k] = h < base - 0.6 || col.ocupado(x, z, 0.30, h + 0.50, h + 1.65) ? 0 : 1; continue; }
       if (x > 13.7 && x < 26 && z > -7.4 && z < -5.6) { base = 7.05; esc = 0.05; } else if (x > 10.4 && x < 33 && z > -5.6 && z < -0.9) { base = 7; esc = 0.3; } else if (x > 3.8 && x < 10.2 && z > -7.5 && z < 2.2) { base = 11; esc = 0.2; }
       else if (z < -80.1) { const gr = Math.abs(x) < 5.45 && z > -87.05; base = gr ? Math.max(0, Math.min(4.8, (-80.4 - z) / 0.4125 * 0.3)) : 4.9; esc = gr ? 0.4 : 0.3; }
       const h = col.suelo(x, z, base, 0.02, esc); this.h[k] = h; this.lib[k] = (base > 0 && h < 0.05) || col.ocupado(x, z, 0.30, h + 0.50, h + 1.65) ? 0 : 1;
@@ -13,7 +14,7 @@ export class Nav {
     this.islas(); return this;
   }
   // Rehace un trozo cuando algo aparece o desaparece (una barricada, una puerta)
-  repasa(x0, x1, z0, z1) { this.sucio = true; const I = (x) => Math.floor((x - this.x0) / this.e), K = (z) => Math.floor((z - this.z0) / this.e); for (let j = Math.max(0, K(z0)); j <= Math.min(this.nz - 1, K(z1)); j++) for (let i = Math.max(0, I(x0)); i <= Math.min(this.nx - 1, I(x1)); i++) { const k = j * this.nx + i, x = this.x0 + (i + 0.5) * this.e, z = this.z0 + (j + 0.5) * this.e, h = this.h[k]; this.lib[k] = (z < -82.8 && h < 4) || this.col.ocupado(x, z, 0.30, h + 0.50, h + 1.65) ? 0 : 1; } }
+  repasa(x0, x1, z0, z1) { this.sucio = true; const I = (x) => Math.floor((x - this.x0) / this.e), K = (z) => Math.floor((z - this.z0) / this.e); for (let j = Math.max(0, K(z0)); j <= Math.min(this.nz - 1, K(z1)); j++) for (let i = Math.max(0, I(x0)); i <= Math.min(this.nx - 1, I(x1)); i++) { const k = j * this.nx + i, x = this.x0 + (i + 0.5) * this.e, z = this.z0 + (j + 0.5) * this.e, h = this.h[k]; this.lib[k] = (!this.bases && z < -82.8 && h < 4) || this.col.ocupado(x, z, 0.30, h + 0.50, h + 1.65) ? 0 : 1; } }
   i(x, z) { const i = Math.floor((x - this.x0) / this.e), j = Math.floor((z - this.z0) / this.e); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
   // Celda libre más cercana a un punto (y sirve para no confundir calle con adarve)
   cerca(x, z, y = null, r = 5) {

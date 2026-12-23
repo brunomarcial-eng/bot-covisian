@@ -131,6 +131,25 @@ const cascoColmillos = (x, y, z) => { // casco de colmillos de jabalí (Ilíada,
   const placa = 0.0058 * Math.sqrt(Math.max(0, 1 - cu2 * cu2 * 1.05)) * smooth(0, 0.14, fy) * smooth(1, 0.84, fy); let d = s - placa; d = Math.max(d, -(s + 0.010), e); return Math.min(d, elipsoide([0, 1.810, CZ - 0.002], [0.020, 0.018, 0.020])(x, y, z));
 };
 const fieltro = (x, y, z) => { const s = domo(0.010)(x, y, z), e = bordeCasco(x, y, z); return smax(Math.max(s - 0.0035, -(s + 0.012)), Math.abs(e + 0.002) - 0.0065, 0.003); };
+// Tracia: gorro de piel de zorro con orejeras (alopecis), botas altas de piel vuelta y corona de laurel de oro
+const vello = (x, y, z, k) => k * (Math.abs(ruido(x * 80, y * 16, z * 80)) * 0.8 + 0.5 * ruido(x * 230, y * 34, z * 230));
+const gorro = (x, y, z) => {
+  const s = domo(0.0145)(x, y, z), pico = capsula([0, 1.775, CZ - 0.020], [0, 1.812, CZ - 0.088], 0.056, 0.026)(x, y, z), a = Math.atan2(Math.abs(x), z - CZ), e = mix(1.700, 1.628, smooth(0.75, 1.15, a)) - y; let d = smin(s, pico, 0.035) - vello(x, y, z, 0.0050); d = smax(Math.max(d, -(d + 0.012)), e, 0.004);
+  const vuelta = smax(Math.abs(s - 0.001) - 0.0075 - vello(x, y, z, 0.0030), Math.abs(e + 0.012) - 0.013, 0.005); d = smin(d, vuelta, 0.003); // vuelta de piel en el borde
+  const ax = Math.abs(x); if (y < 1.70 && y > 1.40) { const l = mix(li(ax, y, z), ml(ax, y, z), 0.7) - 0.013, tr = smooth(1.62, 1.47, y), an = Math.hypot((z - CZ + 0.022 - 0.012 * tr) / mix(0.036, 0.016, tr), 1) - 1, cola = smax(Math.abs(l - 0.004) - 0.0050 - vello(x, y, z, 0.0032), Math.max((Math.abs(z - CZ + 0.020 - 0.018 * tr) - mix(0.034, 0.012, tr)), 1.468 - y, y - 1.665), 0.005); void an; if (ax > 0.03) d = Math.min(d, cola);
+    const nuca = smax(Math.abs(l - 0.004) - 0.0055 - vello(x, y, z, 0.0036), Math.max(z + 0.012, ax - 0.066, 1.515 - y, y - 1.665), 0.006); d = Math.min(d, nuca); }
+  return d;
+};
+const botas = espejo((x, y, z) => {
+  if (y > 0.5) return 0.1; const bo = 0.395 + 0.020 * Math.sin(Math.atan2(z, x - 0.12) * 3 + 1), arr = 0.0016 * Math.sin(y * 95 + 3 * ruido(x * 30, y * 9, z * 30)) * smooth(0.30, 0.12, y), d = mix(su(x, y, z), li(x, y, z), 0.6) - 0.0075 - arr; let r = smax(d, y - bo, 0.004);
+  const suela = smax(smax(li(x, 0.026, z) - 0.0070, y - 0.0080, 0.003), -0.0085 - y, 0.003); r = Math.min(smax(r, -0.002 - y, 0.003), suela); let q = 1e9; for (const h of [0.105, 0.165, 0.225, 0.285]) q = Math.min(q, Math.abs(y - h - 0.05 * Math.sin((z + x) * 22)) - 0.0050); r = Math.min(r, smax(d - 0.0040, q, 0.002)); // cordones
+  const piel = smax(d - 0.0075 - vello(x, y, z, 0.0045), Math.abs(y - bo + 0.022) - 0.026, 0.006); return smin(r, piel, 0.003);
+});
+const corona = (x, y, z) => { // dos ramas de hojas que se juntan sobre la frente
+  const ax = Math.abs(x), a = Math.atan2(ax, z - CZ), yy = 1.716 - 0.020 * a * 0.5, n = 13, k = Math.max(0, Math.min(n - 1, Math.floor(a / Math.PI * n))); let d = 1e9; const E = (t) => { const s = Math.sin(t), c = Math.cos(t); return [0.0985 * s, 1.716 - 0.010 * t, CZ - 0.002 + 0.1255 * c]; };
+  for (let i = Math.max(0, k - 2); i <= Math.min(n - 1, k + 2); i++) for (const h of [-1, 0, 1]) { const t = (i + 0.5 + h * 0.2) / n * Math.PI, p = E(t), q = E(Math.max(0, t - 0.20)), dir = V.uni(V.sub(q, p)), up = [0, 1, 0], ou = V.uni([p[0], 0, p[2] - CZ]), dd = V.uni(V.add(V.add(dir, up, h * 0.75), ou, 0.10 + 0.12 * Math.abs(h))), la = V.uni(V.cruz(dd, ou)), r = V.sub([ax, y, z], V.add(p, dd, 0.017)), u = V.dot(r, dd), v = V.dot(r, la), w = V.dot(r, V.uni(V.cruz(la, dd))); if (Math.abs(u) > 0.04) continue; const an = 0.0088 * Math.sqrt(Math.max(0.02, 1 - (u / 0.0215) ** 2)); d = Math.min(d, smax(Math.max(Math.abs(v) - an, Math.abs(u) - 0.0215) * 0.7, Math.abs(w - 6 * v * v) - 0.0013, 0.0008)); }
+  const c = E(a); void yy; return Math.min(d, Math.hypot(ax - c[0], y - c[1], z - c[2]) - 0.0024);
+};
 
 // ------------------------------------------------------------------ pesos de huesos
 const P1 = (h) => () => [[h, 1]];
@@ -235,6 +254,11 @@ sdf('porta_penacho', portaPenacho, [-0.02, 1.50, -0.16], [0.02, 1.86, 0.16], 0.0
 malla('penacho', penacho(0.066, -2.15, 620, 31), TELA2); malla('penacho_capitan', penacho(0.105, -2.45, 860, 32), TELA2);
 sdf('casco_colmillos', cascoColmillos, ...zk, 0.0020, HUESO, P1(H.cabeza), [17500, 7500, 3200, 800], { color: manchado(0.35, 30), ocl: cabOcl, err: 0.0010 });
 sdf('casco_colmillos_borde', fieltro, ...zk, 0.0024, CUERO, P1(H.cabeza), [2800, 1200, 480, 180], { ocl: cabOcl, err: 0.002 });
+
+const zorro = (x, y, z) => { const m = manchado(0.45, 22)(x, y, z), k = 1.55 - 0.35 * smooth(1.60, 1.50, y), b = smooth(0.3, 0.7, ruido(x * 26, y * 14, z * 26) + 0.4 * smooth(1.52, 1.47, y)); return [m[0] * k * mix(0.95, 1.2, b), m[1] * k * mix(1.02, 1.5, b), m[2] * k * mix(1.0, 1.9, b)]; };
+sdf('gorro', gorro, [-0.17, 1.44, -0.16], [0.17, 1.90, 0.22], 0.0023, PELO, (x, y) => { const t = smooth(1.50, 1.60, y); return [[H.cabeza, t], [H.cuello, 1 - t]]; }, [16000, 7000, 3000, 800], { color: zorro, ocl: cabOcl, err: 0.0011 });
+sdf('botas', botas, [-0.23, -0.014, -0.12], [0.23, 0.45, 0.25], 0.0026, CUERO, pesoCuerpo, [13000, 5600, 2300, 520], { color: manchado(0.35, 24), ocl: sombraCuerpo, err: 0.0012, isla: 0.01 });
+sdf('corona', corona, [-0.14, 1.64, -0.14], [0.14, 1.77, 0.20], 0.0013, ORO, P1(H.cabeza), [9000, 3600, 1300, 300], { color: manchado(0.2, 40), ocl: cabOcl, err: 0.0008, isla: 0 });
 
 // ------------------------------------------------------------------ de campo o malla a pieza con cuatro niveles
 function sinIslas(tri, n, minimo) { // quita trozos sueltos

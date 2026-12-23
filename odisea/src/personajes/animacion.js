@@ -98,7 +98,7 @@ export class Animador {
   postura(n) { this.objetivo = typeof n === 'string' ? POSTURAS[n] : n; if (typeof n === 'string') this.nomPos = n; }
   haz(n, vel = 1) {
     this.accion = ACCIONES[n]; this.nombre = n; this.t = 0; this.vel = vel; for (const p of this.pies) p.fijo = null; this.iPie = 0; if (this.accion.golpe || n === 'herido') this.esfuerzo = Math.min(1, this.esfuerzo + 0.22);
-    const G = this.accion.gestos; this.corte ||= !!(G || this.gesto); this.gesto = G ? G[Math.floor(Math.random() * G.length)] : null; this.conEscudo = !!this.per.armas?.some((a) => a.userData.mano === 0 && a.visible && a.userData.nombre === 'escudo');
+    const G = this.accion.gestos; this.corte ||= !!(G || this.gesto); this.gesto = G ? G[Math.floor(Math.random() * G.length)] : null; this.conEscudo = !!this.per.armas?.some((a) => a.userData.mano === 0 && a.visible && (a.userData.nombre === 'escudo' || a.userData.nombre === 'pelta'));
   }
   para() { this.accion = null; this.nombre = null; if (this.gesto) { this.gesto = null; this.corte = true; } for (const p of this.pies) p.fijo = null; }
   get enCurso() { return this.accion ? this.nombre : null; }
