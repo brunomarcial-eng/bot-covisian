@@ -1,0 +1,55 @@
+// Faenas: lo que hacen las manos de Odiseo mientras se mantiene el botón de una acción. Nada de manos quietas:
+// cortan, empujan, agarran, clavan, cargan o echan agua, siempre sobre el objeto de verdad y a su ritmo.
+// Cada acción declara `faena: { tipo, sitio(), mira(), ... }`; los puntos se dan en el mundo y aquí se
+// llevan a la vista de los brazos, que tiene otro campo de visión, para que mano y objeto coincidan en pantalla.
+import * as THREE from '../../vendor/three.min.js';
+import { pose, OFS, TAM } from '../personajes/esqueleto.js';
+import { limita, mezcla, suave } from '../nucleo/mates.js';
+
+const V = () => new THREE.Vector3(), _v = V(), _w = V(), _q = new THREE.Quaternion(), PI = Math.PI;
+const ABAJO = pose({ mi: [0.32, -0.42, 0.28], wi: [0, 0.2, 1], pi: [0.7, -1, -0.3], md: [-0.32, -0.42, 0.28], wd: [0, 0.2, 1], pd: [-0.7, -1, -0.3] });
+const uni = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); }, mas = (a, b, k = 1) => a.map((x, i) => x + b[i] * k), pto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sinEje = (a, n) => uni(mas(a, n, -pto(a, n)));
+
+export class Mano {
+  constructor(B) { this.B = B; this.P = new Float32Array(TAM); this.dobla = [0, 0]; this.gesto = ['suelta', 'suelta']; this.prop = {}; }
+  // [derecha, arriba, delante] desde el ojo; se queda al alcance del brazo sin perder su sitio en pantalla
+  ojo(p, max = 0.50, min = 0.22) { const c = this.B.J.cam, k = Math.tan(this.B.camara.fov * PI / 360) / Math.tan(c.fov * PI / 360); _v.set(p.x ?? p[0], p.y ?? p[1], p.z ?? p[2]).applyMatrix4(c.matrixWorldInverse); const z = Math.max(0.12, -_v.z), d = limita(z, min, max); return [_v.x / z * d * k, _v.y / z * d * k, d]; }
+  dir(x, y, z) { _w.set(x, y, z).applyQuaternion(_q.copy(this.B.J.cam.quaternion).invert()); return uni([_w.x, _w.y, -_w.z]); }
+  // s: 0 izquierda, 1 derecha; g: centro del puño o de la palma; e: hacia dónde cae el pulgar (el eje de lo que empuña)
+  pon(s, g, e, codo) { const n = s ? 'd' : 'i', P = this.P, a = OFS['m' + n], b = OFS['w' + n], c = OFS['p' + n]; P[a] = -g[0]; P[a + 1] = 0.38 + g[1]; P[a + 2] = 0.095 + g[2]; P[b] = -e[0]; P[b + 1] = e[1]; P[b + 2] = e[2]; const k = codo || [s ? 1 : -1, -0.8, -0.2]; P[c] = -k[0]; P[c + 1] = k[1]; P[c + 2] = k[2]; }
+  // F: { f, p, t, fin }
+  pose(F, dt) { this.P.set(ABAJO); this.dobla[0] = this.dobla[1] = 0; this.gesto[0] = this.gesto[1] = 'suelta'; this.prop = {}; FAENAS[F.f.tipo](this, F.f, F.p, F.t, F.fin, dt); return this.P; }
+}
+
+// Ritmo del vaivén al cortar: lo comparten la mano y la soga
+export const RASCA = 2.5, CUBO = 1.15, VAIVEN = 11.5, vaiven = (t) => Math.sin(t * VAIVEN);
+const FAENAS = {
+  // Puñal sobre una soga: la izquierda la sujeta a un lado del corte, la derecha sierra
+  corta(m, f, p, t, fin) {
+    const C = f.punto(), T = m.dir(C.tx, C.ty, C.tz), c = m.ojo(C, 0.50, 0.34), h = f.lado ?? (T[0] > 0 ? -1 : 1), k = 0.17 * h, iz = f.izq?.(), a = m.ojo(iz ? iz.p : { x: C.x + C.tx * k, y: C.y + C.ty * k, z: C.z + C.tz * k }, 0.52, 0.32), s = vaiven(t), sale = suave(0, 0.5, fin), entra = 1 - suave(0, 0.22, t);
+    const D = sinEje(f.hoja || [-0.62, 0.02, 0.78], T); const L = 0.170 + 0.062 * s, alza = sinEje([0, 1, -0.55], T), g = mas(mas(mas(c, D, -L), alza, 0.010 + 0.10 * entra + 0.03 * sale), [0.05 * sale, -0.09 * sale, -0.03 * sale]);
+    m.pon(1, g, D, [1, -0.55, -0.35]); m.pon(0, mas(a, [-0.05 * sale, -0.03 * sale + 0.002 * s, -0.01 * sale]), iz ? m.dir(...iz.e) : T, [-1, -0.75, -0.1]); m.gesto[0] = sale > 0.6 ? 'suelta' : 'puno'; m.gesto[1] = 'puno'; m.prop.punal = true;
+  },
+  // Las dos palmas contra una superficie. f.manos(): [izquierda, derecha]; f.fuerza(): 0..1 del empellón
+  empuja(m, f, p, t, fin) {
+    const [a, b] = f.manos(), q = f.fuerza ? f.fuerza() : 0.5 - 0.5 * Math.cos(t * 5.5), e = 0.10 * suave(0, 1, fin), U = f.gira || 0; for (const s of [0, 1]) { const g = m.ojo(s ? b : a, 0.56, 0.24), sg = s ? 1 : -1; g[1] += 0.05 * e; g[2] += 0.012 + e; m.pon(s, g, uni([-sg * (0.93 - U), 0.30, -0.06]), [sg * 1.0, -0.75 - 0.2 * q, -0.15]); m.dobla[s] = 1.02 - 0.18 * q; m.gesto[s] = 'abierta'; }
+  },
+  // Los dos puños cerrados sobre una barra, un palo o un borde. f.manos() y f.eje(): hacia el pulgar
+  agarra(m, f, p, t, fin) { const [a, b] = f.manos(p, t), e = f.eje(p, t), ee = Array.isArray(e[0]) ? e : [e, e], sale = suave(0, 1, fin); for (const s of [0, 1]) { const g = m.ojo(s ? b : a, f.max || 0.52, 0.2), sg = s ? 1 : -1; g[0] += sg * 0.05 * sale; g[2] -= 0.05 * sale; m.pon(s, g, m.dir(...ee[s]), f.codos ? f.codos[s] : null); m.gesto[s] = sale > 0.5 ? 'suelta' : f.gesto || 'puno'; if (f.dobla) m.dobla[s] = f.dobla; } },
+  // Pedernal contra pirita sobre la yesca: chispas en cada golpe
+  enciende(m, f, p, t) { const c = m.ojo(f.punto(), 0.44, 0.34), u = (t * RASCA) % 1, k = u < 0.62 ? suave(0, 0.62, u) : 1 - suave(0.62, 0.78, u); m.pon(0, [c[0] - 0.075, c[1] + 0.060, c[2] - 0.02], uni([0.80, 0.42, 0.35]), [-1, -0.7, 0]); m.pon(1, [c[0] + 0.055 + 0.10 * k, c[1] + 0.085 + 0.12 * k, c[2] - 0.03 - 0.05 * k], uni([-0.62, 0.35, 0.60]), [1, -0.6, -0.1]); m.gesto[0] = m.gesto[1] = 'puno'; m.prop.piedras = true; },
+  // Echar agua con un cubo de cuero: se carga abajo, a un lado, y se lanza al frente
+  agua(m, f, p, t) {
+    const u = (t / CUBO) % 1, a = suave(0.02, 0.36, u) * (1 - suave(0.42, 0.55, u)), b = suave(0.42, 0.55, u) * (1 - suave(0.70, 1, u)), mz = (x, y, z) => x.map((v, i) => v + (y[i] - v) * a + (z[i] - v) * b);
+    const c = mz([0.08, -0.27, 0.42], [0.23, -0.25, 0.32], [0.02, -0.17, 0.58]), o = uni(mz([-0.10, 0.80, 0.55], [0.30, 0.92, 0.10], [-0.06, 0.12, 1])), l = sinEje([1, 0.1, -0.1], o), h = [o[1] * l[2] - o[2] * l[1], o[2] * l[0] - o[0] * l[2], o[0] * l[1] - o[1] * l[0]], ab = h[1] > 0 ? -1 : 1;
+    m.pon(1, mas(mas(c, l, 0.150), o, 0.07), o, [1, -0.6, -0.3]); m.pon(0, mas(mas(mas(c, l, -0.085), o, -0.10), h, 0.085 * ab), uni(mas(o, l, -0.5)), [-1, -0.7, 0]); m.gesto[1] = 'cerrada'; m.gesto[0] = 'abarca'; m.prop.cubo = { c, o };
+  },
+  // Ahogar una llama con un paño mojado
+sofoca(m, f, p, t, fin) { const c = m.ojo(f.punto(), 0.52, 0.42), u = suave(0, 0.26, t) * (1 - suave(0, 0.9, fin)), ap = suave(0.24, 0.42, t), g = [mezcla(0.26, c[0], u), mezcla(-0.42, c[1] + 0.02 - 0.035 * ap, u), mezcla(0.30, c[2] - 0.02 + 0.02 * ap, u)]; m.pon(1, mas(g, [0.035, -0.035, -0.03]), uni([-0.88, 0.42, -0.05]), [1, -0.7, -0.15]); m.gesto[1] = 'abierta'; m.dobla[1] = 0.80; m.prop.pano = { c: g, o: uni([0.12, 0.35, -1]) }; },
+};
+// Avance a tirones: n empujones seguidos con su respiro
+export const tirones = (p, n) => { const u = limita(p) * n, i = Math.min(n - 1, Math.floor(u)); return (i + suave(0.12, 0.80, u - i)) / n; };
+// Lo que salta alrededor: hebras de una soga, agua de un cubo
+const az = (k) => (Math.random() - 0.5) * k;
+export const hebras = (J, p, n, k) => { for (let i = 0; i < n; i++) J.fx.una(p.x, p.y, p.z, az(k), az(k) + 0.4 * k, az(k), 0.5 + Math.random() * 0.6, 0.006 + Math.random() * 0.010, 0.20, 0.15, 0.085, 0.9, 5); };
+export const cubazo = (J) => { const ju = J.jug, s = Math.sin(ju.g), k = Math.cos(ju.g), y = ju.ojos() - 0.22; for (let i = 0; i < 130; i++) { const v = 2.2 + Math.random() * 3.8; J.fx.una(ju.p.x + s * 0.6 + az(0.2), y + az(0.16), ju.p.z + k * 0.6 + az(0.2), s * v + az(1.5), 1.0 + Math.random() * 1.7, k * v + az(1.5), 0.5 + Math.random() * 0.5, 0.014 + Math.random() ** 2 * 0.075, 0.42, 0.50, 0.56, 0.42, 9); } J.son.toca('silbido', { vol: 0.5, tono: 0.55 }); J.son.toca('apagar', { vol: 0.75, tono: 1.1, en: 0.18 }); };

@@ -77,7 +77,8 @@ export class Esqueleto {
     const e = this.esqueleto = new THREE.Skeleton(Array(NH).fill(HUESO1), Array(NH).fill(IDENT)); e.update = () => { this.vuelca(e.boneMatrices); if (e.boneTexture) e.boneTexture.needsUpdate = true; };
     this.cara = { par: 0, boca: 0, ox: 0, oy: 0 }; // párpados 0..1, boca 0..1, mirada en radianes (izquierda, abajo)
     this.mano = [0, 1].map(() => ({ q: Float32Array.from(MANO.q.suelta), p: new Float32Array(45), v: true, n: 'suelta' }));
-    this.tela = { w: new Float32Array(FILAS * COLS * 3), a: new Float32Array(FILAS * COLS * 3), ini: false, resto: 0, x: 0, z: 0 }; this.fal = new Float32Array(4); this.falV = new Float32Array(4); this.conCapa = true;
+    this.tela = { w: new Float32Array(FILAS * COLS * 3), a: new Float32Array(FILAS * COLS * 3), ini: false, resto: 0, x: 0, z: 0 }; this.fal = new Float32Array(4); this.falV = new Float32Array(4); this.conCapa = true; this.dobla = [0, 0]; // muñecas vencidas hacia atrás, para empujar con la palma
+   
     this.actual = pose(); this.aplica(this.actual);
   }
   // Lleva los dedos hacia un gesto (suelta, puno, cerrada, abierta, indice, cuerda)
@@ -103,7 +104,7 @@ export class Esqueleto {
       lee(a, s ? 'pd' : 'pi', _K).applyQuaternion(q[2]);
       const qm = q[b + 2]; _F.subVectors(_G, _S).normalize();
       for (let it = 0; it < 3; it++) {
-        _A.copy(_F).addScaledVector(_W, -_F.dot(_W)); if (_A.lengthSq() < 0.02) _A.set(0, -1, 0).addScaledVector(_W, _W.y); _A.normalize(); // la mano sigue al antebrazo, el arma manda
+        _A.copy(_F).addScaledVector(_W, -_F.dot(_W)); if (_A.lengthSq() < 0.02) _A.set(0, -1, 0).addScaledVector(_W, _W.y); _A.normalize(); if (this.dobla[s]) _A.applyAxisAngle(_W, sg * this.dobla[s]); // la mano sigue al antebrazo, el arma manda
         base(_A, _W, qm).multiply(L.iManoArma);
         _T.copy(L.agarre).applyQuaternion(qm); _T.subVectors(_G, _T);
         dosHuesos(_S, _T, _K, L.lB, L.lA, _E); _F.subVectors(_T, _E).normalize();

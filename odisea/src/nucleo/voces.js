@@ -17,7 +17,7 @@ export class Voces {
   // Devuelve lo que dura, o 0 si no hay voz que oír
   di(v, t, op = {}) {
     const d = this.dura(v, t), S = this.son; if (!d || !S.listo) return 0; if (op.x !== undefined && Math.hypot(op.x - (S.ox || 0), op.z - (S.oz || 0)) > (op.max || 42)) return 0;
-    this.corta(v); const c = { fin: S.ctx.currentTime + d, tipo: op.tipo || 'grito', n: null, vale: true }; this.canal.set(v, c); if (c.tipo !== 'grito') S.aparta(d); else if ((op.x === undefined ? 0 : Math.hypot(op.x - S.ox, op.z - S.oz)) < 14) S.aparta(d, 0.62);
+    this.corta(v); const c = { fin: S.ctx.currentTime + d, tipo: op.tipo || 'grito', n: null, vale: true }; this.canal.set(v, c); if (c.tipo !== 'grito') S.aparta(d); else if ((op.x === undefined ? 0 : Math.hypot(op.x - S.ox, op.z - S.oz)) < 14) S.aparta(d, 0.62, 0.62);
     this.abre(v + '|' + t).then((b) => { if (b && c.vale && S.listo) c.n = S.suelta(b, op); }); return d;
   }
   abre(k) { let q = this.mem.get(k); if (q) { this.mem.delete(k); this.mem.set(k, q); return q; } const s = atob(this.D[k][2]), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); q = this.son.ctx.decodeAudioData(a.buffer).catch((e) => { console.warn('Voz ilegible:', k, e?.message); return null; }); this.mem.set(k, q); if (this.mem.size > TOPE) this.mem.delete(this.mem.keys().next().value); return q; }
