@@ -36,7 +36,7 @@ App gratuita, sin cuentas y sin datos de salud: https://puedo-comerlo.vercel.app
 Es mejor el índice que la app: quien llega desde Instagram ve primero la lista de alimentos y, desde ahí, abre la app. Cuando cada vídeo tenga su página, en el texto de la publicación se pone «enlace en la bio», no la dirección: en Instagram los enlaces del texto no se pueden pulsar.
 
 ### Foto de perfil
-El **icono de la app** (`puedo-comerlo/icon-512.png`), tal cual. Instagram la recorta en círculo: comprueba que no se corta nada del dibujo.
+El **símbolo de la marca**: el plato con «¿?» y los cubiertos (`puedo-comerlo/difusion/marca/foto-perfil-800x800.png`). Es el mismo dibujo que el icono de la app (`icon.svg`), en todas partes. Instagram la recorta en círculo: comprueba que no se corta nada del dibujo.
 
 ### Destacados de Instagram (historias fijas)
 Portadas de color liso con una palabra en Fraunces:

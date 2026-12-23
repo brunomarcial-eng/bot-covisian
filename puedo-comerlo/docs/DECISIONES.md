@@ -702,3 +702,7 @@ Bruno probó 6 códigos en el súper y no leyó ninguno. Además, la foto de la 
 - **Plan B en cualquier móvil:** «Hacer una foto del código» con la cámara del propio móvil, y se lee el código en la foto. Aparece destacado a los 8 s sin leer, con consejos.
 - **Foto de carta y etiqueta:** es exactamente lo que se ve en el marco (antes salía el fotograma entero). Además, «¿Sale borrosa? Usa la cámara del móvil».
 - **Producto sin ingredientes que el nombre ya describe** (un brik de «Leche entera»): es «Sí» sin pedir la foto (`NOMBRE_BASTA` en `classify.js`). Con alergias marcadas, solo vale para los de un único ingrediente.
+
+## Un solo símbolo: el plato «¿?» (diciembre de 2026)
+
+El icono de la app era un semáforo. En redes ya se usaba el plato con «¿?» y cubiertos (`difusion/marca/`). Ahora la app usa ese mismo dibujo: `icon.svg` (con los signos en Fraunces pasados a trazos, para que se vean igual sin cargar la letra) y, a partir de él, los PNG con `node scripts/make-icons.cjs`. Las imágenes de redes están en `difusion/marca/`.
