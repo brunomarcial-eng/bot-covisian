@@ -24,7 +24,7 @@ function materialCorcel(capa) {
       .replace('#include <color_fragment>', `vec3 q=vRest; q.x=abs(q.x); vec4 g=r4(q*4.),p=r4(vec3(q.x*180.,q.y*46.,q.z*70.)),h=r4(q*26.); float met=0.,rug=.62,mt=vCol.b*4.,ma=vCol.r*1.992,cu=0.; vec3 bas,gr;
        if(mt<.5){ // pelo corto: brilla a contrapelo y se oscurece con el sudor
         if(vCol.g<.004){ vec4 m=r4(vec3(q.x*150.,q.y*22.,q.z*60.)); bas=uCrin*ma*(.45+1.3*m.w*m.w); gr=m.xyz*vec3(150.,22.,60.)*.0011; rug=.58; }
-        else { float man=smoothstep(.50,.66,r4(q*11.).w)*uTordo*smoothstep(.7,1.,q.y)*.45; bas=mix(uCrin*1.15,uPelo*ma,vCol.g)*(.80+.32*g.w)*(.86+.28*p.w)*(1.+man); float sud=smoothstep(.52,.72,g.w*.6+h.w*.4); bas*=1.-.25*sud; rug=mix(.56,.40,sud); gr=p.xyz*vec3(180.,46.,70.)*.00016+h.xyz*26.*.0008; bas=mix(bas,vec3(.118,.095,.070),smoothstep(.75,.15,q.y)*smoothstep(.40,.65,h.w)*.6); } }
+        else { float man=smoothstep(.36,.80,r4(q*9.).w)*uTordo*smoothstep(.7,1.,q.y)*.30; bas=mix(uCrin*1.15,uPelo*ma,vCol.g)*(.80+.32*g.w)*(.86+.28*p.w)*(1.+man); float sud=smoothstep(.38,.95,g.w*.6+h.w*.4); bas*=1.-.16*sud; rug=mix(.56,.44,sud); gr=p.xyz*vec3(180.,46.,70.)*.00016+h.xyz*26.*.0008; bas=mix(bas,vec3(.118,.095,.070),smoothstep(.70,.10,q.y)*smoothstep(.30,.95,h.w)*.5); } }
        else if(mt<1.5){ bas=vec3(.085,.068,.052)*(.6+.8*p.w); gr=p.xyz*vec3(180.,46.,70.)*.0002; rug=.5; }
        else if(mt<2.5){ bas=vec3(.115,.050,.026)*(.6+.8*h.w); gr=h.xyz*26.*.0012; rug=.48; }
        else if(mt<3.5){ bas=vec3(.62,.36,.14)*(.55+.6*h.w); gr=h.xyz*26.*.0005; rug=.30; met=1.; }
@@ -64,7 +64,7 @@ export class Corcel {
     // cuello y cabeza: compensan el cabeceo, y parados bajan, resoplan y se sacuden
     const q0 = 1 - mov, baja = q0 * (0.16 + 0.10 * Math.sin(t * 0.31)) * (1 - this.susto), sac = q0 * Math.max(0, Math.sin(t * 0.47 + 2)) ** 24 * Math.sin(t * 17) * 0.30, estira = kg * mov * 0.16;
     this.hueso(2, baja + estira - cab * 0.5 + mov * ma * (kg * 0.10 * Math.sin(w + 2.2) + kp * 0.06 * Math.sin(w * 2 + 1)) + 0.30 * al, giro * 0.12 + sac * 0.3); this.hueso(3, baja * 0.6 + estira * 0.5 - this.susto * 0.12 + 0.18 * al, giro * 0.12 + sac * 0.4, sac * 0.5); this.hueso(4, -baja * 0.9 - estira * 0.6 + 0.10 * Math.sin(w + 0.4) * mov * kg + 0.22 * al + 0.05 * Math.sin(t * 1.3) * q0, sac * 0.4, sac * 0.4);
-    const col = kg * mov * 0.85 + kt * mov * 0.35 + al * 0.3; this.hueso(5, -col + 1.1 * al + 0.05 * Math.sin(t * 2.1), 0.10 * Math.sin(t * 1.7) + 0.16 * Math.sin(w) * mov, 0); this.hueso(6, -col * 0.35 + 0.10 * Math.sin(t * 2.6 + 1), 0.24 * Math.sin(t * 1.7 - 0.9) * (0.5 + mov), 0);
+    const col = kg * mov * 0.85 + kt * mov * 0.35 + al * 0.3; this.hueso(5, col * 1.15 + 1.1 * al + 0.05 * Math.sin(t * 2.1), 0.10 * Math.sin(t * 1.7) + 0.16 * Math.sin(w) * mov, 0); this.hueso(6, -col * 0.60 + 0.10 * Math.sin(t * 2.6 + 1), 0.24 * Math.sin(t * 1.7 - 0.9) * (0.5 + mov), 0);
     PATAS.forEach((P, k) => {
       const fa = (f + kg * FASE.galope[k] + kt * FASE.trote[k] + kp * FASE.paso[k]) % 1, ant = P.tras ? 0.02 : 0.05 * kg; let z, y, dob; const alto = (kg * (P.tras ? 0.30 : 0.36) + kt * 0.20 + kp * 0.10) * mov;
       if (fa < ap) { const u = fa / ap; z = mezcla(A, -A, u); y = 0; dob = mezcla(0.30, -0.42, u) * mov; } else { const u = (fa - ap) / (1 - ap), c = u * u * (3 - 2 * u); z = mezcla(-A, A, c); y = alto * Math.sin(Math.PI * Math.pow(u, 0.80)); dob = mezcla(-1.35, 0.25, suave(0.25, 0.95, u)) * mov * (0.4 + 0.6 * kg + 0.3 * kt); }
