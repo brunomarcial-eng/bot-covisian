@@ -37,10 +37,10 @@ export class Ordenes {
   }
   aEnemigo(g) {
     const { J } = this, carro = !!g.montado, alto = carro || (g.p.y - (J.tropa.suelo?.y ?? 0) > 1.7 && !J.alcanzable(g)), grupo = carro ? [g, g.montado.auriga].filter((q, i, l) => q.vivo && l.indexOf(q) === i) : alto || g.k.lejos ? J.guardias.filter((q) => q.vivo && !q.montado && Math.abs(q.p.y - g.p.y) < 1.5 && Math.hypot(q.p.x - g.p.x, q.p.z - g.p.z) < 9 && q.k.lejos === g.k.lejos) : null;
-    this.pon({ tipo: 'blanco', obj: g, grupo, alto }, carro ? VOZ.carro : alto ? VOZ[J.M.n === 3 ? 'alto3' : 'alto'] : VOZ.blanco, carro ? 'Disparan al carro' : alto ? 'Disparan arriba' : 'Van a por él'); this.marca = { g, t: alto ? 'Disparad' : 'Atacad' }; return true;
+    this.pon({ tipo: 'blanco', obj: g, grupo, alto }, carro ? VOZ.carro : alto ? VOZ[J.M.n > 2 ? 'alto3' : 'alto'] : VOZ.blanco, carro ? 'Disparan al carro' : alto ? 'Disparan arriba' : 'Van a por él'); this.marca = { g, t: alto ? 'Disparad' : 'Atacad' }; return true;
   }
   aLugar(x, z, L, y = null) {
-    const { J } = this, k = J.nav.cerca(x, z, y !== null && (y > 1.2 || J.M.n === 3) ? y : L?.sy ?? (y !== null ? Math.max(0, y) : null), 9); if (k < 0) { J.hud.aviso('No pueden llegar ahí', 1.2); return false; } const q = J.nav.xz(k), sy = J.nav.h[k], s = J.tropa.suelo || J.jug.p, g = L?.g ?? Math.atan2(q[0] - s.x, q[1] - s.z);
+    const { J } = this, k = J.nav.cerca(x, z, y !== null && (y > 1.2 || J.M.n > 2) ? y : L?.sy ?? (y !== null ? Math.max(0, y) : null), 9); if (k < 0) { J.hud.aviso('No pueden llegar ahí', 1.2); return false; } const q = J.nav.xz(k), sy = J.nav.h[k], s = J.tropa.suelo || J.jug.p, g = L?.g ?? Math.atan2(q[0] - s.x, q[1] - s.z);
     this.pon({ tipo: 'lugar', x: L?.empuja ? x : q[0], y: sy, z: L?.empuja ? z : q[1], g, empuja: !!L?.empuja, movil: L?.movil, L }, L?.empuja ? VOZ[L.voz || 'empuja'] : VOZ.lugar, L ? L.nombre : 'Van hacia allí'); this.marca = { x: q[0], y: sy, z: q[1], t: L?.corto || 'Aquí', L }; this.aro.position.set(q[0], sy + 0.06, q[1]); return true;
   }
   pon(o, voz, txt) { const { J } = this; this.dadas++; this.apunta = false; this.tM = 0; J.tropa.ordena(o, this.voz(voz, 1.8)); J.hud.aviso(txt, 1.3); J.son.toca('tambor', { vol: 0.5, tono: 1.3 }); J.hud.visto?.('orden'); J.hud.visto?.('ordenT'); this.pinta(); }

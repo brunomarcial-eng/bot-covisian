@@ -7,6 +7,7 @@ import { Animador, ACCIONES } from '../personajes/animacion.js';
 import { limita, mezcla, acerca, acercaAng, difAng } from '../nucleo/mates.js';
 import { Caida, ArmaSuelta } from '../personajes/caida.js';
 import { CuerdaArco } from './cuerda.js';
+import { Andante } from './andante.js';
 
 export const TIPOS = {
   guardia: { modelo: 'guardia', vida: 70, armas: 'ls', calma: 'lanza', alerta: 'lanzaGuardia', ataques: ['lanzada', 'lanzada', 'barrido'], alcance: 2.45, corre: 3.7, escudo: 0.5, paso: 0.95 },
@@ -35,9 +36,9 @@ export const TIPOS = {
 const _l = {};
 const quitaDe = (l, x) => { const i = l.indexOf(x); if (i >= 0) l.splice(i, 1); };
 let sem = 1;
-export class Guardia {
+export class Guardia extends Andante {
   constructor(J, op) {
-    this.J = J; this.op = op; this.bando = 't'; this.bl = null; this.tBl = 0; this.tVe = 0; this.k = TIPOS[op.tipo]; this.tipo = op.tipo; this.nombre = op.nombre || (this.k.jefe ? 'Capitán' : this.k.pueblo === 'c' ? 'Cicón' : 'Guardia'); this.id = sem++; this.voz = { 'Capitán': 'ca', 'Deífobo': 'de' }[this.nombre] || 't' + this.id % 4;
+    super(); this.J = J; this.op = op; this.bando = 't'; this.bl = null; this.tBl = 0; this.tVe = 0; this.k = TIPOS[op.tipo]; this.tipo = op.tipo; this.nombre = op.nombre || (this.k.jefe ? 'Capitán' : this.k.pueblo === 'c' ? 'Cicón' : 'Guardia'); this.id = sem++; this.voz = { 'Capitán': 'ca', 'Deífobo': 'de' }[this.nombre] || 't' + this.id % 4;
     const per = this.per = creaPersonaje(this.k.modelo, { detalle: J.cal.detalle, sombra: true }); this.ani = new Animador(per); this.ani.puedeCaer = true; const a = this.k.armas;
     if (a.includes('l')) this.arma = cuelga(per, 'lanza', 1); if (a.includes('e')) this.arma = cuelga(per, 'espada', 1); if (a.includes('s')) this.escudo = cuelga(per, 'escudo', 0, GIRO_ESCUDO); if (a.includes('m')) this.escudo = cuelga(per, 'pelta', 0, GIRO_ESCUDO); if (a.includes('v')) this.arma = this.ven = cuelga(per, 'venablo', 1); if (a.includes('t')) this.tea = cuelga(per, 'tea', 0); if (a.includes('p')) cuelga(per, 'punal', 0); if (a.includes('a')) { this.arco = cuelga(per, 'arco', 0); this.fle = cuelga(per, 'flecha', 1); this.fle.visible = false; this.cu = new CuerdaArco(per); }
     if (this.tea) { this.fuego = { x: 0, y: 0, z: 0, tam: 0.42, tipo: 'mano', luz: { on: true }, enc: 1 }; this.luz = { x: 0, y: 0, z: 0, f: 5.2, on: true, sigilo: true }; J.lucesDin.push(this.luz); J.M.fuego.lista.push(this.fuego); J.M.fuego.refresca(); }
@@ -46,11 +47,8 @@ export class Guardia {
     this.ani.postura(this.estado === 'duerme' ? 'duerme' : this.estado === 'sentado' ? 'sentado' : op.pose || this.k.calma); this.p.y = this.sueloEn(this.p.x, this.p.z, this.p.y); this.coloca(0); for (let i = 0; i < 30; i++) this.ani.paso(0.05); sigueManos(per); this.cu?.pon(null);
   }
   escalaY() { return this.estado === 'duerme' || this.ani.objetivo[1] < -0.3 ? 0.5 : 1; }
-  sueloEn(x, z, y) { return this.J.col.suelo(x, z, y, 0.1, 0.5); }
   coloca() { const r = this.per.raiz; r.position.set(this.p.x, this.p.y, this.p.z); r.rotation.y = this.g; }
   // lo mismo que ofrece Odiseo, para que un griego pueda tenerlo de blanco
-  get vivo() { return this.estado !== 'muerto' && !this.quitado; }
-  get v() { const v = this._v || (this._v = { x: 0, z: 0 }); v.x = this.vx; v.z = this.vz; return v; }
   ojos() { return this.p.y + 1.62 * this.k.paso; }
   cabeza() { const c = this.per.esq.p[4], s = Math.sin(this.g), k = Math.cos(this.g), e = this.k.paso; return { x: this.p.x + (c.x * k + c.z * s) * e, y: this.p.y + c.y * e, z: this.p.z + (-c.x * s + c.z * k) * e }; }
   quita() { this.quitado = true; this.J.M.escena.remove(this.per.raiz); this.per.mat.dispose(); this.per.esq.esqueleto.dispose(); this.cu?.quita(); if (this.sueltas) for (const s of this.sueltas) s.m.removeFromParent(); if (this.fuego) { quitaDe(this.J.M.fuego.lista, this.fuego); this.J.M.fuego.refresca(); quitaDe(this.J.lucesDin, this.luz); } }
@@ -64,11 +62,6 @@ export class Guardia {
   pone(e) { if (this.estado === 'muerto') return; if (this.estado !== e) { this.estado = e; this.t = 0; this.ruta = null; this.tRuta = 0; } }
 
   // ------------------------------------------------------------ percepción
-  // En batalla ya no hay sigilo: basta con tener línea de visión con su blanco
-  veBlanco() {
-    const b = this.bl, { J } = this; if (!b || !b.vivo) return 0; if (this.tVe > 0) return this.visto || 0; this.tVe = 0.12 + Math.random() * 0.08; const y = this.ojos(), dx = b.p.x - this.p.x, dz = b.p.z - this.p.z; if (dx * dx + dz * dz > 1700) return 0;
-    return J.col.libre(this.p.x, y, this.p.z, b.p.x, b.ojos() + 0.03, b.p.z) || J.col.libre(this.p.x, y, this.p.z, b.p.x, b.p.y + 0.9, b.p.z) ? 1 : 0;
-  }
   ve() {
     const { J } = this, ju = J.jug; if (J.batalla) return this.veBlanco(); if (!ju.vivo || J.bloqueo || J.dentro || this.estado === 'duerme') return 0; const c = this.cabeza(), dx = ju.p.x - c.x, dz = ju.p.z - c.z, dy = ju.ojos() - c.y, d = Math.hypot(dx, dz), comb = this.estado === 'combate'; const rg = comb ? 26 : this.estado === 'busca' || this.estado === 'investiga' ? mezcla(5, 24, ju.vis) : mezcla(2.6, 21, Math.pow(ju.vis, 1.25)); if (d > rg || (Math.abs(dy) > 3.2 && Math.abs(dy) > d * (comb ? 1.6 : 0.75))) return 0;
     const a = Math.abs(difAng(this.g + this.ani.giroCabeza, Math.atan2(dx, dz))), cono = comb ? 1.7 : d < 1.9 ? 1.75 : 0.98; if (a > cono) return 0; if (!J.col.libre(c.x, c.y + 0.08, c.z, ju.p.x, ju.ojos() + 0.05, ju.p.z) && !J.col.libre(c.x, c.y + 0.08, c.z, ju.p.x, ju.p.y + 0.85, ju.p.z)) return 0;
@@ -85,14 +78,6 @@ export class Guardia {
     if (this.estado === 'muerto' || this.estado === 'combate' || this.estado === 'preso' || this.estado === 'guion') return; const { J } = this; if (this.estado === 'duerme') this.despierta(); this.det = 1; this.pone('combate'); this.sinVer = 0; this.tComb = 0; this.cd = 0.7 + Math.random() * 0.5; this.uls = { ...J.jug.p }; this.ani.postura(this.k.alerta); this.di('combate', eco); if (eco) { J.alDescubrir(this); for (const g of J.guardias) if (g !== this && g.estado !== 'muerto') { const d = Math.hypot(g.p.x - this.p.x, g.p.z - this.p.z) + Math.abs(g.p.y - this.p.y) * 1.5; if (d < 10) g.alerta(false); else if (d < 24) { g.uls = { ...J.jug.p }; g.det = Math.max(g.det, 0.75); if (g.estado !== 'duerme' && g.estado !== 'combate') g.pone('investiga'); } } }
   }
   // ------------------------------------------------------------ movimiento
-  anda(x, z, vel, dt, parar = 0.35, y = null) { // true si ha llegado
-    const d = Math.hypot(x - this.p.x, z - this.p.z); if (d < parar) { this.vx = acerca(this.vx, 0, 9, dt); this.vz = acerca(this.vz, 0, 9, dt); return true; } this.tRuta -= dt; if (!this.ruta || this.tRuta <= 0) { if (this.J.cupoRuta > 0 || !this.ruta) { this.J.cupoRuta--; this.ruta = this.J.nav.ruta(this.p.x, this.p.z, this.p.y, x, z, y); this.ir = 0; this.tRuta = 0.7 + Math.random() * 0.4; this.sinRuta = !this.ruta; } }
-    if (!this.ruta && this.J.batalla && this.porTejado(x, z, vel, dt, y)) return false;
-    if (!this.ruta) { this.vx = acerca(this.vx, 0, 8, dt); this.vz = acerca(this.vz, 0, 8, dt); return false; } let q = this.ruta[Math.min(this.ir, this.ruta.length - 1)]; if (this.ir < this.ruta.length - 1 && Math.hypot(q[0] - this.p.x, q[1] - this.p.z) < 0.35) { this.ir++; q = this.ruta[this.ir]; } const dx = q[0] - this.p.x, dz = q[1] - this.p.z, l = Math.hypot(dx, dz) || 1; const f = 1 - Math.exp(-7 * dt); this.vx += (dx / l * vel - this.vx) * f; this.vz += (dz / l * vel - this.vz) * f; if (!this.miraA) this.g = acercaAng(this.g, Math.atan2(dx, dz), 6.5, dt); return this.ir >= this.ruta.length - 1 && l < parar;
-  }
-  // En los tejados no hay rejilla: va recto, sin acercarse al borde
-  porTejado(x, z, vel, dt, y) { const p = this.p; if (y !== null && Math.abs(y - p.y) > 0.9) return false; const d = Math.hypot(x - p.x, z - p.z) || 1, dx = (x - p.x) / d, dz = (z - p.z) / d; if (Math.abs(this.sueloEn(p.x + dx * 0.55, p.z + dz * 0.55, p.y) - p.y) > 0.5) return false; const f = 1 - Math.exp(-7 * dt); this.vx += (dx * vel - this.vx) * f; this.vz += (dz * vel - this.vz) * f; if (!this.miraA) this.g = acercaAng(this.g, Math.atan2(dx, dz), 6.5, dt); return true; }
-  frena(dt, k = 10) { this.vx = acerca(this.vx, 0, k, dt); this.vz = acerca(this.vz, 0, k, dt); }
 
   paso(dt) {
     const { J, p } = this, ju = J.jug; this.t += dt; if (this.estado === 'muerto') { this.muerto(dt); return; }
@@ -178,7 +163,6 @@ export class Guardia {
     const v = Math.hypot(this.vx, this.vz); if (v > 0.02) { p.x += this.vx * dt; p.z += this.vz * dt; if (choca) J.col.empuja(p, 0.3, 1.7, 0.5); } this.asienta(dt); const s = Math.sin(this.g), k = Math.cos(this.g), e = this.k.paso, lx = (this.vx * k - this.vz * s) / e, lz = (this.vx * s + this.vz * k) / e;
     const cam = J.cam.position, dc = Math.hypot(cam.x - p.x, cam.z - p.z); this.dc = dc; if (dc > 60) { this.salta = !this.salta; if (this.salta) { this.luces(dt); return; } dt *= 2; } this.ani.paso(dt, lx, lz, 0.3); sigueManos(this.per); this.per.detalle(dc, J.cal); const f = Math.floor(this.ani.fase * 2); if (f !== this.fase && v > 0.5) { this.fase = f; if (dc < 24) { J.son.toca((J.M.pisa ? J.M.pisa(p, null) !== 'piedra' : p.z > 3) ? 'paso_tierra' : 'paso_piedra', { x: p.x, y: p.y, z: p.z, vol: v > 2.4 ? 0.8 : 0.42, tono: 0.9, ref: 2 }); if (dc < 14 && Math.random() < 0.5) J.son.toca('choque', { x: p.x, y: p.y + 1, z: p.z, vol: 0.035, tono: 1.8 }); } } if (this.tea) this.llama(); this.luces(dt);
   }
-  separa(l, dt) { const p = this.p; for (const o of l) if (o !== this && o.estado !== 'muerto' && Math.abs(o.p.y - p.y) < 1) { const dx = p.x - o.p.x, dz = p.z - o.p.z, d = Math.hypot(dx, dz), D = o.bando === this.bando ? 0.8 : 0.95; if (d < D && d > 0.01) { this.vx += dx / d * (D - d) * 56 * dt; this.vz += dz / d * (D - d) * 56 * dt; } } }
   asienta(dt) { const p = this.p, h = this.sueloEn(p.x, p.z, p.y); if (p.y - h > 0.6) { this.vy = (this.vy || 0) - 17 * dt; p.y = Math.max(h, p.y + this.vy * dt); } else { p.y = acerca(p.y, h, 14, dt); this.vy = 0; } this.coloca(); }
   llama() { const m = this.tea.matrix.elements, s = Math.sin(this.g), k = Math.cos(this.g), e = this.k.paso, x = m[12] + m[8] * 0.42, y = m[13] + m[9] * 0.42, z = m[14] + m[10] * 0.42, F = this.fuego; F.x = this.p.x + (x * k + z * s) * e; F.y = this.p.y + y * e; F.z = this.p.z + (-x * s + z * k) * e; this.luz.x = F.x; this.luz.y = F.y + 0.12; this.luz.z = F.z; this.J.M.fuego.mueve(F); }
   luces(dt) { iluminaPersonaje(this.J, this, dt); }
