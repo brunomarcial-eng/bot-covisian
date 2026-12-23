@@ -95,7 +95,7 @@ class Juego {
   // ------------------------------------------------------------ un paso de simulación
   avanza(dtr) {
     const E = this.ent, ju = this.jug, M = this.M, giro = E.lee(dtr); this.rueda = giro.rueda; if (E.pulsa('sonido')) { this.son.calla(!this.son.silencio); this.hud.aviso(this.son.silencio ? 'Sonido apagado' : 'Sonido encendido'); } if (E.pulsa('pausa') && !this.escenaMenu && ju.vivo) { this.pausa(true); return; }
-    this.tFreno -= dtr; const dt = dtr * (this.tFreno > 0 ? 0.06 : !ju.vivo ? 0.35 : 1); this.t += dt; this.dtr = dtr; uGlobal.uTiempo.value = this.t; uGlobal.uBorde.value = this.noche && !this.adentro ? 1 : 0; uGlobal.uRelleno.value = this.noche ? 2.5 : 1; this.cupoRuta = 2;
+    this.tFreno -= dtr; const dt = dtr * (this.tFreno > 0 ? 0.06 : !ju.vivo ? 0.35 : 1); this.t += dt; this.dtr = dtr; uGlobal.uTiempo.value = this.t; uGlobal.uBorde.value = this.noche && !this.adentro ? 1 : 0; uGlobal.uRelleno.value = this.noche ? 3.1 : 1; this.cupoRuta = 2;
     if (this.citas.length) { const v = []; for (const c of this.citas) if ((c.t -= dtr) <= 0) v.push(c); if (v.length) { this.citas = this.citas.filter((c) => c.t > 0); for (const c of v) c.f(); } }
     if (!this.bloqueo) this.cuenta.t += dtr; this.fundido = this.cine.activa ? this.fundido : acerca(this.fundido, 0, 2.6, dtr); if (this.cine.activa) this.cine.paso(dtr);
     if (!this.escenaMenu && !this.cine.activa && this.guion.fase >= 0) this.guion.paso(dt);

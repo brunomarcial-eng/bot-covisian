@@ -38,7 +38,7 @@ export class Guerra {
   prepara(f, seguido = false) {
     const { J } = this, ju = J.jug, T = J.tropa; this.fase = f; this.g.fase = f; this.t = 0; this.paso_ = 0; this.g.usables = []; this.emp = 0; this.mas = 0; this.nav4 = false; this.rot = 0; this.tFle = 0;
     if (f !== 8) this.etJefe = 0; if (!seguido) {
-      this.entra(); this.luces(f); T.vacia(); J.ordenes.limpia(); const v = J.arma0; ju.nuevo(); if (v) ju.arma = v; ju.escudo = true; ju.vino = f > 5 ? 3 : 2; T.tope = J.cal.lodCerca < 4 ? 5 : 6;
+      this.entra(); this.luces(f); T.vacia(); J.ordenes.limpia(); const v = J.arma0; ju.nuevo(); if (v) ju.arma = v; ju.escudo = true; ju.vino = f > 5 ? 3 : 2; T.tope = J.cal.rango < 1 ? 5 : 6;
       this.barricada(f > 4 ? 1 : 0); J.nav.repasa(-5.5, 5.5, -38, -34.6); this.empalizada(f > 7 ? 2.18 : 0); for (const q of J.M.guerra.empalizada.sogas) { q.on = f <= 7; q.g.visible = q.on; } J.nav.repasa(-6, 6, -88.4, -86.4); this.puerta(0); for (const k in this.est) { const e = this.est[k]; e.on = false; e.alza = 0; e.g.visible = false; } if (f > 4) this.iza('calle', true); if (f > 5) this.iza('plaza', true); if (f > 7) this.iza('gradas', true);
       const [x, z] = { 4: [0.4, -8.5], 5: [0.3, -42.5], 6: [1.6, -64.5], 7: [0, -71.5], 8: [0, -90.2] }[f]; ju.coloca(x, J.col.suelo(x, z, 5, 0.1, 0.5), z, PI); T.refuerza(x, z + 2.5); T.coloca(x, z, PI); if (f < 8) this.fondo();
     }
@@ -50,7 +50,7 @@ export class Guerra {
 
   nace(l) { const { J } = this; const r = []; for (const o of l) { const C = o.tipo === 'comandante' ? Comandante : Guardia; if (o.y === undefined) { const k = J.nav.cerca(o.x, o.z, o.z < -86 ? 4.8 : null, 6); if (k >= 0) [o.x, o.z] = J.nav.xz(k); } const g = new C(J, { g: 0, ...o }); g.clave = o.clave; if (o.y === undefined) { g.p.y = g.sueloEn(o.x, o.z, o.z < -86 ? 5 : 0.4); g.coloca(); } J.guardias.push(g); r.push(g); } return r; }
   vivos(c) { let n = 0; for (const g of this.J.guardias) if (g.vivo && (c === undefined || g.clave === c)) n++; return n; }
-  baja(a, b) { return this.J.cal.lodCerca < 4 ? a : b; } // en equipos modestos, un enemigo menos por oleada
+  baja(a, b) { return this.J.cal.rango < 1 ? a : b; } // en equipos modestos, un enemigo menos por oleada
 
   // --- 1. la calle
   ini4() { const { J } = this; this.nace([{ tipo: 'guardia', x: -3.2, z: -20.5, clave: 'a' }, { tipo: 'espada', x: 2.8, z: -21.5, clave: 'a' }, { tipo: 'guardia', x: 0.3, z: -24, clave: 'a' }]); this.nace([{ tipo: 'arquero', x: -6.2, y: 3.4, z: -28.3, clave: 'o', fijado: false, espera: 1 }, { tipo: 'arquero', x: -9.6, y: 3.4, z: -28.6, clave: 'o' }].map((o) => ({ ...o, radio: 24 }))); J.luego(1.2, () => J.hud.pista('escudo')); J.luego(9, () => J.hud.pista('empujon')); }
@@ -150,7 +150,7 @@ export class Guerra {
     if (J.cuerpos.length > this.baja(7, 11)) { const cam = J.cam; for (const c of J.cuerpos) { if (c.t < 6 || c.quitado) continue; const s = J.hud.proyecta(c.p.x, c.p.y + 0.3, c.p.z); if (s.d && s.x > -60 && s.x < innerWidth + 60 && Math.hypot(c.p.x - cam.position.x, c.p.z - cam.position.z) < 34) continue; c.quita(); J.cuerpos.splice(J.cuerpos.indexOf(c), 1); const i = J.guardias.indexOf(c); if (i >= 0) J.guardias.splice(i, 1); break; } }
   }
   // Al fondo, por los tejados, otros combaten su propia guerra
-  fondo() { const { J } = this, n = this.baja(1, J.cal.lodCerca > 10 ? 4 : 3), S = [[-17.5, 5.4, -38], [22.4, 6.4, -60], [17.0, 5.0, -38], [-21.4, 5.2, -14.2]]; for (let i = 0; i < n; i++) { const [x, y, z] = S[i], a = i * 1.7; for (const s of [1, -1]) { const f = new Figurante(J, s > 0 ? 'griego' : 'guardia', { x: x + Math.sin(a) * s * 0.85, y, z: z + Math.cos(a) * s * 0.85, g: a + (s > 0 ? PI : 0), pose: 'espadaGuardia', armas: 'es', sombra: false, detalle: false, lejos: true, control: (q, dt) => { q.tG = (q.tG ?? Math.random() * 2) - dt; if (q.tG <= 0) { q.tG = 1.4 + Math.random() * 1.8; q.ani.haz(Math.random() < 0.7 ? (Math.random() < 0.5 ? 'tajo' : 'reves') : 'herido'); } const w = Math.sin(J.t * 0.9 + i * 2) * 0.35; q.vx = Math.cos(a) * w; q.vz = -Math.sin(a) * w; } }); f.fondo = true; } } }
+  fondo() { const { J } = this, n = this.baja(1, J.cal.rango > 1 ? 4 : 3), S = [[-17.5, 5.4, -38], [22.4, 6.4, -60], [17.0, 5.0, -38], [-21.4, 5.2, -14.2]]; for (let i = 0; i < n; i++) { const [x, y, z] = S[i], a = i * 1.7; for (const s of [1, -1]) { const f = new Figurante(J, s > 0 ? 'griego' : 'guardia', { x: x + Math.sin(a) * s * 0.85, y, z: z + Math.cos(a) * s * 0.85, g: a + (s > 0 ? PI : 0), pose: 'espadaGuardia', armas: 'es', sombra: false, detalle: false, lejos: true, control: (q, dt) => { q.tG = (q.tG ?? Math.random() * 2) - dt; if (q.tG <= 0) { q.tG = 1.4 + Math.random() * 1.8; q.ani.haz(Math.random() < 0.7 ? (Math.random() < 0.5 ? 'tajo' : 'reves') : 'herido'); } const w = Math.sin(J.t * 0.9 + i * 2) * 0.35; q.vx = Math.cos(a) * w; q.vz = -Math.sin(a) * w; } }); f.fondo = true; } } }
 }
 const _e = new THREE.Euler(), _q = new THREE.Quaternion();
 void limita; void acerca;

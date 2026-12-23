@@ -23,7 +23,7 @@ const LADO = [1, -1].map((s) => {
   const h = V(HOMBRO.x * s, HOMBRO.y, HOMBRO.z), c = V(CODO.x * s, CODO.y, CODO.z), m = V(MUNECA.x * s, MUNECA.y, MUNECA.z);
   const dB = c.clone().sub(h), dA = m.clone().sub(c), polo = V(0.35 * s, 0, -1), ejeB = V().crossVectors(dB, polo);
   const dir = dA.clone().normalize(), palma = V(dir.y * s, -dir.x * s, 0).normalize();
-  const agarre = dir.clone().multiplyScalar(0.081).addScaledVector(palma, 0.034); // centro del puño; el arma apunta a +z
+  const agarre = dir.clone().multiplyScalar(0.079).addScaledVector(palma, 0.0265); // centro del puño; el arma apunta a +z
   const mu = V(MUSLO.x * s, MUSLO.y, MUSLO.z), ro = V(RODILLA.x * s, RODILLA.y, RODILLA.z), to = V(TOBILLO.x * s, TOBILLO.y, TOBILLO.z);
   const dM = ro.clone().sub(mu), dP = to.clone().sub(ro), ejeP = V().crossVectors(V(0, -1, 0), V(0, 0, 1));
   return { lB: dB.length(), lA: dA.length(), iB: inv(dB, ejeB), iA: inv(dA, ejeB), iManoArma: inv(dA, V(0, 0, 1)), agarre, palma, dir, lM: dM.length(), lP: dP.length(), iM: inv(dM, ejeP), iP: inv(dP, ejeP) };

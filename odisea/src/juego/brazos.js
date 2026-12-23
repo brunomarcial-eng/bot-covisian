@@ -79,7 +79,7 @@ export class Brazos {
     const E = this.per.esq, kg = 1 - Math.exp(-18 * dt), gi = verI || verA || verS || m === 'cuerda' || (obj === SENT && !acc) ? 'puno' : this.odre.visible || usa || m === 'escala' || (acc && acc === GOLPES.mazazo) || obj === CARGA ? 'cerrada' : m === 'trepa' ? 'abierta' : 'suelta', gd = tira ? 'cuerda' : verE || verP || m === 'cuerda' ? 'puno' : usa || m === 'escala' ? 'cerrada' : m === 'trepa' || (arc && ju.tSuelta > 0.2) ? 'abierta' : 'suelta'; E.gesto(0, gi, kg); E.gesto(1, gd, kg);
     E.aplica(P, dt, 0); sigueManos(this.per); this.cu.pon(tira, fle);
     // luz
-    this.p.x = ju.p.x; this.p.y = ju.ojos() - 1.35; this.p.z = ju.p.z; const L = J.cielo.luz; this.luz.color.copy(L.color); this.luna = acerca(this.luna, J.dentro ? 0.05 : ju.luna ?? 1, 6, dt); this.luz.intensity = L.intensity * this.luna; this.luz.position.copy(cm.position).addScaledVector(J.cielo.dir, 5); this.luz.target.position.copy(cm.position); this.luz.updateMatrixWorld(); this.luz.target.updateMatrixWorld(); this.escena.environment = J.M.escena.environment; this.escena.environmentIntensity = J.M.escena.environmentIntensity * (J.dentro ? 0.35 : 0.8);
+    this.p.x = ju.p.x; this.p.y = ju.ojos() - 1.35; this.p.z = ju.p.z; const L = J.cielo.luz; this.luz.color.copy(L.color); this.luna = acerca(this.luna, J.dentro ? 0.05 : ju.luna ?? 1, 6, dt); this.luz.intensity = L.intensity * this.luna; this.luz.position.copy(cm.position).addScaledVector(J.cielo.dir, 5); this.luz.target.position.copy(cm.position); this.luz.updateMatrixWorld(); this.luz.target.updateMatrixWorld(); this.escena.environment = J.M.escena.environment; this.escena.environmentIntensity = J.M.escena.environmentIntensity * (J.dentro ? 0.35 : 0.52);
   }
 }
 void TAU;

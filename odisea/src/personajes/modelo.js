@@ -1,7 +1,7 @@
 // Descomprime las piezas esculpidas, las combina en modelos y les da material.
 import { uBlason } from '../graficos/blasones.js';
 import * as THREE from '../../vendor/three.min.js';
-import { PARTES, BIN } from '../datos/personajes.js';
+import { PARTES, BIN, REPOSO } from '../datos/personajes.js';
 import { Esqueleto } from './esqueleto.js';
 
 let piezas = null;
@@ -22,23 +22,25 @@ export async function cargaPiezas() {
   }
 }
 
-// Une varias piezas en una sola malla (una llamada de dibujo) con tres niveles de detalle.
+// Une varias piezas en una sola malla (una llamada de dibujo) con cuatro niveles de detalle.
+// Con coraza, la túnica y el cinto son los que se tallaron para ir debajo y encima de ella.
 const modelos = new Map();
 export function geometria(lista) {
+  if (lista.some((n) => n.startsWith('coraza'))) lista = lista.map((n) => (n === 'tunica' || n === 'cinturon' ? n + '_c' : n));
   const clave = lista.join('|'); if (modelos.has(clave)) return modelos.get(clave);
   const ps = lista.map((n) => { if (!piezas[n]) throw new Error('No existe la pieza ' + n); return piezas[n]; });
   const n = ps.reduce((a, p) => a + p.v, 0);
   const pos = new Float32Array(n * 3), nor = new Int16Array(n * 4), col = new Uint8Array(n * 4), idx = new Uint8Array(n * 4), pes = new Uint8Array(n * 4), mat = new Uint8Array(n * 4);
-  const ind = [0, 1, 2].map((k) => new (n > 65535 ? Uint32Array : Uint16Array)(ps.reduce((a, p) => a + p.t[k].length, 0))), oi = [0, 0, 0]; let o = 0;
+  const ind = [0, 1, 2, 3].map((k) => new (n > 65535 ? Uint32Array : Uint16Array)(ps.reduce((a, p) => a + p.t[k].length, 0))), oi = [0, 0, 0, 0]; let o = 0;
   for (const p of ps) {
     pos.set(p.pos, o * 3); col.set(p.col, o * 4); idx.set(p.idx, o * 4); pes.set(p.pes, o * 4);
     for (let i = 0; i < p.v; i++) for (let c = 0; c < 4; c++) { const q = (o + i) * 4 + c; if (c < 3) nor[q] = p.nor[i * 3 + c]; mat[q] = c ? (p.x ? p.x[i * 3 + c - 1] : 128) : p.mat; }
-    for (let k = 0; k < 3; k++) { const t = p.t[k], s = ind[k]; for (let i = 0; i < t.length; i++) s[oi[k]++] = t[i] + o; }
+    for (let k = 0; k < 4; k++) { const t = p.t[k], s = ind[k]; for (let i = 0; i < t.length; i++) s[oi[k]++] = t[i] + o; }
     o += p.v;
   }
   const at = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 4, true), aColor: new THREE.BufferAttribute(col, 4, true), aMat: new THREE.BufferAttribute(mat, 4), skinIndex: new THREE.BufferAttribute(idx, 4), skinWeight: new THREE.BufferAttribute(pes, 4, true) }; at.aMat.gpuType = THREE.FloatType;
   const r = ind.map((l) => { if (!l.length) return null; const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(l, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.5); return g; });
-  r[1] ||= r[0]; r[2] ||= r[1]; modelos.set(clave, r); return r;
+  r[1] ||= r[0]; r[2] ||= r[1]; r[3] ||= r[2]; modelos.set(clave, r); return r;
 }
 
 // ------------------------------------------------------------------ material
@@ -60,8 +62,25 @@ function hazRuido() {
   for (let z = 0, i = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, i += 4) { D[i] = e8((V(x + 1, y, z) - V(x - 1, y, z)) * F / 4); D[i + 1] = e8((V(x, y + 1, z) - V(x, y - 1, z)) * F / 4); D[i + 2] = e8((V(x, y, z + 1) - V(x, y, z - 1)) * F / 4); D[i + 3] = V(x, y, z) * 255; }
   const t = new THREE.Data3DTexture(D, N, N, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
+// Segunda textura: celdas irregulares con grietas entre ellas. Da el grano del cuero, los pliegues finos de la
+// piel, la chapa batida y el hueso cuarteado. Mismo reparto: pendiente en rgb y valor en alfa.
+const uCel = { get value() { return (this.t ||= hazCeldas()); } };
+function hazCeldas() {
+  const N = 48, C = 8, K = C / N, P = new Float32Array(C * C * C * 3); let s = 91; for (let i = 0; i < P.length; i++) { s = (s * 1103515245 + 12345) >>> 0; P[i] = 0.12 + 0.76 * (s >>> 8) / 16777216; }
+  const v = new Float32Array(N * N * N), W = new Int8Array(C + 2).map((_, i) => (i + C - 1) % C);
+  for (let z = 0, i = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
+    const X = (x + 0.5) * K, Y = (y + 0.5) * K, Z = (z + 0.5) * K, a = X | 0, b = Y | 0, c = Z | 0; let d1 = 9, d2 = 9;
+    for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let h = -1; h < 2; h++) { const o = ((W[c + k + 1] * C + W[b + j + 1]) * C + W[a + h + 1]) * 3, u = a + h + P[o] - X, w = b + j + P[o + 1] - Y, q = c + k + P[o + 2] - Z, d = u * u + w * w + q * q; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+    const t = Math.min(1, Math.max(0, (Math.sqrt(d2) - Math.sqrt(d1)) / 0.42)); v[i] = t * (2 - t);
+  }
+  const D = new Uint8Array(N * N * N * 4), V = (x, y, z) => v[(((z + N) % N) * N + ((y + N) % N)) * N + ((x + N) % N)], e8 = (q) => Math.max(0, Math.min(255, Math.round(q * 127 + 128)));
+  for (let z = 0, i = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, i += 4) { D[i] = e8((V(x + 1, y, z) - V(x - 1, y, z)) / K / 8); D[i + 1] = e8((V(x, y + 1, z) - V(x, y - 1, z)) / K / 8); D[i + 2] = e8((V(x, y, z + 1) - V(x, y, z - 1)) / K / 8); D[i + 3] = V(x, y, z) * 255; }
+  const t = new THREE.Data3DTexture(D, N, N, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+const HO = REPOSO.hombro, DB = new THREE.Vector2(REPOSO.codo[0] - HO[0], REPOSO.codo[1] - HO[1]).normalize(), f4 = (v) => v.toFixed(4); // hombro y dirección del brazo: sitúan la cenefa de la manga
 const RUIDO = /* glsl */`
-uniform highp sampler3D uRuido;
+uniform highp sampler3D uRuido, uCel;
+vec4 c4(vec3 p){ vec4 t=texture(uCel,p/8.); return vec4((t.rgb*2.-1.)*4.,t.a); } // celdas: 0 en la grieta, 1 en el centro
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 vec4 r4(vec3 p){ vec4 t=texture(uRuido,p/12.); return vec4((t.rgb*2.-1.)*2.,t.a); } // xyz: pendiente, w: valor
 float n3(vec3 p){ return texture(uRuido,p/12.).a; }
@@ -81,24 +100,51 @@ const PATRON = /* glsl */`
   vec3 o=normalize(vOjo*2.-1.); float r=acos(clamp(o.z,-1.,1.)), w=max(fwidth(r),.012), a=atan(o.y,o.x); float fib=.55+.75*n3(vec3(cos(a)*5.,sin(a)*5.,r*14.))+.35*(n3(vec3(cos(a)*17.,sin(a)*17.,2.))-.5);
   vec3 iris=uPal[6]*fib*mix(1.7,.85,smoothstep(.17,.36,r)); iris=mix(iris,iris*.18,smoothstep(.31,.395,r)); vec3 esc=mix(vec3(.60,.55,.50),vec3(.46,.20,.15),.55*smoothstep(.55,1.15,r)*(.6+.6*n3(o*9.)));
   bas=mix(iris,esc,smoothstep(.375-w,.375+w,r)); bas*=smoothstep(.165-w,.165+w,r)*.985+.015; bas*=vCol.a; rug=.06; }
- #ifdef DETALLE
- float cerca=uDetalle*clamp(1.5-length(vViewPosition)*.16,0.,1.);
- if(mt==0){ vec4 p=r4(q*430.),g=r4(q*150.); gr=p.xyz*(430.*.000050)+g.xyz*(150.*.00007); rug+=(n3(q*46.)-.5)*.16+(p.w-.5)*.10; float man=n3(q*31.)*.6+n3(q*83.)*.4; bas*=mix(vec3(.90,.88,.87),vec3(1.09,1.06,1.05),man)*(.95+.10*g.w); espec=.72+.4*g.w; }
- else if(mt==1){ vec4 p=r4(vec3(q.x*430.,q.y*60.,q.z*430.)); gr=p.xyz*vec3(430.,60.,430.)*.00028; bas*=.55+.9*p.w; rug+=.12*(p.w-.5); espec=.8; }
- else if(mt==2||mt==3){ float k=1500.,tr=clamp(1.7-pie*1400.,0.,1.); vec2 s=vec2(q.y,q.x+q.z)*k; vec4 p=r4(q*120.),g=r4(q*24.); gr=p.xyz*(120.*.00034)+g.xyz*(24.*.0010)+tr*.00010*k*vec3(sin(s.x)*cos(s.y),cos(s.x)*sin(s.y),sin(s.x)*cos(s.y)); bas*=(.80+.40*g.w)*(1.-.10*tr*(1.-sin(s.x)*sin(s.y)))*(.92+.16*p.w); espec=.5;
-  // cenefas: greca en el bajo de la túnica, dos franjas en el de la capa
-  float br=0.; if(mt==2&&q.y<.60&&vOjo.x<.9){ float a=atan(q.x,q.z)*.21/.036, f=clamp(1.6-pie*260.,0.,1.); vec2 e=vec2(fract(a)*6.,(q.y-.523)/.0062); float in1=step(0.,e.y)*step(e.y,5.); vec2 k=floor(e); float g1=(k.y>3.5||k.y<.5)?1.:(k.x<.5||(k.x>3.5&&k.x<4.5&&k.y>1.5)||(k.y<2.5&&k.y>1.5&&k.x>1.5&&k.x<4.5))?1.:0.; br=in1*mix(.55,g1,f); br=max(br,smoothstep(.0022,.0012,abs(q.y-.564))); }
-  if(mt==3&&q.y<.47&&q.z<.03) br=max(smoothstep(.006,.004,abs(q.y-.400)),smoothstep(.0035,.002,abs(q.y-.424))); bas=mix(bas,vec3(.74,.57,.30)*(.7+.5*p.w),br*.85*smoothstep(.75,.35,p.w*.5+g.w*.4)); }
- else if(mt==4){ vec4 s=r4(q*150.),c=r4(q*390.); gr=s.xyz*(150.*.00034)+c.xyz*(390.*.00010); bas*=.66+.62*s.w; rug+=.20*(c.w-.5)+.10*(n3(q*30.)-.5); }
- else if(mt==5||mt==9){ vec4 s=r4(q*75.),m=r4(q*19.),e=r4(vec3(q.x*60.,q.y*620.,q.z*60.)); gr=s.xyz*(75.*.00032)+m.xyz*(19.*.0008)+e.xyz*vec3(60.,620.,60.)*.000004; float hueco=1.-vCol.a, pat=smoothstep(.42,.95,hueco*1.5+m.w*.40+.16*s.w); bas=mix(bas*(.86+.28*m.w),vec3(.040,.042,.032),pat*(mt==5?.75:.5)); rug=mix(rug+.05*(e.w-.5)+.14*(s.w-.4),.72,pat); met=mix(met,.35,pat); }
- else if(mt==7){ vec4 s=r4(vec3(q.x*300.,q.y*60.,q.z*300.)); gr=s.xyz*vec3(300.,60.,300.)*.00016; bas*=vec3(.62,.55,.45)*(.62+.6*n3(q*46.)); rug+=.12; }
- else if(mt==8){ float id,den,i2,d2; float al=escama(q,id,den); id=mix(.5,id,clamp(1.8-pie*230.,.08,1.)); float k=clamp(1.5-pie*130.,0.,1.); hh=k*vec2(escama(q+qx,i2,d2)-al,escama(q+qy,i2,d2)-al); hh=clamp(hh,-pie*1.6,pie*1.6); float pat=smoothstep(.45,.95,n3(q*24.)*.6+id*.45+.5*(1.-vCol.a));
-  bas=mix(bas*(.60+.70*id),vec3(.040,.040,.032),pat*.55)*mix(1.,mix(.16,1.,den),k); rug=mix(rug+.16*id,.72,pat); met=mix(met,.5,pat); }
- #else
- float cerca=0.;
- if(mt==0) bas*=.90+.18*n3(q*36.); else if(mt==1) bas*=.60+.75*n3(vec3(q.x*300.,q.y*40.,q.z*300.)); else if(mt==5||mt==9) bas*=.82; else if(mt!=6&&mt!=8) bas*=.82+.36*n3(q*30.);
- if(mt==8){ float id,den; escama(q,id,den); id=mix(.5,id,clamp(1.8-pie*230.,.08,1.)); bas*=(.55+.65*id)*mix(1.,mix(.25,1.,den),clamp(1.5-pie*130.,0.,1.)); }
- #endif
+ // gr: relieve fino (se apaga pronto). gm: relieve grande, pliegues y abolladuras, que se conserva hasta lejos.
+ float dOjo=length(vViewPosition), cerca=uDetalle*clamp(1.5-dOjo*.16,0.,1.), medio=uDetalle*clamp(2.2-dOjo*.10,0.,1.); vec3 gm=vec3(0.); vec3 POLVO=vec3(.112,.092,.070);
+ if(mt==0){ // piel: poros, pliegues, manchas, venas en brazos y piernas, sudor y polvo
+  vec4 g=r4(q*150.), m=r4(q*31.), b=r4(q*9.); float miembro=max(smoothstep(.235,.27,abs(q.x)),1.-smoothstep(.62,.68,q.y)); gr=g.xyz*(150.*.00016)+m.xyz*(31.*.0004);
+  bas*=mix(vec3(.80,.74,.71),vec3(1.16,1.15,1.14),m.w)*(.88+.24*g.w); bas*=mix(vec3(1.),vec3(1.05,.93,.90),smoothstep(.45,.75,b.w)); 
+  #if DETALLE>1
+  vec4 p=r4(q*430.), c=c4(q*330.); gr+=p.xyz*(430.*.000075)+c.xyz*(330.*.000085); bas*=.90+.13*c.w; rug+=(p.w-.5)*.10;
+  vec4 v=r4(vec3(q.x*20.,q.y*13.,q.z*24.)+m.xyz*.10); float ve=smoothstep(.055,.0,abs(v.w-.5))*miembro; gr+=v.xyz*sign(.5-v.w)*ve*.045; bas*=mix(vec3(1.),vec3(.80,.88,.92),ve*.9);
+  #endif
+  float suc=smoothstep(.50,.80,b.w*.55+m.w*.35+g.w*.12+.20*(1.-smoothstep(.05,.45,q.y))+.05*miembro); bas=mix(bas,POLVO*(.7+.6*g.w),suc*.55); rug+=.20*suc+(m.w-.5)*.10-.13*smoothstep(.55,.35,b.w); espec=.85+.4*g.w-.4*suc; }
+ else if(mt==1){ vec4 p=r4(vec3(q.x*430.,q.y*60.,q.z*430.)); gr=p.xyz*vec3(430.,60.,430.)*.00028; bas*=.70+1.7*p.w*p.w; rug+=.12*(p.w-.5); espec=1.; }
+ else if(mt==2||mt==3){ // lana y lino: caída, arrugas, hilo irregular, cenefas, desgaste y barro
+  vec4 w=r4(q*9.), a=r4(vec3(q.x*21.,q.y*5.5,q.z*21.)+w.xyz*.35), g=r4(vec3(q.x*62.,q.y*31.,q.z*62.)); gm=a.xyz*vec3(21.,5.5,21.)*.0052+g.xyz*vec3(62.,31.,62.)*.00085;
+  bas*=(.70+.50*a.w+.12*g.w)*(.90+.22*w.w); espec=.5; float hilo=.5;
+  #if DETALLE>1
+  float tr=clamp(1.7-pie*1400.,0.,1.), tm=clamp(1.6-pie*420.,0.,1.); vec2 s=vec2(q.y,q.x+q.z)*1500.; vec4 h1=r4(vec3(q.x*30.,q.y*560.,q.z*30.)), h2=r4(vec3(q.x*620.,q.y*26.,q.z*620.)); hilo=h1.w;
+  gr=tr*.15*vec3(sin(s.x)*cos(s.y),cos(s.x)*sin(s.y),sin(s.x)*cos(s.y))+h1.xyz*vec3(30.,560.,30.)*.00016+h2.xyz*vec3(620.,26.,620.)*.00012; bas*=(1.-.12*tr*(1.-sin(s.x)*sin(s.y)))*(1.+tm*(.30*(h1.w-.5)+.26*(h2.w-.5)));
+  #endif
+  float br=0., gas=smoothstep(.78,.40,g.w*.55+hilo*.45); // hilo de la cenefa, gastado
+  if(vOjo.x<.9){ if(mt==2){ float f=clamp(1.6-pie*260.,0.,1.);
+    if(q.y<.60){ float an=atan(q.x,q.z)*.21/.036; vec2 e=vec2(fract(an)*6.,(q.y-.523)/.0062); float in1=step(0.,e.y)*step(e.y,5.); vec2 k=floor(e); float g1=(k.y>3.5||k.y<.5)?1.:(k.x<.5||(k.x>3.5&&k.x<4.5&&k.y>1.5)||(k.y<2.5&&k.y>1.5&&k.x>1.5&&k.x<4.5))?1.:0.; br=in1*mix(.55,g1,f); br=max(br,smoothstep(.0022,.0012,abs(q.y-.564))); }
+    vec3 es=(q-vec3(0.,1.556,.040))/vec3(.092,.098,.098); float de=(length(es)-1.)*.095, tm2=(abs(q.x)-${f4(HO[0])})*${f4(DB.x)}+(q.y-${f4(HO[1])})*${f4(DB.y)}, an2=abs(q.x)>.2?atan(q.z,q.y-1.30)*9.:atan(es.x,es.z)*11.; float u=q.y>1.36&&abs(q.x)<.19?(de-.0025)/.0125:abs(q.x)>.2?(tm2-.126)/.017:-1.; // cuello y mangas: triángulos entre dos listas
+    if(u>0.&&u<1.){ float tri=step(abs(fract(an2)-.5)*2.,1.-clamp((u-.2)/.6,0.,1.)); br=max(br,(u<.16||u>.84)?1.:mix(.5,tri,f)); } }
+   if(mt==3&&q.y<.47&&q.z<.03) br=max(smoothstep(.006,.004,abs(q.y-.400)),smoothstep(.0035,.002,abs(q.y-.424))); }
+  bas=mix(bas,vec3(.70,.54,.29)*(.62+.6*g.w),br*.88*gas); float cui=vOjo.x>.9?0.:1., suc=cui*smoothstep(.52,.80,w.w*.44+g.w*.20+a.w*.10+.34*(1.-smoothstep(.36,.95,q.y))); bas=mix(bas,POLVO*(.75+.6*g.w),suc*.62); rug+=.05*suc; }
+ else if(mt==4){ // cuero: grano cuarteado, brillo de uso y roce
+  vec4 c=c4(q*150.), s=r4(q*34.); gr=c.xyz*(150.*.00013); gm=s.xyz*(34.*.0011); float gri=1.-c.w; bas*=(.62+.60*s.w)*(1.-.28*gri); rug+=.16*gri-.14*smoothstep(.5,.8,s.w);
+  #if DETALLE>1
+  vec4 d=c4(q*420.+3.), e=r4(q*390.); gr+=d.xyz*(420.*.00004)+e.xyz*(390.*.00008); bas*=(.84+.20*d.w)*(.92+.16*e.w); rug+=.12*(e.w-.5);
+  #endif
+  bas=mix(bas,bas*1.9+vec3(.03,.018,.008),smoothstep(.62,.85,s.w)*.35*c.w); }
+ else if(mt==5||mt==9){ // bronce batido: golpes de martillo, abolladuras, arañazos, pátina en los huecos
+  vec4 m=r4(q*19.), c=c4(q*46.); float ho=mt==9?.7:1., hueco=1.-vCol.a; gm=m.xyz*(19.*.0012*ho); gr=c.xyz*(46.*.00034*ho); float s2=m.w;
+  #if DETALLE>1
+  vec4 s=r4(q*110.), l=r4(vec3(q.x*11.+q.y*7.,(q.y-q.x*.7+q.z*.4)*210.,q.z*11.)), l2=r4(vec3(q.x*9.-q.y*8.,(q.y+q.x*.9-q.z*.3)*170.,q.z*9.)+5.); s2=s.w; gr+=s.xyz*(110.*.00012); float ra=max(smoothstep(.80,.90,l.w),smoothstep(.82,.92,l2.w))*cerca; bas*=1.+.5*ra; rug+=.16*ra+.05*(l.w-.5);
+  #endif
+  float pat=smoothstep(.40,.95,hueco*1.6+m.w*.42+.18*s2-(mt==9?.18:0.)); bas=mix(bas*(.80+.36*m.w)*(.90+.14*c.w),mix(vec3(.040,.040,.030),vec3(.070,.105,.082),smoothstep(.5,.75,s2)*step(4.5,float(mt))*(mt==5?1.:.3)),pat*(mt==5?.72:.5)); rug=mix(rug+.12*(s2-.42)+.10*(.5-m.w),.74,pat); met=mix(met,.35,pat);
+  if(mt==9&&q.z>.0752&&abs(q.y)<.02){ gHoja=1.; // hoja: cuerpo mate con acanaladuras y huellas de martillo, filo claro recién afilado, mellas
+   float filo=smoothstep(1.10,1.19,vCol.r), ax=abs(q.x); vec4 z=r4(vec3(q.x*380.,q.y*380.,q.z*9.)), n=r4(vec3(q.x*60.,q.y*60.,q.z*30.)), h=c4(vec3(q.x*70.,q.y*70.,q.z*52.)); float can=smoothstep(.0016,.0,abs(ax-.0066))+.7*smoothstep(.0012,.0,abs(ax-.0100)), mel=smoothstep(.70,.86,r4(vec3(sign(q.x)*3.,q.x*60.,q.z*95.)).w)*filo;
+   gr=z.xyz*vec3(380.,380.,9.)*.00007*(1.-.6*filo)+h.xyz*vec3(70.,70.,52.)*.00016*(1.-filo); gm=vec3(sign(q.x)*(smoothstep(.0,.0016,ax-.0066)-smoothstep(-.0016,.0,ax-.0066))*can*.35,0.,0.)+n.xyz*vec3(60.,60.,30.)*.0005;
+   vec3 cla=mix(bas,vec3(.66,.60,.50),.70); float man=smoothstep(.48,.72,n.w*.6+z.w*.25+h.w*.15); bas=mix(cla*(.42+.72*z.w),vec3(.075,.068,.055),man*.60)*(1.-.62*can); bas=mix(bas,vec3(.96,.92,.82),filo*.9)*(1.-.6*mel); rug=mix(.30+.20*(z.w-.5)+.22*man+.10*can,.15+.3*mel,filo); met=mix(.94-.25*man,1.,filo); } }
+ else if(mt==7){ // colmillo: vetas, grietas finas y amarilleo
+  vec4 s=r4(vec3(q.x*300.,q.y*60.,q.z*300.)), c=c4(vec3(q.x*120.,q.y*34.,q.z*120.)), n=r4(q*40.); gr=s.xyz*vec3(300.,60.,300.)*.00014+c.xyz*vec3(120.,34.,120.)*.00014; bas*=mix(vec3(.50,.40,.28),vec3(.92,.86,.74),n.w*.55+c.w*.45)*(.75+.4*s.w); rug+=.16-.14*c.w; }
+ else if(mt==8){ float id,den,i2,d2; float al=escama(q,id,den); id=mix(.5,id,clamp(1.8-pie*230.,.08,1.)); float k=clamp(1.5-pie*130.,0.,1.); hh=k*vec2(escama(q+qx,i2,d2)-al,escama(q+qy,i2,d2)-al); hh=clamp(hh,-pie*1.6,pie*1.6)*cerca; vec4 c=r4(q*70.); float pat=smoothstep(.45,.95,n3(q*24.)*.6+id*.45+.5*(1.-vCol.a));
+  bas=mix(bas*(.55+.75*id)*(.85+.3*c.w),mix(vec3(.040,.040,.032),vec3(.060,.095,.075),c.w),pat*.60)*mix(1.,mix(.16,1.,den),k); gr=c.xyz*(70.*.00028); rug=mix(rug+.16*id+.14*(c.w-.5),.72,pat); met=mix(met,.5,pat); }
 `;
 const PIEL = /* glsl */`
 // La piel deja pasar algo de luz: la sombra propia se suaviza y se tiñe de rojo.
@@ -114,33 +160,38 @@ void RE_Direct_Piel(const in IncidentLight directLight,const in vec3 geometryPos
 export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0 } = {}) {
   const pal = COL.map((c, i) => new THREE.Color(paleta[i] || c));
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1 });
-  m.defines = { ...(detalle ? { DETALLE: '' } : {}) };
+  const niv = detalle === false ? 0 : detalle === true ? 2 : detalle; m.defines = { DETALLE: niv };
   const luces = { uLuzP: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLuzC: { value: [new THREE.Vector3(), new THREE.Vector3()] } };
-  const u = { ...luces, uPal: { value: pal }, uRM: { value: RM.map((r) => new THREE.Vector2(...r)) }, uSangre: { value: manchas }, uFlash: { value: 0 }, uTiempo: uGlobal.uTiempo, uDetalle: uGlobal.uDetalle, uBorde: uGlobal.uBorde, uRelleno: uGlobal.uRelleno, uRuido, uBlason, uEsc: { value: 0 } };
+  const u = { ...luces, uPal: { value: pal }, uRM: { value: RM.map((r) => new THREE.Vector2(...r)) }, uSangre: { value: manchas }, uFlash: { value: 0 }, uTiempo: uGlobal.uTiempo, uDetalle: uGlobal.uDetalle, uBorde: uGlobal.uBorde, uRelleno: uGlobal.uRelleno, uRuido, uCel, uBlason, uEsc: { value: 0 } };
   m.userData.u = u;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, uMundoRef);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aColor; attribute vec4 aMat; varying vec4 vCol; varying float vMat; varying vec3 vRest; varying vec3 vMunP; varying vec3 vOjo;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n vMunP=(modelMatrix*vec4(transformed,1.)).xyz;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol=vec4(aColor.rgb*1.992,aColor.a); vMat=aMat.x; vOjo=aMat.yzw/255.; vRest=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uBlason; uniform float uEsc; uniform vec3 uPal[10]; uniform vec2 uRM[10]; uniform float uSangre,uFlash,uTiempo,uDetalle,uBorde,uRelleno; varying vec4 vCol; varying float vMat; varying highp vec3 vRest; varying vec3 vMunP; varying vec3 vOjo; float gEspec=1.; uniform vec3 uLuzP[2],uLuzC[2],uDinP[3],uDinC[3];\n${RUIDO}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uBlason; uniform float uEsc; uniform vec3 uPal[10]; uniform vec2 uRM[10]; uniform float uSangre,uFlash,uTiempo,uDetalle,uBorde,uRelleno; varying vec4 vCol; varying float vMat; varying highp vec3 vRest; varying vec3 vMunP; varying vec3 vOjo; float gEspec=1.,gHoja=0.; uniform vec3 uLuzP[2],uLuzC[2],uDinP[3],uDinC[3];\n${RUIDO}`)
       .replace('#include <color_fragment>', `${PATRON}
         float sg=smoothstep(.62-.3*uSangre,.70-.3*uSangre,n3(q*14.)*.7+n3(q*47.)*.3)*step(.01,uSangre)*(mt>9?.35:1.); bas=mix(bas,vec3(.055,.004,.003),sg*.9); rug=mix(rug,.28,sg);
         diffuseColor.rgb=bas; gEspec=espec;`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${PIEL}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(rug,.06,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
-      .replace('#include <normal_fragment_maps>', `#ifdef DETALLE
-        { vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition); float hx=dot(gr,qx)+hh.x,hy=dot(gr,qy)+hh.y; vec3 r1=cross(dpy,normal),r2=cross(normal,dpx); float det=dot(dpx,r1); normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)*cerca*1.3); }
+      .replace('#include <normal_fragment_maps>', `#if DETALLE>0
+        { vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition); vec3 gt=gr*cerca+gm*medio; float hx=dot(gt,qx)+hh.x,hy=dot(gt,qy)+hh.y; vec3 r1=cross(dpy,normal),r2=cross(normal,dpx); float det=dot(dpx,r1); normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)*1.3); }
         #endif`)
       .replace('#include <lights_fragment_end>', `{ IncidentLight hz; hz.visible=true; irradiance*=uRelleno;
+          #ifdef USE_ENVMAP
+          { vec3 rf=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix); radiance*=mix(1.,mix(.34,1.55,smoothstep(-.35,.30,rf.y)),metalnessFactor); } // el suelo oscuro y el cielo claro dibujan la forma del metal
+          radiance=mix(radiance,vec3(dot(radiance,vec3(.45,.40,.15)))*vec3(1.20,1.,.68)*1.6,gHoja*.72); // la hoja pulida destella más clara que el resto
+          radiance*=1.+(uRelleno-1.)*1.1; // de noche el metal también recoge el cielo encendido
+          #endif
           for(int i=0;i<2;i++){ if(uLuzC[i].r<=0.) continue; vec3 dp=uLuzP[i]-vMunP; hz.direction=normalize((viewMatrix*vec4(dp,0.)).xyz); hz.color=uLuzC[i]*PI*(.9+.12*sin(uTiempo*9.+uLuzP[i].x)); RE_Direct(hz,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); irradiance+=uLuzC[i]*.30; }
           for(int i=0;i<3;i++){ if(uDinC[i].r<=0.) continue; vec3 dp=uDinP[i]-vMunP; float d2=dot(dp,dp); hz.direction=normalize((viewMatrix*vec4(dp,0.)).xyz); hz.color=uDinC[i]*PI/(1.+d2*.55)*clamp(1.-d2/196.,0.,1.); RE_Direct(hz,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } }
         #include <lights_fragment_end>`)
       .replace('#include <aomap_fragment>', `float ao=vCol.a; reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=mix(1.,ao,.55); reflectedLight.directSpecular*=mix(1.,ao,.75);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(1.,.72,.4)*uFlash;\n { float bo=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.); vec3 nw=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=vec3(.030,.043,.066)*bo*bo*bo*(.35+.65*clamp(nw.y*.7+.5,0.,1.))*uBorde*vCol.a*smoothstep(1.2,3.,length(vViewPosition)); }');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(1.,.72,.4)*uFlash;\n { float bo=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.); vec3 nw=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=vec3(.046,.060,.086)*bo*bo*bo*(.35+.65*clamp(nw.y*.7+.5,0.,1.))*uBorde*vCol.a*smoothstep(1.2,3.,length(vViewPosition)); }');
   };
-  m.customProgramCacheKey = () => 'personaje' + (detalle ? 1 : 0);
+  m.customProgramCacheKey = () => 'personaje' + niv;
   return m;
 }
 
@@ -177,11 +228,11 @@ export function creaPersonaje(nombre, { detalle = true, sombra = true } = {}) {
   if (v0.otro) { const k = 0.86 + 0.28 * ((turno * 0.618) % 1); mat.userData.u.uPal.value[0].multiplyScalar(k); mat.userData.u.uPal.value[2].multiplyScalar(1.7 - k * 0.7); } // nadie es idéntico a otro
   const L = EMBLEMA[nombre] || TROYA; mat.userData.u.uEsc.value = L[turnoE++ % L.length];
   malla.castShadow = sombra; // la sombra se dibuja con la malla ligera: no se nota y cuesta la mitad
-  malla.onBeforeShadow = (_r, _o, _c, _s, ge) => { malla.userData.ix = ge.index; ge.index = g[Math.min(2, nivel + 1)].index; }; malla.onAfterShadow = (_r, _o, _c, _s, ge) => { ge.index = malla.userData.ix; }; malla.receiveShadow = true; malla.frustumCulled = true; malla.bindMode = 'detached';
+  malla.onBeforeShadow = (_r, _o, _c, _s, ge) => { malla.userData.ix = ge.index; ge.index = g[nivel < 1 ? 2 : 3].index; }; malla.onAfterShadow = (_r, _o, _c, _s, ge) => { ge.index = malla.userData.ix; }; malla.receiveShadow = true; malla.frustumCulled = true; malla.bindMode = 'detached';
   malla.bind(e.esqueleto, new THREE.Matrix4());
   malla.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.7); malla.computeBoundingSphere = () => {};
   e.raiz.add(malla); let nivel = 0;
-  // Nivel 0 cerca, 1 a media distancia, 2 de lejos. Con margen para que no salte entre dos.
-  const per = { raiz: e.raiz, malla, mat, u: mat.userData.u, esq: e, geo: g, nombre, nivel: 0, pon(n) { if (n !== nivel) { nivel = per.nivel = n; malla.geometry = g[n]; } }, detalle(d, cal) { const a = cal.lodCerca, b = cal.lodMedio; per.pon(d < a * (nivel === 0 ? 1.08 : 1) ? 0 : d < b * (nivel < 2 ? 1.08 : 1) ? 1 : 2); } };
+  // Nivel 0 a un paso, 1 cerca, 2 a media distancia y 3 de lejos. Con margen para que no salte entre dos.
+  const per = { raiz: e.raiz, malla, mat, u: mat.userData.u, esq: e, geo: g, nombre, nivel: 0, pon(n) { if (n !== nivel) { nivel = per.nivel = n; malla.geometry = g[n]; } }, detalle(d, cal) { const L = cal.lod; let n = 0; while (n < 3 && d >= L[n] * (nivel <= n ? 1.08 : 1)) n++; per.pon(n); } };
   return per;
 }

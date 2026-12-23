@@ -3,9 +3,9 @@
 import * as THREE from '../../vendor/three.min.js';
 
 export const CALIDADES = {
-  baja: { tex: 512, sombra: 1024, radioSombra: 17, px: 1.2, nativo: 1.75, msaa: 2, bloom: 4, rayos: 8, matojos: 500, chispas: 260, detalle: false, lodCerca: 2.6, lodMedio: 11, alcance: 420, sombraCada: 2 },
-  media: { tex: 1024, sombra: 1536, radioSombra: 22, px: 1.6, nativo: 2, msaa: 4, bloom: 5, rayos: 12, matojos: 1300, chispas: 600, detalle: true, lodCerca: 6, lodMedio: 18, alcance: 700 },
-  alta: { tex: 1024, sombra: 2048, radioSombra: 26, px: 2, nativo: 2.5, super: 1.3, msaa: 4, bloom: 5, rayos: 14, matojos: 2600, chispas: 1000, detalle: true, lodCerca: 13, lodMedio: 32, alcance: 900 },
+  baja: { rango: 0, tex: 512, sombra: 1024, radioSombra: 17, px: 1.2, nativo: 1.75, msaa: 2, bloom: 4, rayos: 8, matojos: 500, chispas: 260, detalle: 1, lod: [1.5, 5, 20], alcance: 420, sombraCada: 2 },
+  media: { rango: 1, tex: 1024, sombra: 1536, radioSombra: 22, px: 1.6, nativo: 2, msaa: 4, bloom: 5, rayos: 12, matojos: 1300, chispas: 600, detalle: 2, lod: [3, 10, 34], alcance: 700 },
+  alta: { rango: 2, tex: 1024, sombra: 2048, radioSombra: 26, px: 2, nativo: 2.5, super: 1.3, msaa: 4, bloom: 5, rayos: 14, matojos: 2600, chispas: 1000, detalle: 2, lod: [9, 24, 60], alcance: 900 },
 };
 const VS = 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}';
 

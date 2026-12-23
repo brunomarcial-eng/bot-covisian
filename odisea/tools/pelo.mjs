@@ -32,11 +32,11 @@ export function mechones(M, op) {
   }
   return s;
 }
-// Aligera la base (viene de la malla subdividida) y prepara su versión lejana.
-export function aligera(b, simplifica, t0, t2) { const P = Float32Array.from(b.pos), N = Float32Array.from(b.nor), i0 = simplifica(Uint32Array.from(b.idx), P, N, t0, 0.0012), i2 = simplifica(i0, P, N, t2, 0.02), id = new Map(), s = { pos: [], nor: [], col: [], pes: [], idx: [], idxL: [] }; for (const [l, d] of [[i0, s.idx], [i2, s.idxL]]) for (const i of l) { if (!id.has(i)) { id.set(i, s.pes.length); for (let c = 0; c < 3; c++) { s.pos.push(b.pos[i * 3 + c]); s.nor.push(b.nor[i * 3 + c]); } for (let c = 0; c < 4; c++) s.col.push(b.col[i * 4 + c]); s.pes.push(b.pes[i]); } d.push(id.get(i)); } return s; }
-// Une base y mechones; el nivel medio lleva una parte de los mechones y el lejano solo la base.
-export function junta(piezas, fr1 = 0.2) {
-  const s = { pos: [], nor: [], col: [], pes: [], idx: [], idx1: [], idx2: [] };
-  for (const q of piezas) { const o = s.pes.length; s.pos.push(...q.pos); s.nor.push(...q.nor); s.col.push(...q.col); s.pes.push(...q.pes); const m = q.corte, c1 = m ? m[Math.floor((m.length - 1) * fr1)] : q.idx.length; q.idx.forEach((i, k) => { s.idx.push(i + o); if (k < c1) s.idx1.push(i + o); if (!m && !q.idxL) s.idx2.push(i + o); }); if (q.idxL) for (const i of q.idxL) s.idx2.push(i + o); }
+// Aligera la base (viene de la malla subdividida) y prepara sus versiones media y lejana.
+export function aligera(b, simplifica, t0, t2, t3) { const P = Float32Array.from(b.pos), N = Float32Array.from(b.nor), i0 = simplifica(Uint32Array.from(b.idx), P, N, t0, 0.0012), i2 = simplifica(i0, P, N, t2, 0.006), i3 = simplifica(i2, P, N, t3, 0.02), id = new Map(), s = { pos: [], nor: [], col: [], pes: [], idx: [], idxM: [], idxL: [] }; for (const [l, d] of [[i0, s.idx], [i2, s.idxM], [i3, s.idxL]]) for (const i of l) { if (!id.has(i)) { id.set(i, s.pes.length); for (let c = 0; c < 3; c++) { s.pos.push(b.pos[i * 3 + c]); s.nor.push(b.nor[i * 3 + c]); } for (let c = 0; c < 4; c++) s.col.push(b.col[i * 4 + c]); s.pes.push(b.pes[i]); } d.push(id.get(i)); } return s; }
+// Une base y mechones; cada nivel lleva menos mechones y el lejano solo la base.
+export function junta(piezas, fr = [1, 0.5, 0.16, 0]) {
+  const s = { pos: [], nor: [], col: [], pes: [], idx: [], idx1: [], idx2: [], idx3: [] }, S = [s.idx, s.idx1, s.idx2, s.idx3];
+  for (const q of piezas) { const o = s.pes.length, m = q.corte; for (const k of ['pos', 'nor', 'col', 'pes']) for (const v of q[k]) s[k].push(v); S.forEach((d, n) => { const l = m ? q.idx.slice(0, m.length > 2 ? m[Math.floor((m.length - 1) * fr[n])] : n < 3 ? q.idx.length : 0) : n > 2 && q.idxL ? q.idxL : n > 1 && q.idxM ? q.idxM : q.idx; for (const i of l) d.push(i + o); }); }
   return s;
 }
