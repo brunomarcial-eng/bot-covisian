@@ -1,4 +1,5 @@
 // Descomprime las piezas esculpidas, las combina en modelos y les da material.
+import { uBlason } from '../graficos/blasones.js';
 import * as THREE from '../../vendor/three.min.js';
 import { PARTES, BIN } from '../datos/personajes.js';
 import { Esqueleto } from './esqueleto.js';
@@ -71,6 +72,11 @@ float escama(vec3 q,out float id,out float den){ // escamas de bronce cosidas en
 const PATRON = /* glsl */`
  int mt=int(vMat+.5); vec3 q=vRest; float rug=uRM[mt].x, met=uRM[mt].y; vec3 bas=uPal[mt]*vCol.rgb; vec3 gr=vec3(0.); vec2 hh=vec2(0.); float espec=1.;
  vec3 qx=dFdx(q), qy=dFdy(q); float pie=length(qx)+length(qy); // tamaño del píxel sobre la superficie
+ if(vOjo.x>.9&&mt==3){ // cara del escudo: emblema pintado, desconchado por los golpes
+  vec2 e=vec2(-q.x,q.z)*1.2375+.5, ce=vec2(mod(uEsc,4.),floor(uEsc*.25+.01)); float m=texture(uBlason,(ce+clamp(e,.01,.99))*vec2(.25,.5)).r; vec4 g=r4(q*70.),h=r4(q*22.); float us=smoothstep(.70,.44,g.w*.45+h.w*.55), tj=smoothstep(.022,.0,abs(n3(vec3(q.x*9.+q.z*31.,q.z*7.,2.))-.52))*smoothstep(.5,.7,h.w);
+  bas=mix(bas*(.72+.5*h.w),vec3(.80,.66,.42)*(.72+.4*g.w),m*us); bas=mix(bas,vec3(.20,.125,.07),tj*.7); bas*=1.-.45*smoothstep(.30,.40,length(q.xz)); rug=mix(.62,.80,m); gr=g.xyz*(70.*.0005)+h.xyz*(22.*.0012); mt=10; }
+ else if(vOjo.x>.9&&mt==4){ // por dentro, tablas
+  float tb=q.x/.082, fi=floor(tb), fr=fract(tb), ra=smoothstep(0.,.05,fr)*smoothstep(1.,.95,fr); vec4 v=r4(vec3(q.x*110.,q.y*20.,q.z*7.+fi*3.7)), h=r4(q*16.); bas=mix(vec3(.135,.078,.040),vec3(.40,.255,.140),v.w)*(.72+.5*h31(vec3(fi,4.,9.)))*(.75+.45*h.w)*mix(.30,1.,ra); rug=.74; gr=v.xyz*vec3(110.,20.,7.)*.0004; espec=.7; mt=11; }
  if(mt==6){ // ojo: blanco húmedo, limbo, iris con fibras y pupila
   vec3 o=normalize(vOjo*2.-1.); float r=acos(clamp(o.z,-1.,1.)), w=max(fwidth(r),.012), a=atan(o.y,o.x); float fib=.55+.75*n3(vec3(cos(a)*5.,sin(a)*5.,r*14.))+.35*(n3(vec3(cos(a)*17.,sin(a)*17.,2.))-.5);
   vec3 iris=uPal[6]*fib*mix(1.7,.85,smoothstep(.17,.36,r)); iris=mix(iris,iris*.18,smoothstep(.31,.395,r)); vec3 esc=mix(vec3(.60,.55,.50),vec3(.46,.20,.15),.55*smoothstep(.55,1.15,r)*(.6+.6*n3(o*9.)));
@@ -79,7 +85,10 @@ const PATRON = /* glsl */`
  float cerca=uDetalle*clamp(1.5-length(vViewPosition)*.16,0.,1.);
  if(mt==0){ vec4 p=r4(q*430.),g=r4(q*150.); gr=p.xyz*(430.*.000050)+g.xyz*(150.*.00007); rug+=(n3(q*46.)-.5)*.16+(p.w-.5)*.10; float man=n3(q*31.)*.6+n3(q*83.)*.4; bas*=mix(vec3(.90,.88,.87),vec3(1.09,1.06,1.05),man)*(.95+.10*g.w); espec=.72+.4*g.w; }
  else if(mt==1){ vec4 p=r4(vec3(q.x*430.,q.y*60.,q.z*430.)); gr=p.xyz*vec3(430.,60.,430.)*.00028; bas*=.55+.9*p.w; rug+=.12*(p.w-.5); espec=.8; }
- else if(mt==2||mt==3){ float k=1500.,tr=clamp(1.7-pie*1400.,0.,1.); vec2 s=vec2(q.y,q.x+q.z)*k; vec4 p=r4(q*120.),g=r4(q*24.); gr=p.xyz*(120.*.00034)+g.xyz*(24.*.0010)+tr*.00010*k*vec3(sin(s.x)*cos(s.y),cos(s.x)*sin(s.y),sin(s.x)*cos(s.y)); bas*=(.80+.40*g.w)*(1.-.10*tr*(1.-sin(s.x)*sin(s.y)))*(.92+.16*p.w); espec=.5; }
+ else if(mt==2||mt==3){ float k=1500.,tr=clamp(1.7-pie*1400.,0.,1.); vec2 s=vec2(q.y,q.x+q.z)*k; vec4 p=r4(q*120.),g=r4(q*24.); gr=p.xyz*(120.*.00034)+g.xyz*(24.*.0010)+tr*.00010*k*vec3(sin(s.x)*cos(s.y),cos(s.x)*sin(s.y),sin(s.x)*cos(s.y)); bas*=(.80+.40*g.w)*(1.-.10*tr*(1.-sin(s.x)*sin(s.y)))*(.92+.16*p.w); espec=.5;
+  // cenefas: greca en el bajo de la túnica, dos franjas en el de la capa
+  float br=0.; if(mt==2&&q.y<.60&&vOjo.x<.9){ float a=atan(q.x,q.z)*.21/.036, f=clamp(1.6-pie*260.,0.,1.); vec2 e=vec2(fract(a)*6.,(q.y-.523)/.0062); float in1=step(0.,e.y)*step(e.y,5.); vec2 k=floor(e); float g1=(k.y>3.5||k.y<.5)?1.:(k.x<.5||(k.x>3.5&&k.x<4.5&&k.y>1.5)||(k.y<2.5&&k.y>1.5&&k.x>1.5&&k.x<4.5))?1.:0.; br=in1*mix(.55,g1,f); br=max(br,smoothstep(.0022,.0012,abs(q.y-.564))); }
+  if(mt==3&&q.y<.47&&q.z<.03) br=max(smoothstep(.006,.004,abs(q.y-.400)),smoothstep(.0035,.002,abs(q.y-.424))); bas=mix(bas,vec3(.74,.57,.30)*(.7+.5*p.w),br*.85*smoothstep(.75,.35,p.w*.5+g.w*.4)); }
  else if(mt==4){ vec4 s=r4(q*150.),c=r4(q*390.); gr=s.xyz*(150.*.00034)+c.xyz*(390.*.00010); bas*=.66+.62*s.w; rug+=.20*(c.w-.5)+.10*(n3(q*30.)-.5); }
  else if(mt==5||mt==9){ vec4 s=r4(q*75.),m=r4(q*19.),e=r4(vec3(q.x*60.,q.y*620.,q.z*60.)); gr=s.xyz*(75.*.00032)+m.xyz*(19.*.0008)+e.xyz*vec3(60.,620.,60.)*.000004; float hueco=1.-vCol.a, pat=smoothstep(.42,.95,hueco*1.5+m.w*.40+.16*s.w); bas=mix(bas*(.86+.28*m.w),vec3(.040,.042,.032),pat*(mt==5?.75:.5)); rug=mix(rug+.05*(e.w-.5)+.14*(s.w-.4),.72,pat); met=mix(met,.35,pat); }
  else if(mt==7){ vec4 s=r4(vec3(q.x*300.,q.y*60.,q.z*300.)); gr=s.xyz*vec3(300.,60.,300.)*.00016; bas*=vec3(.62,.55,.45)*(.62+.6*n3(q*46.)); rug+=.12; }
@@ -107,14 +116,14 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0 } =
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1 });
   m.defines = { ...(detalle ? { DETALLE: '' } : {}) };
   const luces = { uLuzP: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLuzC: { value: [new THREE.Vector3(), new THREE.Vector3()] } };
-  const u = { ...luces, uPal: { value: pal }, uRM: { value: RM.map((r) => new THREE.Vector2(...r)) }, uSangre: { value: manchas }, uFlash: { value: 0 }, uTiempo: uGlobal.uTiempo, uDetalle: uGlobal.uDetalle, uBorde: uGlobal.uBorde, uRelleno: uGlobal.uRelleno, uRuido };
+  const u = { ...luces, uPal: { value: pal }, uRM: { value: RM.map((r) => new THREE.Vector2(...r)) }, uSangre: { value: manchas }, uFlash: { value: 0 }, uTiempo: uGlobal.uTiempo, uDetalle: uGlobal.uDetalle, uBorde: uGlobal.uBorde, uRelleno: uGlobal.uRelleno, uRuido, uBlason, uEsc: { value: 0 } };
   m.userData.u = u;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, uMundoRef);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aColor; attribute vec4 aMat; varying vec4 vCol; varying float vMat; varying vec3 vRest; varying vec3 vMunP; varying vec3 vOjo;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n vMunP=(modelMatrix*vec4(transformed,1.)).xyz;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol=vec4(aColor.rgb*1.992,aColor.a); vMat=aMat.x; vOjo=aMat.yzw/255.; vRest=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uPal[10]; uniform vec2 uRM[10]; uniform float uSangre,uFlash,uTiempo,uDetalle,uBorde,uRelleno; varying vec4 vCol; varying float vMat; varying highp vec3 vRest; varying vec3 vMunP; varying vec3 vOjo; float gEspec=1.; uniform vec3 uLuzP[2],uLuzC[2],uDinP[3],uDinC[3];\n${RUIDO}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uBlason; uniform float uEsc; uniform vec3 uPal[10]; uniform vec2 uRM[10]; uniform float uSangre,uFlash,uTiempo,uDetalle,uBorde,uRelleno; varying vec4 vCol; varying float vMat; varying highp vec3 vRest; varying vec3 vMunP; varying vec3 vOjo; float gEspec=1.; uniform vec3 uLuzP[2],uLuzC[2],uDinP[3],uDinC[3];\n${RUIDO}`)
       .replace('#include <color_fragment>', `${PATRON}
         float sg=smoothstep(.62-.3*uSangre,.70-.3*uSangre,n3(q*14.)*.7+n3(q*47.)*.3)*step(.01,uSangre); bas=mix(bas,vec3(.055,.004,.003),sg*.9); rug=mix(rug,.28,sg);
         diffuseColor.rgb=bas; gEspec=espec;`)
@@ -159,11 +168,14 @@ export const VESTUARIO = {
   brazosPV: { piezas: ['brazos_pv', 'munequeras'], paleta: { 4: '#33221a' } },
 };
 
-let turno = 0;
+// Emblemas del escudo (ver blasones.js): delfín, estrella, espirales y toro para los griegos; caballo, luna y rosa para Troya
+const GRECIA = [0, 1, 0, 2, 3], TROYA = [4, 5, 4, 6], EMBLEMA = { odiseo: [0], diomedes: [3], neoptolemo: [2], menelao: [1], griego: GRECIA, griegoB: GRECIA, capitan: [6], comandante: [7], brazosPV: [0] };
+let turno = 0, turnoE = 0;
 export function creaPersonaje(nombre, { detalle = true, sombra = true } = {}) {
   const v0 = VESTUARIO[nombre], par = v0.otro ? turno++ : 0, v = par % 2 ? VESTUARIO[v0.otro] : v0, g = geometria(v.piezas), e = new Esqueleto(); e.conCapa = v.piezas.includes('capa');
   const mat = materialPersonaje({ paleta: v.paleta, detalle }), malla = new THREE.SkinnedMesh(g[0], mat); // material propio: cada uno recibe su luz
   if (v0.otro) { const k = 0.86 + 0.28 * ((turno * 0.618) % 1); mat.userData.u.uPal.value[0].multiplyScalar(k); mat.userData.u.uPal.value[2].multiplyScalar(1.7 - k * 0.7); } // nadie es idéntico a otro
+  const L = EMBLEMA[nombre] || TROYA; mat.userData.u.uEsc.value = L[turnoE++ % L.length];
   malla.castShadow = sombra; // la sombra se dibuja con la malla ligera: no se nota y cuesta la mitad
   malla.onBeforeShadow = (_r, _o, _c, _s, ge) => { malla.userData.ix = ge.index; ge.index = g[Math.min(2, nivel + 1)].index; }; malla.onAfterShadow = (_r, _o, _c, _s, ge) => { ge.index = malla.userData.ix; }; malla.receiveShadow = true; malla.frustumCulled = true; malla.bindMode = 'detached';
   malla.bind(e.esqueleto, new THREE.Matrix4());

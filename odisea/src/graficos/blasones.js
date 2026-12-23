@@ -1,0 +1,27 @@
+// Dibujos de los escudos: ocho emblemas en una sola textura. Blanco es pintura; negro, el cuero de debajo.
+import * as THREE from '../../vendor/three.min.js';
+import { delfin } from './estandarte.js';
+
+const TAU = Math.PI * 2;
+const aro = (c, r, w) => { c.lineWidth = w; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); };
+const puntos = (c, r, n, t) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, t, 0, TAU); c.fill(); } };
+const estrella = (c, n, r, k) => { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI - Math.PI / 2, q = i % 2 ? r * k : r; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fill(); };
+const espiral = (c, x, y, r, a0, s) => { c.beginPath(); for (let i = 0; i <= 60; i++) { const u = i / 60, a = a0 + s * u * TAU * 1.6, q = r * (1 - u * 0.94); const px = x + Math.cos(a) * q, py = y + Math.sin(a) * q; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); };
+const greca = (c, r, n, h, w) => { c.lineWidth = w; const P = (i, u, v) => { const a = (i + u) / n * TAU, q = r + v * h; return [Math.cos(a) * q, Math.sin(a) * q]; }; for (let i = 0; i < n; i++) { c.beginPath(); for (const [k, [u, v]] of [[0, 0], [0, 1], [0.78, 1], [0.78, 0.33], [0.36, 0.33], [0.36, 0.66]].entries()) { const p = P(i, u, v); k ? c.lineTo(...p) : c.moveTo(...p); } c.stroke(); } };
+const DIBUJO = [
+  (c) => { delfin(c, -0.02, -0.02, 0.56, '#fff'); aro(c, 0.86, 0.035); c.lineWidth = 0.045; for (const y of [0.46, 0.58]) { c.beginPath(); const l = Math.sqrt(0.62 - y * y); for (let x = -l; x <= l; x += 0.02) c.lineTo(x, y + Math.sin(x * 16 + y * 9) * 0.035); c.stroke(); } },
+  (c) => { estrella(c, 8, 0.70, 0.36); aro(c, 0.86, 0.05); c.globalCompositeOperation = 'destination-out'; aro(c, 0.30, 0.03); c.globalCompositeOperation = 'source-over'; puntos(c, 0.62, 8, 0.045); },
+  (c) => { c.lineWidth = 0.085; for (let i = 0; i < 3; i++) { const a = i / 3 * TAU - Math.PI / 2, x = Math.cos(a) * 0.42, y = Math.sin(a) * 0.42; espiral(c, x, y, 0.30, a + Math.PI, 1); } aro(c, 0.86, 0.04); aro(c, 0.79, 0.02); },
+  (c) => { // toro de frente
+    c.beginPath(); c.moveTo(-0.20, -0.22); c.bezierCurveTo(-0.24, 0.05, -0.17, 0.32, -0.12, 0.50); c.bezierCurveTo(-0.08, 0.60, 0.08, 0.60, 0.12, 0.50); c.bezierCurveTo(0.17, 0.32, 0.24, 0.05, 0.20, -0.22); c.bezierCurveTo(0.08, -0.30, -0.08, -0.30, -0.20, -0.22); c.fill();
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 0.14, -0.27); c.bezierCurveTo(s * 0.44, -0.24, s * 0.60, -0.42, s * 0.50, -0.70); c.bezierCurveTo(s * 0.76, -0.40, s * 0.60, -0.08, s * 0.20, -0.13); c.fill(); c.beginPath(); c.ellipse(s * 0.33, -0.02, 0.14, 0.055, s * 0.35, 0, TAU); c.fill(); }
+    c.globalCompositeOperation = 'destination-out'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 0.11, 0.0, 0.035, 0.05, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(s * 0.05, 0.47, 0.022, 0.034, 0, 0, TAU); c.fill(); } c.globalCompositeOperation = 'source-over'; estrella(c, 6, 0.0001, 1); aro(c, 0.86, 0.04); },
+  (c) => { // cabeza de caballo
+    c.beginPath(); c.moveTo(0.06, -0.62); c.bezierCurveTo(0.12, -0.50, 0.14, -0.46, 0.20, -0.40); c.bezierCurveTo(0.34, -0.26, 0.46, -0.06, 0.55, 0.12); c.bezierCurveTo(0.58, 0.22, 0.50, 0.30, 0.40, 0.27); c.bezierCurveTo(0.30, 0.22, 0.22, 0.14, 0.08, 0.10); c.bezierCurveTo(0.06, 0.26, 0.14, 0.42, 0.22, 0.60); c.lineTo(-0.44, 0.60); c.bezierCurveTo(-0.46, 0.20, -0.42, -0.20, -0.14, -0.44); c.bezierCurveTo(-0.06, -0.50, 0.00, -0.54, 0.06, -0.62); c.fill();
+    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.ellipse(0.17, -0.18, 0.035, 0.028, 0.5, 0, TAU); c.fill(); c.lineWidth = 0.03; for (let i = 0; i < 6; i++) { const y = -0.32 + i * 0.15; c.beginPath(); c.moveTo(-0.46, y + 0.02); c.quadraticCurveTo(-0.30, y - 0.02, -0.18 - i * 0.006, y + 0.10); c.stroke(); } c.globalCompositeOperation = 'source-over'; aro(c, 0.86, 0.05); },
+  (c) => { c.beginPath(); c.arc(0, 0.02, 0.52, 0, TAU); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(0.06, -0.22, 0.46, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; c.save(); c.translate(0.02, -0.26); estrella(c, 8, 0.24, 0.42); c.restore(); puntos(c, 0.76, 24, 0.032); aro(c, 0.87, 0.03); },
+  (c) => { for (let i = 0; i < 12; i++) { c.save(); c.rotate(i / 12 * TAU); c.beginPath(); c.ellipse(0, -0.34, 0.062, 0.17, 0, 0, TAU); c.fill(); c.restore(); } aro(c, 0.55, 0.025); greca(c, 0.62, 16, 0.17, 0.034); aro(c, 0.87, 0.03); },
+  (c) => { estrella(c, 16, 0.60, 0.52); c.globalCompositeOperation = 'destination-out'; aro(c, 0.335, 0.03); c.globalCompositeOperation = 'source-over'; aro(c, 0.65, 0.022); greca(c, 0.70, 22, 0.13, 0.026); aro(c, 0.89, 0.03); },
+];
+let tex = null;
+export const uBlason = { get value() { if (tex) return tex; const S = 256, t = document.createElement('canvas'); t.width = S * 4; t.height = S * 2; const g = t.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, t.width, t.height); DIBUJO.forEach((f, i) => { const u = document.createElement('canvas'); u.width = u.height = S; const c = u.getContext('2d'); c.translate(S / 2, S / 2); c.scale(S / 2, S / 2); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = c.lineJoin = 'round'; f(c); g.drawImage(u, (i % 4) * S, Math.floor(i / 4) * S); }); tex = new THREE.CanvasTexture(t); tex.flipY = false; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4; return tex; } };

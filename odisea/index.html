@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Odisea: El caballo</title>
-<meta name="claude:search" content="Videojuego en primera persona sobre la caída de Troya, primer canto de la Odisea. El jugador es Odiseo: viaja dentro del caballo de madera, baja de noche por una cuerda, elimina a la guardia con espada, arco y puñal, toma la torre, enciende la señal para la flota y abre las Puertas Esceas. Sigilo, escalada y combate, para ordenador, mando y móvil.">
+<title>Odisea: La caída de Troya</title>
+<meta name="claude:search" content="Videojuego en primera persona sobre la caída de Troya, en dos cantos. El jugador es Odiseo. Canto primero, El caballo: baja de noche del caballo de madera, elimina a la guardia en silencio, toma la torre y abre las Puertas Esceas. Canto segundo, La toma de Troya: con escudo y un grupo de hombres a los que da órdenes con un silbido, conquista la calle, la plaza, las gradas y la casa de Deífobo. Sigilo, escalada, combate y batalla, para ordenador, mando y móvil.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="estilos.css">
@@ -19,7 +19,7 @@
   <div id="uso"><kbd><span id="usok">E</span></kbd><span id="usot"></span></div>
   <div id="aviso" role="status"></div>
   <div id="orden"></div>
-  <div id="jefe"><b>Capitán de la guardia</b><div class="bar"><i></i></div></div>
+  <div id="jefe"><b id="jefe-n">Capitán de la guardia</b><div class="bar"><i></i></div></div>
 </div>
 <div class="capa"><div class="banda a"></div><div class="banda b"></div><div id="rotulo"><b></b><span></span></div><div id="sub" aria-live="polite"></div></div>
 <div id="tactil" hidden>
@@ -39,10 +39,11 @@
 <button id="saltar" type="button" hidden>Saltar la escena</button>
 
 <section class="menu" id="portada" hidden>
-  <div><h1>Odisea</h1><div class="canto">Canto primero: El caballo</div></div>
+  <div><h1>Odisea</h1><div class="canto">La caída de Troya</div></div>
   <div class="lista">
     <button type="button" id="b-sigue" hidden>Continuar</button>
-    <button type="button" id="b-nueva" class="pral">Empezar</button>
+    <button type="button" id="b-nueva" class="pral">Canto primero: El caballo</button>
+    <button type="button" id="b-canto2">Canto segundo: La toma de Troya</button>
     <button type="button" data-abre="controles">Controles</button>
     <button type="button" data-abre="opciones">Opciones</button>
   </div>
@@ -76,9 +77,9 @@
   <div class="lista"><button type="button" class="pral" data-atras>Volver</button></div>
 </section>
 <section class="menu velo" id="victoria" hidden>
-  <div><h2>Troya ha caído</h2><div class="canto">Fin del canto primero</div></div>
+  <div><h2 id="v-tit">Troya ha caído</h2><div class="canto" id="v-canto">Fin del canto primero</div></div>
   <div class="balance"><dl class="cuentas" id="v-datos"></dl><div class="retos" id="v-retos"></div></div>
-  <div class="lista"><button type="button" id="b-portada" class="pral">Volver a la portada</button><button type="button" id="b-otra">Jugar otra vez</button></div>
+  <div class="lista"><button type="button" id="b-canto" class="pral">Seguir con el canto segundo</button><button type="button" id="b-portada">Volver a la portada</button><button type="button" id="b-otra">Jugar otra vez</button></div>
 </section>
 <div id="fin" hidden><b>Has caído</b><div class="lista"><button type="button" class="pral" id="reintenta">Volver a intentarlo</button></div></div>
 <div id="girar"><b>Gira el móvil</b><span>Troya se recorre mejor en horizontal.<br>Toca la pantalla para seguir en vertical.</span></div>

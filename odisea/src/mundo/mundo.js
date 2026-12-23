@@ -18,7 +18,7 @@ export const CABALLO = { x: 0, z: -61 };
 export async function creaMundo(renderer, cal, avisa) {
   const escena = new THREE.Scene(), col = new Colisiones(4), horno = new Horno(col), pausa = () => new Promise((r) => setTimeout(r)); col.altura = altura;
   avisa(0.05, 'Moliendo pigmentos'); await pausa(); const tex = pintaTexturas(renderer, cal.tex);
-  const mats = {}; for (const k in tex) mats[k] = materialMundo(tex[k], { metal: k === 'bronce' ? 0.85 : 0, dosCaras: k === 'tela', relieve: k === 'madera' ? 0.5 : 1 }); mats.soga = materialMundo(tex.paja, { relieve: 0.3 });
+  const mats = {}; for (const k in tex) mats[k] = materialMundo(tex[k], { metal: k === 'bronce' ? 0.85 : 0, dosCaras: k === 'tela', relieve: k === 'madera' ? 0.5 : k === 'bronce' ? 0.22 : 1 }); mats.soga = materialMundo(tex.paja, { relieve: 0.3 });
   avisa(0.15, 'Levantando las murallas'); await pausa();
   const C = new Constructor(col), T = levantaTroya(C, horno); C.sub = 1; levantaCiudadela(C, horno, T); C.sub = 1.2; llanura(C);
   const mallas = [], estatico = new THREE.Group(), cuelga = (geos, padre) => { for (const [k, g] of Object.entries(geos)) { const m = new THREE.Mesh(g, mats[k]); m.castShadow = true; m.receiveShadow = true; m.name = k; padre.add(m); mallas.push(m); } }; cuelga(C.termina(), estatico); escena.add(estatico);

@@ -15,7 +15,7 @@ export const TIPOS = {
   capitan: { modelo: 'capitan', vida: 270, armas: 'ep', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'reves', 'mazazo', 'tajo'], alcance: 2.25, corre: 4.1, escudo: 0.18, jefe: true, paso: 1.12, aguante: 95 },
   // canto segundo
   oficial: { modelo: 'capitan', vida: 190, armas: 'es', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'reves', 'mazazo', 'tajo'], alcance: 2.2, corre: 4.2, escudo: 0.55, paso: 1.08, duro: true },
-  comandante: { modelo: 'comandante', vida: 640, armas: 'lse', calma: 'lanza', alerta: 'lanzaGuardia', ataques: ['lanzada', 'barrido', 'lanzada'], alcance: 2.6, corre: 4.3, escudo: 0.5, jefe: true, paso: 1.15, aguante: 120 },
+  comandante: { modelo: 'comandante', vida: 800, armas: 'lse', calma: 'lanza', alerta: 'lanzaGuardia', ataques: ['lanzada', 'barrido', 'lanzada'], alcance: 2.6, corre: 4.3, escudo: 0.5, jefe: true, paso: 1.15, aguante: 120 },
   hoplita: { modelo: 'griego', vida: 120, armas: 'ls', calma: 'lanza', alerta: 'lanzaGuardia', ataques: ['lanzada', 'lanzada', 'barrido'], alcance: 2.45, corre: 4.7, escudo: 0.5, paso: 0.98 },
   peltasta: { modelo: 'griego', vida: 115, armas: 'es', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'reves', 'tajo'], alcance: 2.0, corre: 4.9, escudo: 0.45, paso: 1 },
   arqueroG: { modelo: 'griego', vida: 95, armas: 'a', calma: 'arco', alerta: 'arco', ataques: ['dispara'], alcance: 30, corre: 4.7, escudo: 0, lejos: true, paso: 0.97 },
@@ -137,7 +137,7 @@ export class Guardia {
     const dx = ju.p.x - p.x, dz = ju.p.z - p.z, d = Math.hypot(dx, dz); if (d > D.alcance + 0.15 || Math.abs(ju.p.y - p.y) > 1.5 || Math.abs(difAng(this.g, Math.atan2(dx, dz))) > (D.arco || 0.42)) { if (n === 'mazazo') { const x = p.x + Math.sin(this.g) * 1.8, z = p.z + Math.cos(this.g) * 1.8; J.son.toca('cuerpo', { x, y: p.y, z, vol: 1 }); J.fx.polvo(x, p.y, z, 12, 1.5); J.fx.chispas(x, p.y + 0.1, z, 0, 1, 0, 12); if (Math.hypot(J.jug.p.x - p.x, J.jug.p.z - p.z) < 6) J.jug.tiembla(0.06); } return; }
     const r = ju.hiere(D.dano * fz, p, D.romper ? 'romper' : 'golpe', this); if (r === 'parada') { this.ani.haz('aturdido'); this.combo = null; this.roto = 1.7; this.vendido = 1.65; this.aguante = 0; J.hud.pista('contra'); } else if (mio && r === 'esquiva' && ju.tInv > 0) J.cuenta.esquivas++; if (this.combo && r !== 'parada') { const c = this.combo; this.combo = null; this.trasGolpe = c; }
   }
-  fuerza(b) { return b === this.J.jug ? this.J.dif.dano : 0.5; }
+  fuerza(b) { return b === this.J.jug ? this.J.dif.dano * (this.J.batalla ? 0.8 : 1) : 0.5; }
   fleche(ac, t) { if (!this.cu) return; const D = ACCIONES.dispara; const carga = ac === 'dispara' && t > 0.35 && t < D.golpe; this.fle.visible = false; this.cu.pon(carga ? 1 : null, carga); }
 
   // ------------------------------------------------------------ daño

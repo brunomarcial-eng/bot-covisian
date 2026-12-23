@@ -11,7 +11,7 @@ export class Comandante extends Guardia {
     super.recibe(dano, x, z, op); this.mira3();
   }
   cambia() {
-    this.etapa++; this.inv = 2.1; this.combo = null; this.trasGolpe = null; this.vendido = 0; const A = this.ani; A.haz('cuerno', 1.25); A.grita(1.4); this.J.son.toca('grunido', { x: this.p.x, y: this.p.y + 1.6, z: this.p.z, vol: 1, tono: 0.6, ref: 8 }); this.toco = this.sono = true;
+    this.etapa++; this.vida = Math.min(this.vida, (this.etapa === 2 ? 0.66 : 0.33) * this.k.vida); this.inv = 2.1; this.combo = null; this.trasGolpe = null; this.vendido = 0; const A = this.ani; A.haz('cuerno', 1.25); A.grita(1.4); this.J.son.toca('grunido', { x: this.p.x, y: this.p.y + 1.6, z: this.p.z, vol: 1, tono: 0.6, ref: 8 }); this.toco = this.sono = true;
     if (this.etapa === 2) { if (this.arma) this.arma.visible = false; if (this.espada2) this.espada2.visible = true; Object.assign(this.k, { alerta: 'espadaGuardia', ataques: ['tajo', 'reves', 'tajo', 'embiste'], alcance: 2.25, corre: 4.6, escudo: 0.36, aguante: 105 }); } else { if (this.escudo) this.escudo.visible = false; Object.assign(this.k, { ataques: ['mazazo', 'tajo', 'reves', 'mazazo'], corre: 5.0, escudo: 0.06, aguante: 85 }); this.furia = true; }
     this.alPasar?.(this.etapa);
   }

@@ -42,8 +42,8 @@ const DEFS = {
    float H(vec2 u){return .4+.055*on(u)*S(.45,.7,fbm(u+.2,2.,3))+.30*fbm(u,5.,5)+.06*fbm(u,100.,2);}
    vec4 A(vec2 u){vec3 c=mix(vec3(.42,.345,.245),vec3(.56,.475,.350),fbm(u,4.,5)); c*=.82+.34*fbm(u,90.,2); c=mix(c,vec3(.27,.235,.18),S(.66,.72,fbm(u+.5,50.,3))*.6); return vec4(c,.96);}` },
   bronce: { esc: 1.0, fuerza: 1.6, glsl: `
-   float H(vec2 u){return .5+.35*fbm(u,12.,3)+.12*fbm(u,50.,3);}
-   vec4 A(vec2 u){float p=S(.44,.66,fbm(u,5.,6)); vec3 c=mix(vec3(.46,.29,.135),vec3(.060,.068,.050),p*.86); c=mix(c,vec3(.10,.17,.135),S(.62,.74,fbm(u+.3,9.,5))*.7); return vec4(c*(.75+.5*fbm(u,40.,3)),mix(.36,.78,p));}` },
+   float H(vec2 u){return .5+.30*fbm(u,7.,2)+.05*fbm(u,50.,2);}
+   vec4 A(vec2 u){float p=S(.46,.80,fbm(u,4.,6)); vec3 c=mix(vec3(.50,.315,.145),vec3(.130,.100,.062),p*.75); c=mix(c,vec3(.12,.18,.14),S(.66,.80,fbm(u+.3,9.,5))*.5); return vec4(c*(.80+.4*fbm(u,40.,3)),mix(.38,.66,p));}` },
   tela: { esc: 1.2, fuerza: 1.4, glsl: `
    float H(vec2 u){return .5+.10*sin(u.x*6.2832*90.)*sin(u.y*6.2832*90.)+.5*fbm(u,6.,4);}
    vec4 A(vec2 u){float f=fract(u.x*3.); float r=S(.10,.13,f)*S(.36,.33,f)+.6*S(.42,.44,f)*S(.50,.48,f); vec3 c=mix(vec3(.44,.355,.245),vec3(.235,.070,.040),r); c*=.62+.7*fbm(u,8.,5); c*=.9+.2*n(u*200.,200.); return vec4(c,.95);}` },
