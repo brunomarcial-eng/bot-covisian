@@ -1,4 +1,4 @@
-# Graba al narrador de las cinemáticas con síntesis libre y lo empaqueta en src/datos/voces.js
+# Graba las voces de las cinemáticas (narrador y personajes) con síntesis libre y lo empaqueta en src/datos/voces.js
 #   node tools/frases.mjs > $VOCES/frases.json
 #   python tools/voces.py graba 0 3        (parte 0 de 3; se pueden lanzar a la vez)
 #   python tools/voces.py empaqueta
@@ -10,13 +10,15 @@ import sys, os, re, json, base64, subprocess, unicodedata, zlib
 import numpy as np, soundfile as sf, sherpa_onnx as so
 from scipy.signal import butter, sosfilt, sosfiltfilt, resample_poly
 from scipy.ndimage import uniform_filter1d
-V = os.environ.get('VOCES', 'voces'); M = V + '/narrador/'; P = V + '/oido/base-'; GARGANTA, VELOCIDAD, TOMAS = 9, 0.93, 6
-T = V + '/narracion-%d/' % GARGANTA
+V = os.environ.get('VOCES', 'voces'); M = V + '/narrador/'; P = V + '/oido/base-'; TOMAS = 6; T = V + '/elenco/'
+# Reparto: garganta del modelo, tono (1 = tal cual; mueve a la vez tono y timbre) y ritmo. Las gargantas 5, 6 y 9 distinguen
+# la z a la española; la 7 y la 8 sesean, así que sus personajes no tienen palabras con z, ce ni ci.
+ELENCO = {'na': (9, 1, .93), 'od': (5, .92, .95), 'eu': (8, .97, 1), 'po': (8, 1.08, 1.04), 'ma': (7, .95, .86), 'ef': (6, .92, .92), 'de': (7, 1.05, .95), 'me': (6, 1.06, .95), 'di': (6, 1.13, 1.02), 'ep': (8, .90, .9), 'ne': (8, 1.12, 1.03), 't1': (5, 1.07, 1.04), 't3': (7, 1.12, 1.05)}
 
 def motor():
     c = so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(supertonic=so.OfflineTtsSupertonicModelConfig(duration_predictor=M + 'duration_predictor.int8.onnx', text_encoder=M + 'text_encoder.int8.onnx', vector_estimator=M + 'vector_estimator.int8.onnx', vocoder=M + 'vocoder.int8.onnx', tts_json=M + 'tts.json', unicode_indexer=M + 'unicode_indexer.bin', voice_style=M + 'voice.bin'), num_threads=3, provider='cpu')); assert c.validate(); return so.OfflineTts(c)
-def di(t, txt, vel):
-    g = so.GenerationConfig(); g.sid = GARGANTA; g.speed = vel; g.num_steps = 20; g.extra = {'lang': 'es'}; a = t.generate(txt, g); return np.array(a.samples, np.float64), a.sample_rate
+def di(t, txt, q, v=0):
+    sid, k, vel = ELENCO[q]; g = so.GenerationConfig(); g.sid = sid; g.speed = (vel + v) / k; g.num_steps = 20; g.extra = {'lang': 'es'}; a = t.generate(txt, g); x = np.array(a.samples, np.float64); n = round(100 * k); return (x if n == 100 else resample_poly(x, 100, n)), a.sample_rate
 def oidor():
     r = so.OfflineRecognizer.from_whisper(encoder=P + 'encoder.int8.onnx', decoder=P + 'decoder.int8.onnx', tokens=P + 'tokens.txt', language='es', task='transcribe', num_threads=2)
     def oye(x): s = r.create_stream(); s.accept_waveform(16000, np.concatenate([np.zeros(4000), resample_poly(x, 160, 441), np.zeros(8000)]).astype(np.float32)); r.decode_stream(s); return s.result.text.strip()
@@ -35,21 +37,21 @@ def estudio(x, fs):
     e = uniform_filter1d(np.abs(x), int(fs * .01)); q = np.where(e > .015 * e.max())[0]; x = x[max(0, q[0] - int(.03 * fs)):q[-1] + int(.18 * fs)]
     x = sosfiltfilt(butter(2, 65, 'hp', fs=fs, output='sos'), x); x = campana(x, fs, 160, 2.0); x = campana(x, fs, 7200, -2.5, 1.2); env = np.sqrt(uniform_filter1d(x ** 2, int(fs * .06)) + 1e-9); r = np.sqrt(np.mean(x[env > .1 * env.max()] ** 2)); x = x * np.clip(r / env, .5, 1.6) ** .25
     x *= 10 ** (-20 / 20) / np.sqrt(np.mean(x[env > .1 * env.max()] ** 2)); p = np.abs(x).max(); x = x * min(1, .92 / p); n = int(.012 * fs); x[:n] *= np.linspace(0, 1, n); x[-n * 6:] *= np.linspace(1, 0, n * 6); return x
-clave = lambda t: '%08x-%d' % (zlib.crc32(t.encode()), len(t))
+clave = lambda f: '%s-%08x-%d' % (f['q'], zlib.crc32(f['t'].encode()), len(f['t']))
 def graba(k=0, n=1):
-    os.makedirs(T, exist_ok=True); L = [f for f in json.load(open(V + '/frases.json')) if not os.path.exists(T + clave(f['t']) + '.json')][int(k)::int(n)]
+    os.makedirs(T, exist_ok=True); L = [f for f in json.load(open(V + '/frases.json')) if not os.path.exists(T + clave(f) + '.json')][int(k)::int(n)]
     if not L: return
     t = motor(); oye = oidor()
     for f in L:
         m = None
         for i in range(TOMAS):
-            x, fs = di(t, f['t'], VELOCIDAD + .02 * (i % 3 - 1)); x = estudio(x, fs); o = oye(x); e = error(f['t'], o) + .02 * max(0, len(x) / fs - f['s'] - .4)
+            x, fs = di(t, f['t'], f['q'], .02 * (i % 3 - 1)); x = estudio(x, fs); o = oye(x); e = error(f['t'], o) + .02 * max(0, len(x) / fs - f['s'] - .4)
             if m is None or e < m[0] - 1e-6: m = (e, x, o)
-        sf.write(T + clave(f['t']) + '.wav', m[1], fs); json.dump({**f, 'e': m[0], 'o': m[2], 'd': len(m[1]) / fs}, open(T + clave(f['t']) + '.json', 'w')); print(round(m[0], 2), round(len(m[1]) / fs, 2), 'de', f['s'], 's |', m[2], flush=True)
+        sf.write(T + clave(f) + '.wav', m[1], fs); json.dump({**f, 'e': m[0], 'o': m[2], 'd': len(m[1]) / fs}, open(T + clave(f) + '.json', 'w')); print(f['q'], round(m[0], 2), round(len(m[1]) / fs, 2), 'de', f['s'], 's |', m[2], flush=True)
 def empaqueta():
     D = {}; kb = 0
     for f in json.load(open(V + '/frases.json')):
-        w = T + clave(f['t']) + '.wav'; x, fs = sf.read(w); e = uniform_filter1d(np.abs(x), int(fs * .05))[::fs // 20]; b = ''.join(str(min(9, int(9.9 * v / e.max()))) for v in e); mp = subprocess.run(['ffmpeg', '-v', 'error', '-i', w, '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '64k', '-map_metadata', '-1', '-f', 'mp3', '-'], capture_output=True, check=True).stdout
-        D['na|' + f['t']] = [round(len(x) / fs, 2), b, base64.b64encode(mp).decode()]; kb += len(mp)
-    s = '// Generado por tools/voces.py: voz sintética del narrador. No editar a mano.\nexport default ' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\n'; open(os.path.dirname(os.path.abspath(__file__)) + '/../src/datos/voces.js', 'w').write(s); print(len(D), 'frases,', round(kb / 1024), 'KB de sonido')
+        w = T + clave(f) + '.wav'; x, fs = sf.read(w); e = uniform_filter1d(np.abs(x), int(fs * .05))[::fs // 20]; b = ''.join(str(min(9, int(9.9 * v / e.max()))) for v in e); mp = subprocess.run(['ffmpeg', '-v', 'error', '-i', w, '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '64k', '-map_metadata', '-1', '-f', 'mp3', '-'], capture_output=True, check=True).stdout
+        D[f['q'] + '|' + f['t']] = [round(len(x) / fs, 2), b, base64.b64encode(mp).decode()]; kb += len(mp)
+    s = '// Generado por tools/voces.py: voces sintéticas de las cinemáticas. No editar a mano.\nexport default ' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\n'; open(os.path.dirname(os.path.abspath(__file__)) + '/../src/datos/voces.js', 'w').write(s); print(len(D), 'frases,', round(kb / 1024), 'KB de sonido')
 {'graba': graba, 'empaqueta': empaqueta}[sys.argv[1]](*sys.argv[2:])

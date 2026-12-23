@@ -42,7 +42,7 @@ A un carro no se le para: se esquiva de lado y se tira al auriga, tú o tus arqu
 
 Todo se hace con el botón de las ondas. Al pulsarlo, Odiseo llama a los suyos y el botón se queda encendido en naranja; mientras lo esté, toca la pantalla (o apunta y haz clic) en un enemigo, un tejado, una puerta o un sitio, y tus hombres van. Si lo pulsas otra vez, vuelven a tu lado. Los escudos los levantan solos. Aguantan sin ti, pero no ganan sin ti.
 
-Se guarda el avance al empezar cada parte. En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, volumen, narrador (sí o no) y calidad gráfica.
+Se guarda el avance al empezar cada parte. En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, volumen, voces de las cinemáticas (sí o no) y calidad gráfica.
 
 ### Vida y flechas
 
@@ -71,7 +71,7 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 
 ## Cómo está hecho
 
-- `src/nucleo`: matemáticas, entrada, pantalla completa, sonido y narrador. Efectos y música se sintetizan en el navegador; el narrador está grabado y se carga aparte.
+- `src/nucleo`: matemáticas, entrada, pantalla completa, sonido y voces. Efectos y música se sintetizan en el navegador; las voces están grabadas y se cargan aparte. Solo suenan en las cinemáticas, donde habla todo el mundo; jugando, los diálogos van con subtítulos.
 - `src/graficos`: texturas procedurales, materiales, cielo, fuego, haces de luz y posproceso.
 - `src/mundo`: Troya, el caballo, la playa, Ísmaro y las naves, las colisiones y la luz de las antorchas calculada al cargar.
 - `src/personajes`: esqueleto de 69 huesos, vestuario, armas, movimiento humano capturado y adaptado (`clips.js`), con pies clavados al suelo, y caídas con física.
@@ -80,7 +80,7 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 - `src/datos/corcel.js`: los caballos de los carros. Se esculpen con `tools/corcel.mjs`.
 - `src/datos/movimiento.js`: movimientos capturados, preparados con `tools/movimiento.mjs`.
 - `src/datos/frases.js`: lo que se grita en combate, solo en subtítulos.
-- `src/datos/voces.js`: las grabaciones del narrador. Se hacen con `tools/frases.mjs` y `tools/voces.py`; si cambias una de sus frases, hay que volver a grabarla.
+- `src/datos/voces.js`: las grabaciones de las cinemáticas, narrador y personajes. Se hacen con `tools/frases.mjs` y `tools/voces.py`; si cambias una frase, hay que volver a grabarla. Cada plano dura al menos lo que se dice en él.
 - `src/juego/guerra.js`, `tropa.js`, `ordenes.js` y `comandante.js`: el canto segundo, los hombres de Odiseo, las órdenes y el duelo final.
 - `src/juego/saqueo.js`, `carro.js`, `carros.js` y `cine3.js`: el canto tercero, los carros y sus cinemáticas. Ísmaro se carga la primera vez que se entra.
 - `tools/prueba.mjs`: juega partidas completas sola, usando solo los controles. `node tools/prueba.mjs guerra 4 7` empieza en el canto segundo con la semilla 7; las zonas son las fases 4 a 8, y las del canto tercero, 9 a 13.
@@ -93,6 +93,6 @@ Los cuerpos parten de la malla base de MakeHuman, publicada como dominio públic
 
 Movimiento: parte de los clips viene de [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0 1.0) y parte de la base de captura de movimiento de Carnegie Mellon, de uso libre. *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
 
-Narrador: es una voz sintética, generada con el modelo [Supertonic 3](https://github.com/supertone-inc/supertonic) (código con licencia MIT, modelo con licencia OpenRAIL-M). No imita a ninguna persona.
+Voces: son sintéticas, generadas con el modelo [Supertonic 3](https://github.com/supertone-inc/supertonic) (código con licencia MIT, modelo con licencia OpenRAIL-M). No imitan a ninguna persona.
 
 De terceros: [three.js](https://threejs.org) (licencia MIT, en `vendor/`) y las tipografías GFS Didot y GFS Neohellenic (licencia OFL, en `fuentes/`).

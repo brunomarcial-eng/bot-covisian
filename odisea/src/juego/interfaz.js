@@ -28,6 +28,8 @@ export class Interfaz {
   // mudo: la voz ya la pone quien llama
   subtitulo(q, t, s = 3, mudo = false) { this.colaSub = []; this.dice(q, t, s, mudo); }
   dice(q, t, s, mudo = false) { const v = mudo ? 0 : this.J.dicen(q, t); if (v) s = Math.max(s, v + 0.2); const e = $('sub'); e.replaceChildren(); if (q) { const n = document.createElement('span'); n.textContent = q; e.append(n); } e.append(t); this.clase('sub', 'on', true); this.tSub = s; }
+  // Segundos que faltan para que termine la conversación
+  resta() { return Math.max(0, this.tSub) + this.colaSub.reduce((a, l) => a + Math.max(l[2] ?? 3, this.J.duraVoz(l[0], l[1]) + 0.2), 0); }
   dialogo(l) { this.colaSub = l.slice(); const p = this.colaSub.shift(); if (p) this.dice(...p); }
   rotulo(a, b, s = 4) { $('rotulo').firstElementChild.textContent = a; $('rotulo').lastElementChild.textContent = b; this.clase('rotulo', 'on', true); this.tRot = s; }
   pista(id, otra = false) { if (this.vistas.has(id) && !otra && id !== 'contra' && id !== 'rota') return; const corta = PISTAS[id][1] < 4; this.vistas.add(id); if (corta || this.tPis <= 0 || YA.has(id)) { if (YA.has(id)) this.cola = []; this.ensena(id); } else if (!this.cola.includes(id)) this.cola.push(id); }

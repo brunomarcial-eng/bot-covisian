@@ -44,7 +44,7 @@ class Juego {
   cuentaNueva() { this.cuenta = { flechas: 0, paradas: 0, dano: 0, golpes: 0, esquivas: 0, sigilo: 0, aereos: 0, bajas: 0, alarmas: 0, muertes: 0, salto: false, ordenes: 0, perdidos: 0, t: 0 }; }
   async carga(avisa) {
     await cargaPiezas(); const M = this.M = await creaMundo(this.r, this.cal, (p, t) => avisa(p * 0.86, t)); M.uHorno = uMundo.uHorno; this.col = M.col; this.horno = M.horno; this.cielo = M.cielo; avisa(0.88, 'Despertando a la guardia'); await new Promise((r) => setTimeout(r));
-    this.nav = new Nav(M.col); this.avisa = null; for (const h of M.hojas) h.col.activa = true; for (const c of M.vientre.cajas) c.activa = false; M.vientre.tapa.activa = false; this.nav.construye(); M.nav = this.nav; this.mundos = { 1: M }; this.ent = new Entrada(this.lienzo); this.son = new Sonido(); this.voces = new Voces(this.son); this.hud = new Interfaz(this); this.jug = new Jugador(this); this.brazos = new Brazos(this); this.flechas = new Proyectiles(this, M.escena); this.fx = new Efectos(M.escena); this.haces = new Haces(M.caballo); this.im = new Imagen(this.r, this.cal); this.cine = new Cine(this); this.tropa = new Tropa(this); this.ordenes = new Ordenes(this, M.escena); this.guion = new Guion(this); this.guion.guerra.sale();
+    this.nav = new Nav(M.col); this.avisa = null; for (const h of M.hojas) h.col.activa = true; for (const c of M.vientre.cajas) c.activa = false; M.vientre.tapa.activa = false; this.nav.construye(); M.nav = this.nav; this.mundos = { 1: M }; this.ent = new Entrada(this.lienzo); this.son = new Sonido(); this.voces = new Voces(this.son); this.voces.permiso = () => !!this.cine?.activa; this.hud = new Interfaz(this); this.jug = new Jugador(this); this.brazos = new Brazos(this); this.flechas = new Proyectiles(this, M.escena); this.fx = new Efectos(M.escena); this.haces = new Haces(M.caballo); this.im = new Imagen(this.r, this.cal); this.cine = new Cine(this); this.tropa = new Tropa(this); this.ordenes = new Ordenes(this, M.escena); this.guion = new Guion(this); this.guion.guerra.sale();
     if (!Q.has('mudo')) await this.son.fabrica((p) => avisa(0.89 + 0.10 * p, 'Afinando la lira')); this.tamano(); this.menuEscena(); avisa(1, 'Listo');
   }
   // ------------------------------------------------------------ escenarios
@@ -59,10 +59,11 @@ class Juego {
 
   // ------------------------------------------------------------ partida
   // Quien habla en los subtítulos mueve la boca, si está en escena
+  duraVoz(q, t) { return this.voces.dura(QUIEN[q], t) || 0; }
   dicen(q, t) {
-    const m = { Diomedes: 'diomedes', Epeo: 'epeo', 'Neoptólemo': 'neoptolemo', Troyano: 'aldeano', 'Deífobo': 'comandante', Menelao: 'menelao', Eufemo: 'eufemo', 'Marón': 'maron', Cautivo: 'cautivo', 'Euríloco': 'griegoB', Polites: 'griegoB' }[q], V = this.voces; let h = null, v = QUIEN[q];
-    if (this.batalla) h = this.tropa.l.find((g) => g.nombre === q) || ((q === 'Deífobo' || q === 'Eufemo') && this.jefe) || null; if (!h && q === 'Capitán') h = this.jefe; const op = { tipo: 'dialogo', eco: this.adentro ? 0.25 : 0.5 }; if (h) { if (h.voz) v = h.voz; if (!this.cine.activa) Object.assign(op, h.cabeza(), { ref: 9, max: 90 }); }
-    const d = V.di(v, t, op), s = d || Math.min(3, 0.3 + t.length * 0.055), b = d ? V.boca(v, t) : null; if (h) h.ani.habla(s, b); else if (m) for (const f of this.figurantes) if (f.per.nombre === m) f.ani.habla(s, b); return d;
+    const cine = this.cine.activa, m = { Odiseo: 'odiseo', Diomedes: 'diomedes', Epeo: 'epeo', 'Neoptólemo': 'neoptolemo', Troyano: 'aldeano', 'Deífobo': 'comandante', Menelao: 'menelao', Eufemo: 'eufemo', 'Marón': 'maron', Cautivo: 'cautivo', 'Euríloco': 'griegoB', Polites: 'griegoB' }[q], V = this.voces; let h = null, v = QUIEN[q];
+    if (this.batalla && !cine) h = this.tropa.l.find((g) => g.nombre === q) || ((q === 'Deífobo' || q === 'Eufemo') && this.jefe) || null; if (!h && !cine && q === 'Capitán') h = this.jefe; const op = { tipo: 'dialogo', eco: this.adentro ? 0.25 : 0.5 }; if (h) { if (h.voz) v = h.voz; if (!this.cine.activa) Object.assign(op, h.cabeza(), { ref: 9, max: 90 }); }
+    const d = V.di(v, t, op), s = d || Math.min(3, 0.3 + t.length * 0.055), b = d ? V.boca(v, t) : null; if (h) h.ani.habla(s, b); else if (m) { const c = this.cam.position, L = this.figurantes.filter((f) => f.per.nombre === m).sort((x, y) => Math.hypot(x.p.x - c.x, x.p.z - c.z) - Math.hypot(y.p.x - c.x, y.p.z - c.z)); L[0]?.ani.habla(s, b); } return d;
   }
   // Ísmaro se carga la primera vez que se pisa; mientras, la pantalla de carga
   // Prepara en la tarjeta gráfica todo lo que saldrá en el canto (también los carros) mientras se ve la pantalla de carga: así no hay tirones en plena batalla
@@ -93,7 +94,7 @@ class Juego {
 
   marcaJuego() { const si = !this.escenaMenu && !this.pausado && !this.bloqueo && this.jug.vivo; if (si !== this._juega) { this._juega = si; document.body.classList.toggle('juega', si); } }
   // ------------------------------------------------------------ servicios para las demás piezas
-  luego(s, f) { this.citas.push({ t: s, f }); } // como setTimeout, pero en tiempo de juego: respeta la pausa y se anula al reintentar
+  luego(s, f) { this.citas.push({ t: s, f, cine: this.cine.activa }); } // como setTimeout, pero en tiempo de juego: respeta la pausa, espera a que acabe la cinemática y se anula al reintentar
   ruido(x, y, z, r, tipo) { if (this.dentro) return; for (const g of this.guardias) g.oye(x, y, z, r, tipo); }
   frena(s) { this.tFreno = Math.max(this.tFreno, s); }
   objetivo(ju, alc, arco) { let m = null; for (const g of this.guardias) { if (g.estado === 'muerto' || (g.estado === 'guion' && !g.atacable) || Math.abs(g.p.y - ju.p.y) > 1.6) continue; const dx = g.p.x - ju.p.x, dz = g.p.z - ju.p.z, d = Math.hypot(dx, dz), ang = Math.atan2(dx, dz); if (d > alc || Math.abs(difAng(ju.g, ang)) > arco) continue; if (!m || d < m.d) m = { g, d, ang }; } return m; }
@@ -130,7 +131,7 @@ class Juego {
   avanza(dtr) {
     const E = this.ent, ju = this.jug, M = this.M, giro = E.lee(dtr); this.rueda = giro.rueda; if (E.pulsa('sonido')) { this.son.calla(!this.son.silencio); this.hud.aviso(this.son.silencio ? 'Sonido apagado' : 'Sonido encendido'); } if (E.pulsa('pausa') && !this.escenaMenu && ju.vivo) { this.pausa(true); return; }
     this.tFreno -= dtr; const dt = dtr * (this.tFreno > 0 ? 0.06 : !ju.vivo ? 0.35 : 1); this.t += dt; this.dtr = dtr; uGlobal.uTiempo.value = this.t; uGlobal.uBorde.value = this.noche && !this.adentro ? 1 : 0; uGlobal.uRelleno.value = this.noche ? 3.1 : 1; this.cupoRuta = 2;
-    if (this.citas.length) { const v = []; for (const c of this.citas) if ((c.t -= dtr) <= 0) v.push(c); if (v.length) { this.citas = this.citas.filter((c) => c.t > 0); for (const c of v) c.f(); } }
+    if (this.citas.length) { const v = []; for (const c of this.citas) if ((c.cine || !this.cine.activa) && (c.t -= dtr) <= 0) v.push(c); if (v.length) { this.citas = this.citas.filter((c) => c.t > 0); for (const c of v) c.f(); } }
     if (!this.bloqueo) this.cuenta.t += dtr; this.fundido = this.cine.activa ? this.fundido : acerca(this.fundido, 0, 2.6, dtr); if (this.cine.activa) this.cine.paso(dtr);
     if (!this.escenaMenu && !this.cine.activa && this.guion.fase >= 0) this.guion.paso(dt);
     if (!this.cine.activa && !this.escenaMenu) { if (this.batalla) this.manda(E, ju); this.interactua(dt); ju.paso(dt, giro); }

@@ -1,18 +1,18 @@
-// Voces grabadas. De momento solo habla el narrador de las cinemáticas: los demás van con subtítulos y sonidos.
-// Las grabaciones llegan aparte, cuando la portada ya se ve, y se descomprimen al usarlas. El sitio de cada
-// personaje se conserva: basta con que src/datos/voces.js traiga sus frases para que vuelva a hablar.
-export const QUIEN = { Odiseo: 'od', Diomedes: 'di', Epeo: 'ep', 'Neoptólemo': 'ne', 'Euríloco': 'eu', Polites: 'po', 'Deífobo': 'de', Menelao: 'me', 'Capitán': 'ca', '': 'na', Troyano: 't1', Centinela: 't3' };
+// Voces grabadas. En las cinemáticas habla todo el mundo, narrador y personajes; jugando no hay ninguna voz,
+// solo subtítulos y sonidos (de eso se encarga «permiso»). Las grabaciones llegan aparte, cuando la portada ya
+// se ve, y se descomprimen al usarlas.
+export const QUIEN = { Odiseo: 'od', Diomedes: 'di', Epeo: 'ep', 'Neoptólemo': 'ne', 'Euríloco': 'eu', Polites: 'po', 'Deífobo': 'de', Menelao: 'me', 'Capitán': 'ca', '': 'na', Troyano: 't1', Centinela: 't3', Eufemo: 'ef', 'Marón': 'ma', Cautivo: 'cu' };
 const TOPE = 48; // tomas descomprimidas a la vez en memoria
 
 export class Voces {
-  constructor(son) { this.son = son; this.on = true; this.D = null; this.mem = new Map(); this.canal = new Map(); this.dichas = []; }
+  constructor(son) { this.son = son; this.on = true; this.D = null; this.mem = new Map(); this.canal = new Map(); this.dichas = []; this.permiso = () => true; }
   carga() { return this.pide ||= import('../datos/voces.js').then((m) => { this.D = m.default; }).catch((e) => { this.pide = null; console.warn('Sin voces:', e?.message); }); }
   get lista() { return !!this.D && this.on; }
   tiene(v, t) { return !!this.D && v + '|' + t in this.D; }
-  dura(v, t) { return this.lista && this.tiene(v, t) ? this.D[v + '|' + t][0] : 0; }
+  dura(v, t) { return this.lista && this.permiso() && this.tiene(v, t) ? this.D[v + '|' + t][0] : 0; }
   boca(v, t) { return this.dura(v, t) ? this.D[v + '|' + t][1] : null; }
-  // Una frase de la lista que esa garganta sepa decir y que no se haya oído hace poco
-  elige(v, L) { const q = this.D ? L.filter((t) => this.tiene(v, t)) : L, l = q.length ? q : L, n = l.filter((t) => !this.dichas.includes(t)), m = n.length ? n : l, t = m[Math.floor(Math.random() * m.length)]; this.dichas.push(t); if (this.dichas.length > 14) this.dichas.shift(); return t; }
+  // Una frase de la lista que no se haya oído hace poco
+  elige(v, L) { const l = L, n = l.filter((t) => !this.dichas.includes(t)), m = n.length ? n : l, t = m[Math.floor(Math.random() * m.length)]; this.dichas.push(t); if (this.dichas.length > 14) this.dichas.shift(); return t; }
   hablando(v) { const c = this.canal.get(v); return !!c && c.fin > this.son.ctx.currentTime ? c.tipo : null; }
   // Devuelve lo que dura, o 0 si no hay voz que oír
   di(v, t, op = {}) {
