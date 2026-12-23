@@ -4,7 +4,7 @@ import { GRIEGOS as GRITOS } from '../datos/frases.js';
 import { sigueManos } from '../personajes/armas.js';
 import { limita, mezcla, acercaAng, difAng } from '../nucleo/mates.js';
 
-const NOMBRES = ['Euríloco', 'Polites'], OTROS = ['Perimedes', 'Macareo', 'Eurílao', 'Ántifo', 'Licaón', 'Estenelao', 'Hipsenor', 'Climeno'];
+const NOMBRES = ['Euríloco', 'Polites'], OTROS = ['Alcimo', 'Macareo', 'Eurílao', 'Ántifo', 'Licaón', 'Estenelao', 'Hipsenor', 'Climeno'];
 // Sitio de cada uno alrededor de Odiseo: [a su izquierda, hacia delante]
 const FILA = { m: [[2.0, 0.1], [-2.0, 0.1], [3.3, -1.0], [-3.3, -1.0], [1.4, -2.0], [-1.6, -2.0], [2.9, -2.3], [-3.0, -2.3]], a: [[-1.3, -2.9], [1.5, -3.3], [0, -4.2]] };
 
@@ -78,7 +78,7 @@ export class Tropa {
   // Dónde le toca estar ahora mismo
   sitio(g) {
     const o = this.orden, f = this.fila.get(g) || [0, -2], q = g._a || (g._a = { x: 0, y: 0, z: 0, g: 0 }); let bx, bz, by, a;
-    if (o.tipo === 'lugar') { bx = o.x; bz = o.z; by = o.y; a = o.g; if (o.empuja && !g.k.lejos) { const i = [...this.fila.keys()].indexOf(g); q.x = bx + (i - (this.nm - 1) / 2) * 1.15; q.z = bz; q.y = by; q.g = a; return q; } if (!g.k.lejos) { bx += Math.sin(a) * 0.6; bz += Math.cos(a) * 0.6; } }
+    if (o.tipo === 'lugar') { bx = o.x; bz = o.z; by = o.y; a = o.g; if (o.empuja && !g.k.lejos) { const i = [...this.fila.keys()].indexOf(g); q.x = bx + (i - (this.nm - 1) / 2) * (o.L?.sep ?? 1.15); q.z = bz; q.y = by; q.g = a; return q; } if (!g.k.lejos) { bx += Math.sin(a) * 0.6; bz += Math.cos(a) * 0.6; } }
     else { const s = o.tipo === 'blanco' && o.alto && this.J.jug.p.y > 2 ? this.suelo : this.suelo; bx = s ? s.x : 0; bz = s ? s.z : 0; by = s ? s.y : 0; a = this.gir; }
     const S = Math.sin(a), C = Math.cos(a); q.x = bx + C * f[0] + S * f[1]; q.z = bz - S * f[0] + C * f[1]; q.y = by; q.g = a;
     // si el hueco cae dentro de una pared, se arrima al sitio

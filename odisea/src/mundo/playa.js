@@ -39,10 +39,10 @@ export function matojos(n, op = {}) {
 export function mar({ nivel = NIVEL_MAR, orilla = 174.5, desde = 150, costa = null } = {}) {
   const g = new THREE.PlaneGeometry(1800, 900, 90, 90); g.rotateX(-Math.PI / 2);
   { const p = g.attributes.position; if (costa) for (let i = 0; i < p.count; i++) { const f = (v) => Math.sign(v) * v * v; p.setX(i, 10 + 900 * f(p.getX(i) / 900)); p.setZ(i, 900 * f(p.getZ(i) / 450)); } else for (let i = 0; i < p.count; i++) { const t = (p.getZ(i) + 450) / 900; p.setZ(i, desde + 900 * t * t); } }
-  const u = conNiebla({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTiempo: uGlobal.uTiempo, uAstro: { value: new THREE.Vector3(0, 1, 0) }, uAstroC: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCen: { value: new THREE.Color() } });
+  const u = conNiebla({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTiempo: uGlobal.uTiempo, uOla: { value: 1 }, uAstro: { value: new THREE.Vector3(0, 1, 0) }, uAstroC: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCen: { value: new THREE.Color() } });
   const m = new THREE.ShaderMaterial({ uniforms: u, fog: true, transparent: true, vertexShader: `#include <common>
     #include <fog_pars_vertex>
-    varying vec3 vP; uniform float uTiempo; void main(){ vec3 p=position; p.y=${nivel.toFixed(2)}+.10*sin(p.z*.35-uTiempo*1.1+sin(p.x*.05)*2.)+.06*sin(p.x*.21+uTiempo*.8); vP=p; vec4 mvPosition=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mvPosition;
+    varying vec3 vP; uniform float uTiempo,uOla; void main(){ vec3 p=position; p.y=${nivel.toFixed(2)}+(.10*sin(p.z*.35-uTiempo*1.1+sin(p.x*.05)*2.)+.06*sin(p.x*.21+uTiempo*.8))*(1.+(uOla-1.)*smoothstep(75.,100.,p.z)); vP=p; vec4 mvPosition=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
     }`, fragmentShader: `#include <common>
     #include <fog_pars_fragment>

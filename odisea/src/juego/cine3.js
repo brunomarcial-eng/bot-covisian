@@ -6,11 +6,11 @@ import { mezcla, suave } from '../nucleo/mates.js';
 import { NIVEL } from '../mundo/ismaro.js';
 import { L2 } from '../mundo/nave.js';
 
-const PI = Math.PI, pule = (l) => l.map((p) => ({ siempre() { }, fin() { }, ...p }));
-const oculta = (J, v) => { for (const g of J.tropa.l) g.per.raiz.visible = !v; };
+export const PI = Math.PI, pule = (l) => l.map((p) => ({ siempre() { }, fin() { }, ...p }));
+export const oculta = (J, v) => { for (const g of J.tropa.l) g.per.raiz.visible = !v; };
 // Una de las naves varadas, vestida para navegar: vela, remos y sitio propio
-const navega = (n, x, z, g, t) => { const o = n.b.g; o.position.set(x, NIVEL - 0.42 + Math.sin(t * 0.9 + n.i * 2) * 0.09, z); o.rotation.set(Math.sin(t * 0.8 + n.i) * 0.018, g, Math.sin(t * 0.65 + n.i * 1.7) * 0.03, 'YXZ'); o.velas.visible = o.remos.visible = true; o.remos.rotation.x = Math.sin(t * 1.7 + n.i * 0.4) * 0.05; };
-const vara = (S) => { for (const n of S.naves) { const o = n.b.g; o.velas.visible = o.remos.visible = false; o.remos.rotation.x = 0; o.rotation.set(0.052, n.b.giro, 0, 'YXZ'); S.nave(n, 0); } };
+export const navega = (n, x, z, g, t) => { const o = n.b.g; o.position.set(x, NIVEL - 0.42 + Math.sin(t * 0.9 + n.i * 2) * 0.09, z); o.rotation.set(Math.sin(t * 0.8 + n.i) * 0.018, g, Math.sin(t * 0.65 + n.i * 1.7) * 0.03, 'YXZ'); o.velas.visible = o.remos.visible = true; o.remos.rotation.x = Math.sin(t * 1.7 + n.i * 0.4) * 0.05; };
+export const vara = (S) => { for (const n of S.naves) { const o = n.b.g; o.velas.visible = o.remos.visible = false; o.remos.rotation.x = 0; o.rotation.set(0.052, n.b.giro, 0, 'YXZ'); S.nave(n, 0); } };
 
 // ------------------------------------------------------------------ doce naves
 export function desembarco(J, S) {

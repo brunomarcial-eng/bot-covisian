@@ -25,7 +25,7 @@ export class Hechizado extends Guardia {
   rematado() { this.estado = 'combate'; this.vida = 0; this.muere(); }
   // No se le mata: se le vence
   muere() {
-    const { J } = this; this.vida = 1; this.estado = 'guion'; this.rendido = true; this.tR = 0; this.vendido = 0; this.vx = this.vz = 0; this.fleche(null, 0); this.per.u.uSangre.value = Math.min(0.3, this.per.u.uSangre.value); this.ani.accion = null; this.ani.nombre = null; this.ani.foco = null; if (this.arma && !this.sinArma) { this.sinArma = true; this.arma.visible = false; J.son.toca('choque', { x: this.p.x, y: this.p.y, z: this.p.z, vol: 0.4, tono: 1.1 }); }
+    const { J } = this; if (this.humo?.()) { this.vida = this.k.vida * 0.4; this.cap = 'furia'; this.tCap = 2; petalos(J, this.p.x, this.p.y + 1.3, this.p.z, 30, 0.8); this.alHumo?.(this); return; } this.vida = 1; this.estado = 'guion'; this.rendido = true; this.tR = 0; this.vendido = 0; this.vx = this.vz = 0; this.fleche(null, 0); this.per.u.uSangre.value = Math.min(0.3, this.per.u.uSangre.value); this.ani.accion = null; this.ani.nombre = null; this.ani.foco = null; if (this.arma && !this.sinArma) { this.sinArma = true; this.arma.visible = false; J.son.toca('choque', { x: this.p.x, y: this.p.y, z: this.p.z, vol: 0.4, tono: 1.1 }); }
     petalos(J, this.p.x, this.p.y + 1.6, this.p.z, 14, 0.6); this.control = (g, dt) => { g.frena(dt, 12); g.ani.postura('vencido'); g.tR += dt; g.ani.mirada = Math.sin(g.tR * 1.3) * 0.25; }; J.son.toca('estertor', { x: this.p.x, y: this.p.y + 1, z: this.p.z, vol: 0.5, tono: 1.1 }); this.alRendir?.(this);
   }
   ata() { this.atado = true; this.rendido = true; }

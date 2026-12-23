@@ -44,6 +44,21 @@ const FAENAS = {
     const c = mz([0.08, -0.27, 0.42], [0.23, -0.25, 0.32], [0.02, -0.17, 0.58]), o = uni(mz([-0.10, 0.80, 0.55], [0.30, 0.92, 0.10], [-0.06, 0.12, 1])), l = sinEje([1, 0.1, -0.1], o), h = [o[1] * l[2] - o[2] * l[1], o[2] * l[0] - o[0] * l[2], o[0] * l[1] - o[1] * l[0]], ab = h[1] > 0 ? -1 : 1;
     m.pon(1, mas(mas(c, l, 0.150), o, 0.07), o, [1, -0.6, -0.3]); m.pon(0, mas(mas(mas(c, l, -0.085), o, -0.10), h, 0.085 * ab), uni(mas(o, l, -0.5)), [-1, -0.7, 0]); m.gesto[1] = 'cerrada'; m.gesto[0] = 'abarca'; m.prop.cubo = { c, o };
   },
+  // El odre bajo el agua: se hunde de boca, burbujea y sale pesado
+  llena(m, f, p, t, fin) {
+    const w = m.ojo(f.punto(), 0.56, 0.40), b = suave(0, 0.40, t) * (1 - suave(0, 0.8, fin)), y = mezcla(w[1] + 0.21, w[1] + 0.012 + 0.010 * Math.sin(t * 4.6), b), c = [w[0] + 0.02, y, w[2]], o = uni([-0.62, mezcla(0.72, -0.04 + 0.05 * Math.sin(t * 2.3), b), 0.50]), pesa = 0.03 * p * (1 - b);
+    m.pon(0, mas(c, o, 0.095), uni(mas(o, [0, 0.5, 0.2])), [-1, -0.6, 0]); m.pon(1, mas(mas(c, o, -0.055), [0.030, -0.045 - pesa, -0.010]), uni([-0.35, 0.25, 0.9]), [1, -0.8, -0.2]); m.gesto[0] = 'puno'; m.gesto[1] = 'abarca'; m.prop.odreL = { c: [c[0], c[1] - pesa, c[2]], o, k: 1.25 };
+  },
+  // Soga a las muñecas: la izquierda sujeta el cabo, la derecha da vueltas y al final las dos tiran del nudo
+  ata(m, f, p, t, fin) {
+    const w = m.ojo(f.punto(), 0.54, 0.34), a = t * 6.8, u = suave(0.05, 0.22, p), z = suave(0.78, 0.90, p) * (1 - suave(0.93, 1, p) * 0.4), v = u * (1 - suave(0.74, 0.80, p)), sale = suave(0, 1, fin), g = [w[0] + 0.115 + 0.075 * Math.cos(a) * v + 0.075 * z + 0.05 * sale, w[1] - 0.02 + 0.075 * Math.sin(a) * v - 0.05 * sale, w[2] - 0.045 + 0.05 * Math.sin(a) * v];
+    m.pon(1, g, uni([-0.75, 0.55, 0.25]), [1, -0.7, -0.2]); m.pon(0, [w[0] - 0.125 - 0.070 * z - 0.05 * sale, w[1] - 0.045 - 0.04 * sale, w[2] - 0.035], uni([0.75, 0.55, 0.25]), [-1, -0.7, -0.2]); m.gesto[0] = m.gesto[1] = sale > 0.5 ? 'suelta' : 'puno'; if (p < 1) m.prop.lazada = { c: mas(mas(g, [0.02, -0.02, 0], 1 - u), mas(w, g, -1), u), o: uni([0.10, 0.50, 0.85]), k: 1 };
+  },
+  // De un tirón: la derecha va a la flor, la coge y la arranca
+  quita(m, f, p, t, fin) {
+    const w = m.ojo(f.punto(), 0.58, 0.30), a = suave(0, 0.45, p), b = suave(0.55, 0.95, p), c = [mezcla(mezcla(0.24, w[0] + 0.012, a), 0.30, b), mezcla(mezcla(-0.34, w[1] - 0.05, a), -0.20 - 0.25 * fin, b), mezcla(mezcla(0.28, w[2] - 0.02, a), 0.32, b)], q = suave(0, 0.5, p) * (1 - b);
+    m.pon(1, c, uni([-0.35, 0.90, 0.25]), [1, -0.6, -0.2]); m.gesto[1] = p > 0.44 && fin < 0.4 ? 'puno' : 'abierta'; if (p > 0.5) m.prop.florM = { c: mas(c, [-0.01, 0.10 - 0.3 * fin, 0.02]), o: uni([-0.35 + 0.8 * b, 0.90, 0.25]), k: 1 }; m.pon(0, [mezcla(-0.26, w[0] - 0.13, q), mezcla(-0.40, w[1] - 0.17, q), mezcla(0.26, w[2] - 0.06, q)], uni([0.55, 0.75, 0.2]), [-1, -0.7, -0.2]); m.gesto[0] = q > 0.4 ? 'cerrada' : 'suelta';
+  },
   // Ahogar una llama con un paño mojado
 sofoca(m, f, p, t, fin) { const c = m.ojo(f.punto(), 0.52, 0.42), u = suave(0, 0.26, t) * (1 - suave(0, 0.9, fin)), ap = suave(0.24, 0.42, t), g = [mezcla(0.26, c[0], u), mezcla(-0.42, c[1] + 0.02 - 0.035 * ap, u), mezcla(0.30, c[2] - 0.02 + 0.02 * ap, u)]; m.pon(1, mas(g, [0.035, -0.035, -0.03]), uni([-0.88, 0.42, -0.05]), [1, -0.7, -0.15]); m.gesto[1] = 'abierta'; m.dobla[1] = 0.80; m.prop.pano = { c: g, o: uni([0.12, 0.35, -1]) }; },
 };
