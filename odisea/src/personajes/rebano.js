@@ -5,7 +5,7 @@ let gC = null, HC = null, gM = null, HM = null;
 export async function cargaRebano() { if (gC) return; const [c, m] = await Promise.all([import('../datos/carnero.js'), import('../datos/mastin.js')]); HC = c.HUESOS; HM = m.HUESOS; [gC, gM] = await Promise.all([despliega(c.MALLA, c.BIN, 0.6, 1.05), despliega(m.MALLA, m.BIN, 0.5, 1.05)]); }
 
 // Andar, trotar y correr de un animal de cuatro patas, con la cabeza y las orejas aparte
-class Cuadrupedo extends Bestia {
+export class Cuadrupedo extends Bestia {
   monta(tam, F) { this.F = F; this.tam = tam; this.raiz.scale.setScalar(tam); this.bocaQ = this.boca = 0; this.cabQ = this.cab = 0; this.giraQ = this.gira = 0; this.oreQ = this.ore = 0; this.echQ = this.ech = 0; this.accion = null; this.ta = 0; this.caido = 0; this.lado = 1; this.paso(0, 0); }
   haz(n, vel = 1) { this.accion = n; this.ta = 0; this.vel = vel; }
   gesto() {}

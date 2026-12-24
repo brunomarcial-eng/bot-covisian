@@ -12,9 +12,16 @@ const PINTA = `vec4 g=r4(q*5.),p=r4(vec3(q.x*260.,q.y*170.,q.z*62.)),h=r4(q*30.)
  else if(mt<2.5){ bas=mix(vec3(.090,.058,.050),vec3(.36,.115,.095),smoothstep(.15,.6,vCol.g))*min(ma,1.3)*(.7+.5*h.w); gr=h.xyz*30.*.0011+r4(q*110.).xyz*110.*.00022; rug=mix(.34,.22,vCol.g); }
  else if(mt<3.5){ bas=mix(vec3(.62,.52,.35),vec3(.33,.22,.11),clamp((1.02-ma)*3.2,0.,1.))*(.72+.5*p.w); gr=h.xyz*30.*.0005; rug=.30; }
  else { bas=vec3(.050,.020,.008); rug=.04; }`;
+// Los cerdos de Circe: el mismo cuerpo sin colmillos ni cerdas oscuras, piel rosada con manchas de barro
+const LECHON = `if(mt>2.5&&mt<3.5) discard; vec4 g=r4(q*4.),h=r4(q*30.),p=r4(vec3(q.x*260.,q.y*170.,q.z*62.)),m=r4(vRest*2.3+uSem);
+ if(mt<.5){ bas=mix(uMan,uPun,clamp((g.w-.35)*1.3,0.,1.))*(.80+.30*h.w)*(.90+.18*p.w); bas=mix(bas,uOsc,smoothstep(uManc,uManc+.05,m.w)); float ba=smoothstep(.62,.12,q.y)*smoothstep(.30,.62,h.w*.5+g.w*.6); bas=mix(bas,vec3(.115,.080,.050),ba*.85); gr=p.xyz*vec3(260.,170.,62.)*.00010+h.xyz*30.*.0011; rug=mix(.58,.80,ba); }
+ else if(mt<1.5){ bas=vec3(.070,.055,.046)*(.6+.8*p.w); gr=h.xyz*30.*.0008; rug=.42; }
+ else if(mt<2.5){ bas=mix(vec3(.42,.20,.17),vec3(.50,.17,.15),smoothstep(.15,.6,vCol.g))*min(ma,1.3)*(.7+.5*h.w); gr=h.xyz*30.*.0011; rug=mix(.34,.22,vCol.g); }
+ else { bas=vec3(.050,.026,.014); rug=.04; }`;
+const PIARA = [['#c48d78', '#5b4338', '#dcae97', 0.9], ['#c99a84', '#3a2c27', '#e0b8a2', 0.56], ['#b57d68', '#4a342b', '#d0a18b', 0.66], ['#8c6a58', '#2f2521', '#a98570', 0.60]];
 export class Jabali extends Bestia {
-  constructor(tam = 1, capa = 0) {
-    const [a, b, c] = CAPAS[capa % CAPAS.length]; super(geos, HUESOS, materialBestia('jabali', { uMan: { value: new THREE.Color(a) }, uOsc: { value: new THREE.Color(b) }, uPun: { value: new THREE.Color(c) } }, 'uniform vec3 uMan,uOsc,uPun;', PINTA), 0.55, 1.35);
+  constructor(tam = 1, capa = 0, cerdo = false) {
+    const [a, b, c, d] = cerdo ? PIARA[capa % PIARA.length] : CAPAS[capa % CAPAS.length]; super(geos, HUESOS, cerdo ? materialBestia('cerdo', { uMan: { value: new THREE.Color(a) }, uOsc: { value: new THREE.Color(b) }, uPun: { value: new THREE.Color(c) }, uManc: { value: d }, uSem: { value: capa * 3.7 } }, 'uniform vec3 uMan,uOsc,uPun; uniform float uManc,uSem;', LECHON) : materialBestia('jabali', { uMan: { value: new THREE.Color(a) }, uOsc: { value: new THREE.Color(b) }, uPun: { value: new THREE.Color(c) } }, 'uniform vec3 uMan,uOsc,uPun;', PINTA), 0.55, 1.35);
     this.tam = tam; this.raiz.scale.setScalar(tam); this.bocaQ = this.boca = 0; this.cabQ = this.cab = 0; this.giraQ = this.gira = 0; this.oreQ = this.ore = 0; this.accion = null; this.ta = 0; this.caido = 0; this.lado = 1; this.paso(0, 0);
   }
   haz(n, vel = 1) { this.accion = n; this.ta = 0; this.vel = vel; }
