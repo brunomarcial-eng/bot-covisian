@@ -26,11 +26,13 @@ const llano = (x, z) => { const pl = suave(20, 8, Math.max(Math.abs(x - 2) - 6, 
 const FUERA = [dis(REPISA.x, REPISA.z, REPISA.r - 0.5), ...tira(SUBIDA, 1.5), dis(OTERO.x, OTERO.z, 6.6), ...tira(BORDE, 3.7), caja(9, 34, -24, 33), caja(4, 14, 14, 34), dis(2, -37, 11.5), caja(-7, 14, -42, -30), caja(-2.3, 2.3, -52, -44), caja(SALA6.x0, SALA6.x1, SALA6.z0, SALA6.z1)];
 export const fueraP = (x, z) => Math.max(minimo(FUERA, x, z), 0.9 - tierra(x, z));
 const cam = tira(CARROS, 0), cam2 = tira(BORDE, 0); export const aCamino = (x, z) => Math.min(minimo(cam, x, z), minimo(cam2, x, z) + 0.9);
-export function alturaP(x, z) {
-  const ag = tierra(x, z), L = subida(x, z), dS = L[0], hS = L[1]; let h = llano(x, z); if (z < 60) { const ax = Math.max(0, Math.abs(x - 5) - 34), nz = Math.max(0, -84 - z), l = Math.hypot(ax, nz); h += suave(0, 34, l) * (2 + 15 * monte(x + 40, z)) + suave(30, 120, l) * 34 * monte(x * 0.7 + 90, z * 0.7); const f = fueraP(x, z); if (f > 0.3) h += suave(0.3, 6, f) * 1.5 * vn(x * 0.16 + 4, z * 0.16) * suave(1, 5, ag); }
+// El suelo sin cortarlo en el agua: lo usa quien dibuja el acantilado
+export function relieveP(x, z, ag = tierra(x, z)) {
+  const L = subida(x, z), dS = L[0], hS = L[1]; let h = llano(x, z); if (z < 60) { const ax = Math.max(0, Math.abs(x - 5) - 34), nz = Math.max(0, -84 - z), l = Math.hypot(ax, nz); h += suave(0, 34, l) * (2 + 15 * monte(x + 40, z)) + suave(30, 120, l) * 34 * monte(x * 0.7 + 90, z * 0.7); const f = fueraP(x, z); if (f > 0.3) h += suave(0.3, 6, f) * 1.5 * vn(x * 0.16 + 4, z * 0.16) * suave(1, 5, ag); }
   if (z > 36) { const dr = Math.hypot(x - REPISA.x, z - REPISA.z) - REPISA.r, k = suave(1.7, 3.6, dS), q = suave(0.2, 2.2, dr); h = mezcla(hS, h, k); h = mezcla(0.95 + 0.06 * Math.sin(x * 2 + z), h, dS < 1.8 ? 1 : q); }
-  return ag > 1.1 ? h : mezcla(-6, h, suave(-1.6, 1.1, ag));
+  return h;
 }
+export const alturaP = (x, z) => { const ag = tierra(x, z); return ag > 1.1 ? relieveP(x, z, ag) : ag < -1.6 ? -6 : mezcla(-6, relieveP(x, z, ag), suave(-1.6, 1.1, ag)); };
 export const baseP = (x, z) => [alturaP(x, z), 0.35, fueraP(x, z) > -0.35];
 
 // ------------------------------------------------------------ la isla de Eolo (coordenadas propias, sin XE)

@@ -74,8 +74,8 @@ const RM = [[0.56, 0], [0.55, 0], [0.92, 0], [0.86, 0], [0.60, 0], [0.33, 1], [0
 const COL = ['#a37050', '#1a1210', '#6d6252', '#4a1a14', '#3a2417', '#8f6338', '#4a2c16', '#b9a884', '#80592f', '#d9ad5c'];
 // Las rellena materiales.js para no crear una dependencia circular.
 export const uMundoRef = {};
-// Dentro de la cueva no llega el sol y el cielo apenas: uCueva es la elipse de la sala (centro x z, semiejes); con semieje 0, no hay cueva
-export const CUEVA = `uniform vec4 uCueva; float enCueva(vec3 p){ if(uCueva.z<=0.) return 0.; float d=length((p.xz-uCueva.xy)/uCueva.zw), k=max(smoothstep(1.17,1.09,d),smoothstep(5.6,4.9,abs(p.x-uCueva.x))*step(uCueva.y,p.z)); return k*smoothstep(-20.,-31.,p.z)*step(p.y,24.); }`;
+// Dentro de la cueva no llega el sol y el cielo apenas: uCueva es la elipse de la sala (centro x z, semiejes); con semieje 0, no hay cueva; con semiejes negativos, es una sala rectangular
+export const CUEVA = `uniform vec4 uCueva; float enCueva(vec3 p){ if(uCueva.z<0.){ vec2 q=abs(p.xz-uCueva.xy)+uCueva.zw; return smoothstep(.2,-.6,max(q.x,q.y))*step(p.y,28.); } if(uCueva.z==0.) return 0.; float d=length((p.xz-uCueva.xy)/uCueva.zw), k=max(smoothstep(1.17,1.09,d),smoothstep(5.6,4.9,abs(p.x-uCueva.x))*step(uCueva.y,p.z)); return k*smoothstep(-20.,-31.,p.z)*step(p.y,24.); }`;
 export const uGlobal = { uBorde: { value: 1 }, uTiempo: { value: 0 }, uDetalle: { value: 1 }, uRelleno: { value: 1 } };
 
 // Ruido en una textura 3D con mipmaps: valor en alfa y pendiente en rgb. Al no calcular el relieve
