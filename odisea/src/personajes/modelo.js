@@ -20,14 +20,17 @@ function hebras({ v: n, pos, uv }) {
   } return x;
 }
 export async function cargaPiezas() {
-  if (piezas) return;
+  if (piezas) return; const p = {}; await suma(p, PARTES, BIN); await cargaTexturas(); piezas = p;
+}
+// Piezas que solo hacen falta en un canto: se cargan aparte, al entrar en él
+export const sumaPiezas = (PARTES, BIN) => suma(piezas, PARTES, BIN);
+async function suma(piezas, PARTES, BIN) {
   const crudo = Uint8Array.from(atob(BIN), (c) => c.charCodeAt(0));
   const b = new Uint8Array(await new Response(new Blob([crudo]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  piezas = {}; await cargaTexturas();
   for (const p of PARTES) {
     const q = integra(b, p.p, p.v, 3, true), pos = new Float32Array(p.v * 3), n = integra(b, p.no, p.v, 3, true), nor = new Int16Array(p.v * 3);
     for (let i = 0; i < pos.length; i++) { pos[i] = p.min[i % 3] + q[i] / 65535 * (p.max[i % 3] - p.min[i % 3]); nor[i] = (n[i] - 1023) * 32; }
-    piezas[p.n] = { v: p.v, mat: p.mat, edad: p.n.startsWith('cabeza_') ? EDAD[p.n.slice(7)] : undefined, pos, nor, x: p.x, uv: p.u === undefined ? null : integra(b, p.u, p.v, 2, true), col: integra(b, p.c, p.v, 4, false), idx: integra(b, p.i, p.v, 4, false), pes: integra(b, p.w, p.v, 4, false), t: p.t.map((n2, k) => integra(b, p.k[k], n2, 1, true)) };
+    piezas[p.n] = { v: p.v, mat: p.mat, f: p.f, edad: p.n.startsWith('cabeza_') ? EDAD[p.n.slice(7)] : undefined, pos, nor, x: p.x, uv: p.u === undefined ? null : integra(b, p.u, p.v, 2, true), col: integra(b, p.c, p.v, 4, false), idx: integra(b, p.i, p.v, 4, false), pes: integra(b, p.w, p.v, 4, false), t: p.t.map((n2, k) => integra(b, p.k[k], n2, 1, true)) };
     if (p.mat === 1 && p.u !== undefined) piezas[p.n].x = hebras(piezas[p.n]);
   }
 }
@@ -56,7 +59,7 @@ export function geometria(lista) {
   const ind = [0, 1, 2, 3].map((k) => new (n > 65535 ? Uint32Array : Uint16Array)(ps.reduce((a, p) => a + p.t[k].length, 0))), oi = [0, 0, 0, 0]; let o = 0;
   for (const p of ps) {
     pos.set(p.pos, o * 3); col.set(p.col, o * 4); idx.set(p.idx, o * 4); pes.set(p.pes, o * 4); if (p.uv) uv.set(p.uv, o * 2);
-    for (let i = 0; i < p.v; i++) for (let c = 0; c < 4; c++) { const q = (o + i) * 4 + c; if (c < 3) nor[q] = p.nor[i * 3 + c]; mat[q] = c ? (p.x ? p.x[i * 3 + c - 1] : p.edad ?? 128) : p.mat; }
+    for (let i = 0; i < p.v; i++) for (let c = 0; c < 4; c++) { const q = (o + i) * 4 + c; if (c < 3) nor[q] = p.nor[i * 3 + c]; mat[q] = c ? (p.x ? p.x[i * 3 + c - 1] : p.f ?? p.edad ?? 128) : p.mat; }
     for (let k = 0; k < 4; k++) { const t = p.t[k], s = ind[k]; for (let i = 0; i < t.length; i++) s[oi[k]++] = t[i] + o; }
     o += p.v;
   }
@@ -124,7 +127,7 @@ const PATRON = /* glsl */`
  if(mt==6){ // ojo: blanco húmedo, limbo, iris con fibras y pupila
   vec3 o=normalize(vOjo*2.-1.); float r=acos(clamp(o.z,-1.,1.))*1.08, w=max(fwidth(r),.012), a=atan(o.y,o.x); float fib=.55+.75*n3(vec3(cos(a)*5.,sin(a)*5.,r*14.))+.35*(n3(vec3(cos(a)*17.,sin(a)*17.,2.))-.5);
   vec3 iris=uPal[6]*fib*mix(1.7,.85,smoothstep(.17,.36,r)); iris=mix(iris,iris*.18,smoothstep(.31,.395,r)); vec3 esc=mix(vec3(.50,.455,.41),vec3(.40,.17,.13),.55*smoothstep(.55,1.15,r)*(.6+.6*n3(o*9.)));
-  bas=mix(iris,esc,smoothstep(.375-w,.375+w,r)); bas*=smoothstep(.165-w,.165+w,r)*.985+.015; bas*=vCol.a; rug=.06; }
+  bas=mix(iris,esc,smoothstep(.375-w,.375+w,r)); bas*=smoothstep(.165-w,.165+w,r)*.985+.015; bas*=vCol.a*vCol.rgb; rug=.06; }
  // gr: relieve fino (se apaga pronto). gm: relieve grande, pliegues y abolladuras, que se conserva hasta lejos.
  float dOjo=length(vViewPosition), cerca=uDetalle*clamp(1.5-dOjo*.16,0.,1.), medio=uDetalle*clamp(2.2-dOjo*.10,0.,1.); vec3 gm=vec3(0.); vec3 POLVO=vec3(.112,.092,.070);
  if(mt==0){ // piel: poros, pliegues, manchas, venas en brazos y piernas, sudor y polvo
@@ -157,6 +160,11 @@ const PATRON = /* glsl */`
      float aZ=atan(q.x,-q.z+.02)*3.6,vY=q.y/.165,fi=floor(vY),fy=fract(vY),fx=fract(aZ*mix(2.,3.,mod(fi,2.)))-.5,fz=clamp(1.7-pie*110.,0.,1.); float d3=mod(fi,3.)<.5?step(abs(abs(fx)*1.2-fy*1.0+.25),.11)+step(abs(abs(fx)*1.2-fy*1.0-.05),.05):mod(fi,3.)<1.5?step(abs(fx)*1.5+abs(fy-.5),.36)-step(abs(fx)*1.5+abs(fy-.5),.17):step(abs(fy-.25-.5*step(0.,fx)),.10)+step(abs(fx),.035)*step(.25,fy)*step(fy,.75); d3=clamp(d3,0.,1.); float li=step(fy,.045)+step(.955,fy); vec3 cA=vec3(.60,.49,.29),cB=vec3(.30,.060,.028); bas=mix(bas,(mod(fi,2.)<.5?cA:cB)*(.62+.6*g.w),mix(.34,d3,fz)*.92*smoothstep(.85,.45,g.w*.5+hilo*.5)); bas=mix(bas,cA*(.6+.6*g.w),li*.85*fz); }
    else if(mt==3&&q.y<.47&&q.z<.03) br=max(smoothstep(.006,.004,abs(q.y-.400)),smoothstep(.0035,.002,abs(q.y-.424))); }
   bas=mix(bas,vec3(.70,.54,.29)*(.62+.6*g.w),br*.88*gas); float cui=vOjo.x>.9?0.:1., suc=cui*smoothstep(.52,.80,w.w*.44+g.w*.20+a.w*.10+.34*(1.-smoothstep(.36,.95,q.y))); bas=mix(bas,POLVO*(.75+.6*g.w),suc*.62); rug+=.05*suc; }
+
+ #ifdef LANA
+ else if(mt==4&&vOjo.x<.1){ // vellón: hebras rizadas alrededor de cada vedija, grasa y paja en los huecos
+  vec4 a=r4(q*26.), c=c4(q*120.+a.xyz*1.1), h=r4(q*210.+a.xyz*3.), g=r4(q*70.); gm=c.xyz*(120.*.00042)+g.xyz*(70.*.0010); gr=h.xyz*(210.*.00030); float ho=vCol.a; bas=uPal[1]*vCol.rgb*(.50+.62*c.w)*(.70+.62*h.w)*mix(vec3(.62,.52,.42),vec3(1.12),smoothstep(.35,.95,ho)); bas=mix(bas,bas*vec3(.62,.50,.36),smoothstep(.52,.76,a.w)*.7); rug=.92; espec=.35; }
+ #endif
  else if(mt==4){ // cuero: grano cuarteado, brillo de uso y roce
   vec4 c=c4(q*150.), s=r4(q*34.); gr=c.xyz*(150.*.00013); gm=s.xyz*(34.*.0011); float gri=1.-c.w; bas*=(.62+.60*s.w)*(1.-.28*gri); rug+=.16*gri-.14*smoothstep(.5,.8,s.w);
   #if DETALLE>1
@@ -190,10 +198,10 @@ void RE_Direct_Piel(const in IncidentLight directLight,const in vec3 geometryPos
 #define RE_Direct RE_Direct_Piel
 `;
 
-export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0 } = {}) {
+export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0, lana = false } = {}) {
   const pal = COL.map((c, i) => new THREE.Color(paleta[i] || c)); { const p = pal[0], l = p.r * 0.2126 + p.g * 0.7152 + p.b * 0.0722; p.lerp(new THREE.Color(l, l, l), 0.30).multiplyScalar(1.12); } // tez morena, no anaranjada
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1 });
-  const niv = detalle === false ? 0 : detalle === true ? 2 : detalle; m.defines = { DETALLE: niv }; m.alphaToCoverage = niv > 0;
+  const niv = detalle === false ? 0 : detalle === true ? 2 : detalle; m.defines = { DETALLE: niv }; if (lana) m.defines.LANA = 1; m.alphaToCoverage = niv > 0;
   const luces = { uLuzP: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLuzC: { value: [new THREE.Vector3(), new THREE.Vector3()] } };
   const u = { ...luces, uPal: { value: pal }, uRM: { value: RM.map((r) => new THREE.Vector2(...r)) }, uSangre: { value: manchas }, uFlash: { value: 0 }, uTiempo: uGlobal.uTiempo, uDetalle: uGlobal.uDetalle, uBorde: uGlobal.uBorde, uRelleno: uGlobal.uRelleno, uRuido, uCel, uBlason, uPielR, uPielC, uPielE, uEsc: { value: 0 }, uZig: { value: 0 } };
   m.userData.u = u;
@@ -228,7 +236,7 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0 } =
       .replace('#include <aomap_fragment>', `float ao=vCol.a; reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=mix(1.,ao,.55); reflectedLight.directSpecular*=mix(1.,ao,.75);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(1.,.72,.4)*uFlash;\n { float bo=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.); vec3 nw=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=vec3(.046,.060,.086)*bo*bo*bo*(.35+.65*clamp(nw.y*.7+.5,0.,1.))*uBorde*vCol.a*smoothstep(1.2,3.,length(vViewPosition)); }');
   };
-  m.customProgramCacheKey = () => 'personaje' + niv;
+  m.customProgramCacheKey = () => 'personaje' + niv + (lana ? 'l' : '');
   return m;
 }
 
@@ -280,9 +288,9 @@ export const VESTUARIO = {
 // Emblemas del escudo (ver blasones.js): delfín, estrella, espirales y toro para los griegos; caballo, luna y rosa para Troya
 const TRACIA = [8, 9, 10], GRECIA = [0, 1, 0, 2, 3], TROYA = [4, 5, 4, 6], EMBLEMA = { odiseo: [0], diomedes: [3], neoptolemo: [2], menelao: [1], griego: GRECIA, griegoB: GRECIA, capitan: [6], comandante: [7], brazosPV: [0], cicon: TRACIA, ciconE: TRACIA, ciconA: TRACIA, eufemo: [9] };
 let turno = 0, turnoE = 0;
-export function creaPersonaje(nombre, { detalle = true, sombra = true } = {}) {
-  const v0 = VESTUARIO[nombre], par = v0.otro ? turno++ : 0, v = par % 2 ? VESTUARIO[v0.otro] : v0, g = geometria(v.piezas), e = new Esqueleto(); e.conCapa = v.piezas.includes('capa');
-  const mat = materialPersonaje({ paleta: v.paleta, detalle }), malla = new THREE.SkinnedMesh(g[0], mat); // material propio: cada uno recibe su luz
+export function creaPersonaje(nombre, { detalle = true, sombra = true, Esq = Esqueleto } = {}) {
+  const v0 = VESTUARIO[nombre], par = v0.otro ? turno++ : 0, v = par % 2 ? VESTUARIO[v0.otro] : v0, g = geometria(v.piezas), e = new Esq(); e.conCapa = v.piezas.includes('capa');
+  const mat = materialPersonaje({ paleta: v.paleta, detalle, lana: !!v.lana }), malla = new THREE.SkinnedMesh(g[0], mat); // material propio: cada uno recibe su luz
   if (v0.otro) { const k = 0.86 + 0.28 * ((turno * 0.618) % 1); mat.userData.u.uPal.value[0].multiplyScalar(k); mat.userData.u.uPal.value[2].multiplyScalar(1.7 - k * 0.7); } // nadie es idéntico a otro
   const L = EMBLEMA[nombre] || TROYA; mat.userData.u.uEsc.value = L[turnoE++ % L.length];
   mat.userData.u.uZig.value = v.zeira || 0; malla.castShadow = sombra; // la sombra se dibuja con la malla ligera: no se nota y cuesta la mitad
