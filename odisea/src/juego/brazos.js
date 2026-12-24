@@ -2,7 +2,7 @@
 // pero reciben la misma luz de fuego y de luna que el lugar donde está.
 import * as THREE from '../../vendor/three.min.js';
 import { creaPersonaje } from '../personajes/modelo.js';
-import { cuelga, sigueManos, GIRO_ESCUDO } from '../personajes/armas.js';
+import { cuelga, sigueManos, geoArma, GIRO_ESCUDO } from '../personajes/armas.js';
 import { pose, mezclaPose, TAM, OFS } from '../personajes/esqueleto.js';
 import { muestra } from '../personajes/animacion.js';
 import { CuerdaArco } from './cuerda.js';
@@ -65,6 +65,8 @@ class Estela {
 }
 const _k = new THREE.Vector3(), SUELTOS = ['cubo', 'pano', 'odreL', 'lazada', 'florM', 'cuenco']; // lo que va entre las manos, no colgado de una
 export class Brazos {
+  // Con las armas de Aquiles, el oro se suma a la espada y al escudo de siempre
+  dora(si) { if (!si && !this.oro) return; this.oro ||= [['espada', 'espadaAq'], ['escudo', 'escudoAq']].map(([a, g]) => { const m = new THREE.Mesh(geoArma(g), this.per.mat); m.frustumCulled = false; this[a].add(m); return m; }); for (const m of this.oro) m.visible = si; }
   constructor(J) {
     this.J = J; this.escena = new THREE.Scene(); this.camara = new THREE.PerspectiveCamera(58, 1, 0.015, 8); this.per = creaPersonaje('brazosPV', { detalle: true, sombra: false }); this.per.malla.frustumCulled = false; const r = this.per.raiz; r.matrixAutoUpdate = false; this.escena.add(r);
     this.luz = new THREE.DirectionalLight(0xffffff, 1); this.escena.add(this.luz, this.luz.target); const c = (n, m) => { const a = cuelga(this.per, n, m); a.frustumCulled = false; a.visible = false; a.castShadow = false; a.receiveShadow = false; return a; }; this.per.malla.receiveShadow = false; this.espada = c('espada', 1); this.lanza = c('lanza', 1); this.estela = new Estela(this.escena); this.brillo = brillo(this.espada); this.punal = c('punal', 1); this.mu = { x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0 }; this.piedraI = c('pedernal', 0); this.piedraD = c('pedernal', 1); this.pano = c('pano', 1); this.cubo = c('cubo', 1); this.odreL = c('odre', 1); this.lazada = c('lazada', 1); this.florM = c('flor', 1); this.cuenco = c('cuenco', 1); for (const n of SUELTOS) this[n].userData.suelta = true; this.arco = c('arco', 0); this.odre = c('frasco', 0); this.odre.userData.base = this.odre.userData.base.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.022, 0)) /* el elixir: se rodea, no se empuña */; this.escudo = cuelga(this.per, 'escudo', 0, GIRO_ESCUDO.clone().scale(new THREE.Vector3(0.84, 0.84, 0.84))); this.escudo.frustumCulled = false; this.escudo.visible = false; this.escudo.castShadow = this.escudo.receiveShadow = false; this.sE = [ESC.fuera[0].slice(), ESC.fuera[1].slice(), ESC.fuera[2].slice()]; this.sS = 0; this.cu = new CuerdaArco(this.per);

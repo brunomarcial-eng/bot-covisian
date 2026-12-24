@@ -1,0 +1,51 @@
+// Para qué sirve hacerlo bien. Cada canto tiene unos retos; cada reto cumplido da laureles, y la gloria ganada peleando, hasta tres más.
+// Con los laureles se eligen dones: ventajas que Odiseo lleva puestas en todos los cantos, también en los que vengan.
+// Un reto se gana una vez para siempre: repetir un canto solo puede sumar. Los laureles se pueden recoger y repartir de otra manera.
+// En cada reto: t, lo que se lee; ok(c), si se ha cumplido (o cuántos laureles, si da más de uno: n); de, la última misión
+// desde la que se puede empezar para que cuente. Sin «de», hay que jugar el canto entero; con de: 99, cuenta siempre.
+const HOMBRES = { t: 'No pierdas a ningún hombre', ok: (c) => !c.perdidos }, CAER = { t: 'Termina el canto sin caer', ok: (c) => !c.muertes };
+export const RETOS = {
+  1: [{ t: 'Que nadie te descubra antes de la señal', ok: (c) => !!c.sinAlarma }, { t: 'Elimina a seis guardias en silencio', ok: (c) => c.sigilo >= 6, de: 99 }, { t: 'Cae desde lo alto sobre un guardia', ok: (c) => c.aereos > 0, de: 99 }, { t: 'Salta desde la torre al carro de paja', ok: (c) => !!c.salto, de: 99 }, CAER],
+  2: [HOMBRES, { t: 'Que no caiga ningún estandarte', ok: (c) => !c.estandartes }, { t: 'Desvía diez golpes', ok: (c) => c.paradas >= 10, de: 99 }, { t: 'Derriba a cinco con el escudo', ok: (c) => c.escudazos >= 5, de: 99 }, CAER],
+  3: [HOMBRES, { t: 'Salva las naves: un laurel por cada una', n: 3, ok: (c) => 3 - (c.naves || 0), de: 11 }, { t: 'Detén tres carros', ok: (c) => c.carros >= 3, de: 99 }, { t: 'Que no te atropelle ningún carro', ok: (c) => !c.atropellos, de: 11 }, CAER],
+  4: [HOMBRES, { t: 'Que nadie de la tripulación pruebe la flor', ok: (c) => !c.sometidos }, { t: 'No olvides nunca el camino a casa', ok: (c) => !c.olvidos }, { t: 'Vuelca los siete pebeteros', ok: (c) => c.pebeteros >= 7, de: 99 }, CAER],
+  5: [HOMBRES, { t: 'Que el cíclope no te vea en la ladera', ok: (c) => !c.vistos }, { t: 'Aciértale tres veces en el ojo', ok: (c) => c.ojos >= 3, de: 99 }, { t: 'Hazlo ir a tres calderos', ok: (c) => c.calderos >= 3, de: 99 }, CAER],
+};
+// Gloria que hace falta en cada canto para el primer laurel, el segundo y el tercero
+export const GLORIA = { 1: [100, 200, 320], 2: [200, 400, 650], 3: [200, 400, 650], 4: [200, 400, 650], 5: [150, 300, 500] };
+const INICIO = { 1: 0, 2: 4, 3: 9, 4: 14, 5: 19 };
+export const cuenta = (n, q, c) => ((c.desde ?? 0) <= (q.de ?? INICIO[n]) ? Math.max(0, Math.min(q.n || 1, +q.ok(c) || 0)) : 0);
+export const deGloria = (n, g) => GLORIA[n].filter((x) => (g || 0) >= x).length;
+export const topeDe = (n) => RETOS[n].reduce((s, q) => s + (q.n || 1), 0) + 3;
+const suma = (l) => l.reduce((a, b) => a + (b || 0), 0);
+
+// Cada don tiene tres grados, que cuestan uno, dos y tres laureles
+export const DONES = [
+  { id: 'piel', n: 'Piel de bronce', t: (k) => `Recibes un ${k * 12}% menos de daño` },
+  { id: 'brazo', n: 'Brazo de hierro', t: (k) => `Tus golpes hacen un ${k * 12}% más de daño` },
+  { id: 'furia', n: 'Furia', t: (k) => `El golpe brutal se carga un ${k * 15}% antes` },
+  { id: 'aliento', n: 'Aliento largo', t: (k) => `Correr, esquivar y golpear cansa un ${k * 15}% menos` },
+  { id: 'elixir', n: 'Elixir puro', t: (k) => (k > 2 ? 'Un trago devuelve toda la vida' : `Cada trago devuelve un ${[27, 55][k - 1]}% más de vida`) },
+  { id: 'tropa', n: 'Tropa curtida', t: (k) => `Tus hombres aguantan un ${k * 25}% más` },
+];
+export const TOPE = 3, AQUILES = 20;
+// d: la partida guardada. d.lau[n] = { r: lo mejor en cada reto, g: laureles de gloria }; d.don = { l: { piel: 2… }, t }
+export class Laureles {
+  constructor(mem) { this.mem = mem; }
+  de(n) { return this.mem.d.lau?.[n] || null; }
+  // Los de un canto. Quien lo terminó antes de que hubiera laureles empieza con dos
+  canto(n) { const q = this.de(n); return q ? Math.max(q.p || 0, suma(q.r) + (q.g || 0)) : 0; }
+  get ganados() { return suma([1, 2, 3, 4, 5].map((n) => this.canto(n))); }
+  grado(id) { return Math.min(TOPE, this.mem.d.don?.l?.[id] || 0); }
+  get gastados() { return suma(DONES.map((d) => { const k = this.grado(d.id); return k * (k + 1) / 2; })); }
+  get libres() { return Math.max(0, this.ganados - this.gastados); }
+  get aquiles() { return this.ganados >= AQUILES; }
+  puede(id) { const k = this.grado(id); return k < TOPE && this.libres > k; }
+  get alcanza() { return DONES.some((d) => this.puede(d.id)); }
+  elige(id) { if (!this.puede(id)) return false; this.mem.dones({ ...this.mem.d.don?.l, [id]: this.grado(id) + 1 }); return true; }
+  recoge() { this.mem.dones({}); }
+  // Al terminar un canto: apunta lo mejor de esta vez y de las anteriores, y dice cuántos laureles son nuevos
+  termina(n, c) { const antes = this.canto(n), q = this.de(n), r = RETOS[n].map((x, i) => Math.max(q?.r?.[i] || 0, cuenta(n, x, c))); this.mem.laurel(n, { r, g: Math.max(q?.g || 0, deGloria(n, c.gloria)), p: q?.p || 0 }); return this.canto(n) - antes; }
+  // Lo que cambia en el juego
+  get efecto() { const g = (id) => this.grado(id); return { piel: 1 - 0.12 * g('piel'), brazo: 1 + 0.12 * g('brazo'), furia: 1 / (1 - 0.15 * g('furia')), aliento: 1 - 0.15 * g('aliento'), elixir: [55, 70, 85, 100][g('elixir')], tropa: 1 / (1 + 0.25 * g('tropa')), aquiles: this.aquiles }; }
+}

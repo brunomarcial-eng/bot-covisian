@@ -55,19 +55,21 @@
     <button type="button" id="b-canto3">Canto tercero: Los cícones</button>
     <button type="button" id="b-canto4">Canto cuarto: Los lotófagos</button>
     <button type="button" id="b-canto5">Canto quinto: Polifemo</button>
+    <button type="button" id="b-dones" data-abre="dones">Laureles y dones</button>
     <button type="button" data-abre="controles">Controles</button>
     <button type="button" data-abre="opciones">Opciones</button>
   </div>
 </section>
 <section class="menu velo" id="misiones" hidden>
   <div><h2 id="m-tit">El caballo</h2><div class="canto" id="m-canto">Canto primero</div></div>
-  <div class="lista" id="m-lista"></div>
+  <div class="balance"><div class="lista" id="m-lista"></div><div class="premios"><h3 id="m-lau">Laureles</h3><div class="retos" id="m-retos"></div></div></div>
 </section>
 <section class="menu velo" id="pausa" hidden>
   <h2>En pausa</h2>
   <div class="lista">
     <button type="button" id="b-seguir" class="pral">Seguir</button>
     <button type="button" id="b-punto">Volver al último punto</button>
+    <button type="button" data-abre="dones">Retos y dones</button>
     <button type="button" data-abre="controles">Controles</button>
     <button type="button" data-abre="opciones">Opciones</button>
     <button type="button" id="b-salir">Salir a la portada</button>
@@ -103,8 +105,14 @@
 </section>
 <section class="menu velo" id="victoria" hidden>
   <div><h2 id="v-tit">Troya ha caído</h2><div class="canto" id="v-canto">Fin del canto primero</div></div>
-  <div class="balance"><dl class="cuentas" id="v-datos"></dl><div class="retos" id="v-retos"></div></div>
-  <div class="lista"><button type="button" id="b-canto" class="pral">Seguir con el canto segundo</button><button type="button" id="b-portada">Volver a la portada</button><button type="button" id="b-otra">Jugar otra vez</button></div>
+  <div class="balance"><dl class="cuentas" id="v-datos"></dl><div class="premios"><div class="retos" id="v-retos"></div><p class="premio" id="v-premio"></p></div></div>
+  <div class="lista"><button type="button" id="b-elige" data-abre="dones" hidden>Elegir un don</button><button type="button" id="b-canto" class="pral">Seguir con el canto segundo</button><button type="button" id="b-portada">Volver a la portada</button><button type="button" id="b-otra">Jugar otra vez</button></div>
+</section>
+<section class="menu velo" id="dones" hidden>
+  <div><h2>Laureles y dones</h2><div class="canto" id="d-tot"></div><p class="pie">Cada reto cumplido da laureles, y con ellos eliges ventajas que Odiseo lleva en todos los cantos.</p></div>
+  <div class="balance"><div class="dones" id="d-dones"></div><div class="premios" id="d-canto"><h3>Retos de este canto</h3><div class="retos" id="d-retos"></div></div></div>
+  <p class="pie" id="d-aquiles"></p>
+  <div class="lista"><button type="button" class="pral" data-atras>Volver</button><button type="button" id="b-recoge">Recoger los laureles y repartirlos de nuevo</button></div>
 </section>
 <div id="fin" hidden><b>Has caído</b><p id="fin-p"></p><div class="lista"><button type="button" class="pral" id="reintenta">Volver a intentarlo</button></div></div>
 <div id="girar" hidden><b>Gira el móvil</b><span>La partida te espera en horizontal.</span><div class="lista"><button type="button" class="pral" id="b-gira">Pantalla completa</button><button type="button" id="b-vertical">Seguir en vertical</button></div></div>

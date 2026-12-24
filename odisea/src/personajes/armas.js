@@ -2,7 +2,7 @@
 // Eje x: hacia los nudillos (el filo). Se cuelgan del hueso de la mano.
 import * as THREE from '../../vendor/three.min.js';
 import { AGARRE, REPOSO, CRUZA } from './esqueleto.js';
-import { mezcla, suave, TAU } from '../nucleo/mates.js';
+import { mezcla, suave, limita, TAU } from '../nucleo/mates.js';
 
 const CUERO = 4, BRONCE = 5, HUESO = 7, ORO = 9, PELO = 1, TELA2 = 3;
 export class Taller {
@@ -43,6 +43,18 @@ const HACE = {
     // por dentro: asa de cuero para el puño, sus herrajes y los remaches
     t.tubo(CUERO, [[0, -0.125, 0.052], [0, -0.100, -0.008], [0, -0.066, -0.056], [0, 0, -0.063], [0, 0.066, -0.056], [0, 0.100, -0.008], [0, 0.125, 0.052]], (u) => 0.0125 + 0.0035 * Math.sin(u * Math.PI), { tramos: 26, lados: 10, s: 1.5 }); for (const s of [1, -1]) { t.torno(BRONCE, [[0.030, 0.060], [0.028, 0.046], [0.012, 0.042], [0, 0.041]].reverse(), { lados: 12, y: s * 0.128 }); }
     for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU; t.torno(BRONCE, [[0.011, g(R * 0.86) - 0.012], [0.009, g(R * 0.86) - 0.020], [0, g(R * 0.86) - 0.022]].reverse(), { lados: 7, x: Math.cos(a) * R * 0.86, y: Math.sin(a) * R * 0.86 }); } t.torno(BRONCE, [[R * 0.93, g(R * 0.93) + 0.002], [R * 0.95, g(R * 0.95) + 0.011], [R * 1.02, 0.004], [R * 1.02, -0.010], [R * 0.96, -0.012]].reverse(), { lados: 30 }); t.torno(BRONCE, [[0, 0.101], [0.014, 0.099], [0.028, 0.092], [0.038, 0.083], [0.046, 0.072]].reverse(), { lados: 20 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; t.torno(ORO, [[0, g(R * 0.68) + 0.016], [0.013, g(R * 0.68) + 0.009], [0.017, g(R * 0.68) - 0.004]].reverse(), { lados: 8, x: Math.cos(a) * R * 0.68, y: Math.sin(a) * R * 0.68 }); }
+    const G = t.geo(); G.rotateX(-Math.PI / 2); return G;
+  },
+  // Las armas de Aquiles: hoja labrada con el nervio en relieve y escudo con anillos de oro, como el que forjó Hefesto
+  espadaAq() { // trenza de oro a lo largo de la hoja, por las dos caras, y guarda más ancha
+    const t = new Taller(), an = (u) => 0.0125 * (1 - 0.55 * u), gr = (z) => mezcla(0.0085, 0.0046, limita((z - 0.075) / 0.6)); for (const c of [1, -1]) for (const f of [0, Math.PI]) { const q = []; for (let i = 0; i <= 60; i++) { const u = i / 60, z = 0.088 + 0.45 * u, x = an(u) * Math.sin(u * TAU * 5.5 + f); q.push([x, c * (gr(z) * (1 - Math.abs(x) / 0.030) + 0.0004 + 0.0004 * Math.cos(u * TAU * 5.5 + f)), z]); } t.tubo(ORO, q, 0.00115, { tramos: 170, lados: 6, s: 1.9 }); }
+    t.torno(ORO, [[0.0120, 0.0560], [0.0225, 0.0590], [0.0120, 0.0625]], { ex: 2.25, ey: 0.80, lados: 22, s: 1.7 }); t.torno(ORO, [[0.010, -0.0975], [0.0195, -0.090], [0.0205, -0.080], [0.0165, -0.066]].reverse().reverse(), { ex: 1.2, s: 1.6 }); return t.geo();
+  },
+  escudoAq() { // anillos de oro por dentro y por fuera, con el sol en el centro y las estrellas alrededor
+    const t = new Taller(), R = 0.40, g = (r) => 0.075 * (1 - (r / R) ** 2), aro = (r, a, z, s) => t.torno(ORO, [[r - a, g(r - a) + z], [r - a * 0.5, g(r) + z + s * 0.0045], [r + a * 0.5, g(r) + z + s * 0.0045], [r + a, g(r + a) + z]].sort((p, q) => s * (q[0] - p[0])), { lados: 40, s: 1.6 });
+    for (const r of [0.80, 0.60, 0.34]) { aro(R * r, 0.007, 0.0005, 1); aro(R * r, 0.007, -0.0125, -1); } t.torno(ORO, [[R * 0.90, g(R * 0.90) + 0.004], [R * 0.95, g(R * 0.95) + 0.0135], [R * 1.035, 0.006], [R * 1.035, -0.012], [R * 0.95, -0.0145], [R * 0.90, g(R * 0.90) - 0.015]].reverse(), { lados: 40, s: 1.6 });
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = R * 0.70; for (const s of [1, -1]) { const z = g(r) + (s > 0 ? 0.0005 : -0.0125), L = [[0.0085, z], [0.006, z + s * 0.005], [0, z + s * 0.0065]]; t.torno(ORO, s > 0 ? L.reverse() : L, { lados: 7, x: Math.cos(a) * r, y: Math.sin(a) * r, s: 1.6 }); } }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, p = [0.17, 0.32].map((k) => [Math.cos(a) * R * k, Math.sin(a) * R * k, g(R * k) + 0.002]); t.tubo(ORO, [p[0], [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2, g(R * 0.245) + 0.004], p[1]], (u) => 0.0042 * (1 - 0.75 * u), { tramos: 8, lados: 8, s: 1.7 }); }
     const G = t.geo(); G.rotateX(-Math.PI / 2); return G;
   },
   pelta() { // escudo tracio de mimbre y cuero, en media luna; mira hacia +y
