@@ -17,9 +17,9 @@ import { altura, fuera, aSenda, limite, baseNav, vn, enSala, radioSala, pieRisco
 
 const MAD = [0.78, 0.70, 0.62], CAL = [0.98, 0.93, 0.84], HUESO = [1.75, 1.66, 1.42], h3m = (i) => { const s = Math.sin(i * 78.233 + 3.1) * 43758.5453; return s - Math.floor(s); };
 const h3 = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); };
-const n3 = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, h = z - k, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g), c = h * h * (3 - 2 * h), q = (l, m, n) => h3(i + l, j + m, k + n); return mezcla(mezcla(mezcla(q(0, 0, 0), q(1, 0, 0), a), mezcla(q(0, 1, 0), q(1, 1, 0), a), b), mezcla(mezcla(q(0, 0, 1), q(1, 0, 1), a), mezcla(q(0, 1, 1), q(1, 1, 1), a), b), c) * 2 - 1; };
+export const n3 = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, h = z - k, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g), c = h * h * (3 - 2 * h), q = (l, m, n) => h3(i + l, j + m, k + n); return mezcla(mezcla(mezcla(q(0, 0, 0), q(1, 0, 0), a), mezcla(q(0, 1, 0), q(1, 1, 0), a), b), mezcla(mezcla(q(0, 0, 1), q(1, 0, 1), a), mezcla(q(0, 1, 1), q(1, 1, 1), a), b), c) * 2 - 1; };
 // Estratos quebrados, nichos y salientes
-const quiebra = (x, y, z) => { const est = Math.abs(((y * 0.42 + 0.5 * n3(x * 0.12, 0, z * 0.12)) % 1 + 1) % 1 - 0.5) * 2; return n3(x * 0.22, y * 0.30, z * 0.22) * 0.95 + 0.50 * n3(x * 0.62, y * 0.8, z * 0.62) + 0.22 * n3(x * 1.7, y * 2.1, z * 1.7) + 0.40 * (est * est - 0.35); };
+export const quiebra = (x, y, z) => { const est = Math.abs(((y * 0.42 + 0.5 * n3(x * 0.12, 0, z * 0.12)) % 1 + 1) % 1 - 0.5) * 2; return n3(x * 0.22, y * 0.30, z * 0.22) * 0.95 + 0.50 * n3(x * 0.62, y * 0.8, z * 0.62) + 0.22 * n3(x * 1.7, y * 2.1, z * 1.7) + 0.40 * (est * est - 0.35); };
 const alBorde = (x, y, m) => { const n = enArco(x, y); if (y > PISO + 0.2 && Math.abs(n - 1) < m) { const k = 1 / n; return [x * k, (y - PISO + 0.6) * k + PISO - 0.6, 1]; } return [x, y, n]; };
 // Puntos de la pared de la sala: v sube del pie al agujero del humo
 const FI = (v) => v * Math.PI / 2, RO = (v) => Math.pow(Math.max(0, Math.cos(FI(v))), 0.62), YO = (v) => PISO - 0.5 + (SALA.h + 0.5) * Math.pow(Math.sin(FI(v)), 0.86);
