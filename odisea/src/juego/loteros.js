@@ -21,7 +21,7 @@ export class Hechizado extends Guardia {
     else if (c === 'huye') { A.postura('libre'); this.g = acercaAng(this.g, an + Math.PI, 7, dt); v(-dx / d * 5, -dz / d * 5); }
     else { this.frena(dt, 6); A.postura(c === 'rie' ? 'vitorea' : 'libre'); if (c === 'pasmado') { A.mirada = Math.sin(this.t * 0.8) * 0.8; this.g += Math.sin(this.t * 0.6) * dt * 0.4; if (!this.vendido || this.vendido < 0.3) this.vendido = 0.3; } else this.g = acercaAng(this.g, an + Math.sin(this.t * 3) * 0.5, 4, dt); if (d < 1.7 && this.cd <= 0 && Math.random() < dt * 1.2) { this.cap = 'furia'; this.tCap = 1.6; } }
   }
-  recibe(d, x, z, op = {}) { if (this.rendido || this.atado) return; if (op.punal || op.cab) op = { ...op, cab: false }; if (this.cap === 'pasmado' || this.cap === 'rie') { this.cap = 'ataca'; this.tCap = 2; } return super.recibe(d * (op.de ? 0.6 : 1), x, z, op); }
+  recibe(d, x, z, op = {}) { if (this.rendido || this.atado) return; if (op.cab) op = { ...op, cab: false }; if (this.cap === 'pasmado' || this.cap === 'rie') { this.cap = 'ataca'; this.tCap = 2; } return super.recibe(d * (op.de ? 0.6 : 1), x, z, op); }
   rematado() { this.estado = 'combate'; this.vida = 0; this.muere(); }
   // No se le mata: se le vence
   muere() {

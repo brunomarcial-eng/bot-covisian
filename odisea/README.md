@@ -81,13 +81,14 @@ La vida es el casco de la esquina: se vacía de arriba abajo y, cuando queda poc
 | Atacar (mantener: golpe brutal, o tensar el arco y acercar la vista) | Clic | RT |
 | Cubrirse con el escudo, también con el arco en la mano (al soltar, vuelve el arco); plantar la lanza | Clic derecho | LT |
 | Empujón con el escudo | Atacar mientras te cubres | Igual |
+| Con el arco y el enemigo encima, apartarlo de un golpe con el propio arco | Un toque de atacar | Igual |
 | Alternar espada y arco | Rueda o Tab (1 y 2, directo) | Y o RB |
-| Puñal: sale solo, con el botón de atacar, por la espalda, desde arriba o ante un vencido | Clic | RT |
+| Puñal: va al cinto y solo sirve para rematar (por la espalda, desde arriba o ante un vencido) y cortar sogas; sale solo con el botón de atacar | Clic | RT |
 | Beber elixir | R | LB |
 | Silbar a un guardia (canto primero) o dar órdenes (los demás cantos) | G | Cruceta abajo |
 | Pausa | Esc | Start |
 
-En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y los botones aparecen en pantalla.
+En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y los botones se juntan en la esquina inferior derecha: el arma en el rincón y el escudo, esquivar, cambiar de arma y saltar en arco a su alrededor. También se apunta sin soltar el botón del arma; si el pulgar llega al canto, la vista sigue girando.
 
 ## Cómo está hecho
 
