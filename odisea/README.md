@@ -117,7 +117,7 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 - `src/datos/corcel.js`: los caballos de los carros. Se esculpen con `tools/corcel.mjs`.
 - `src/datos/movimiento.js`: movimientos capturados, preparados con `tools/movimiento.mjs`.
 - `src/datos/frases.js`: lo que se grita en combate, solo en subtítulos.
-- `src/datos/voces.js`: las grabaciones de las cinemáticas, narrador y personajes. Se hacen con `tools/frases.mjs` y `tools/voces.py`; si cambias una frase, hay que volver a grabarla. Cada plano dura al menos lo que se dice en él.
+- `src/datos/voces.js`: las grabaciones de las cinemáticas, narrador y personajes. Se hacen con `tools/frases.mjs` y `tools/voces.py` (Odiseo y Polifemo pasan además por la mesa de mezclas de `tools/mesa.py`); si cambias una frase, hay que volver a grabarla. Cada plano dura al menos lo que se dice en él.
 - `src/juego/guerra.js`, `tropa.js`, `ordenes.js` y `comandante.js`: el canto segundo, los hombres de Odiseo, las órdenes y el duelo final.
 - `src/juego/saqueo.js`, `carro.js`, `carros.js` y `cine3.js`: el canto tercero, los carros y sus cinemáticas. Ísmaro se carga la primera vez que se entra.
 - `src/juego/loto.js`, `loteros.js`, `jabali.js` y `cine4.js`: el canto cuarto, los guardianes, los hechizados, Leteo y el jabalí. La isla también se carga al entrar.
@@ -136,6 +136,6 @@ Las manos de Odiseo y las caras parten de [MHR](https://github.com/facebookresea
 
 Movimiento: parte de los clips viene de [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0 1.0) y parte de la base de captura de movimiento de Carnegie Mellon, de uso libre. *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
 
-Voces: son sintéticas, generadas con el modelo [Supertonic 3](https://github.com/supertone-inc/supertonic) (código con licencia MIT, modelo con licencia OpenRAIL-M). No imitan a ninguna persona.
+Voces: son sintéticas y no imitan a ninguna persona. Odiseo y Polifemo están hechos con [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (código y modelo con licencia Apache-2.0), con gargantas inventadas a partir de una descripción escrita; el narrador y los demás personajes, con [Supertonic 3](https://github.com/supertone-inc/supertonic) (código con licencia MIT, modelo con licencia OpenRAIL-M).
 
 De terceros: [three.js](https://threejs.org) (licencia MIT, en `vendor/`) y las tipografías GFS Didot y GFS Neohellenic (licencia OFL, en `fuentes/`).

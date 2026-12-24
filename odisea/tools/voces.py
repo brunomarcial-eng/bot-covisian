@@ -5,6 +5,7 @@
 # $VOCES es una carpeta de trabajo con narrador/ (sherpa-onnx-supertonic-3-tts-int8-2026-05-11) y oido/
 # (sherpa-onnx-whisper-base), las dos de las descargas de k2-fsa/sherpa-onnx. Hace falta ffmpeg y
 # pip install sherpa-onnx numpy scipy soundfile
+# Odiseo (od) y Polifemo (pf) ya no salen de aquí: se graban con Qwen3-TTS, pasan por mesa.py y se dejan en $VOCES/elenco con el mismo nombre.
 # De cada frase se graban varias tomas, se escuchan con el reconocedor y se guarda la que mejor se entiende.
 import sys, os, re, json, base64, subprocess, unicodedata, zlib
 import numpy as np, soundfile as sf, sherpa_onnx as so
