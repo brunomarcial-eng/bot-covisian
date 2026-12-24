@@ -74,6 +74,8 @@ const RM = [[0.56, 0], [0.55, 0], [0.92, 0], [0.86, 0], [0.60, 0], [0.33, 1], [0
 const COL = ['#a37050', '#1a1210', '#6d6252', '#4a1a14', '#3a2417', '#8f6338', '#4a2c16', '#b9a884', '#80592f', '#d9ad5c'];
 // Las rellena materiales.js para no crear una dependencia circular.
 export const uMundoRef = {};
+// Dentro de la cueva no llega el sol y el cielo apenas: uCueva es la elipse de la sala (centro x z, semiejes); con semieje 0, no hay cueva
+export const CUEVA = `uniform vec4 uCueva; float enCueva(vec3 p){ if(uCueva.z<=0.) return 0.; float d=length((p.xz-uCueva.xy)/uCueva.zw), k=max(smoothstep(1.17,1.09,d),smoothstep(5.6,4.9,abs(p.x-uCueva.x))*step(uCueva.y,p.z)); return k*smoothstep(-20.,-31.,p.z)*step(p.y,24.); }`;
 export const uGlobal = { uBorde: { value: 1 }, uTiempo: { value: 0 }, uDetalle: { value: 1 }, uRelleno: { value: 1 } };
 
 // Ruido en una textura 3D con mipmaps: valor en alfa y pendiente en rgb. Al no calcular el relieve
@@ -211,7 +213,7 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0, la
       .replace('#include <project_vertex>', '#include <project_vertex>\n vMunP=(modelMatrix*vec4(transformed,1.)).xyz;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol=vec4(aColor.rgb*1.992,aColor.a); vMat=aMat.x; vOjo=aMat.x>.5&&aMat.x<1.5?hebra:aMat.yzw/255.; vRest=position; vPiel=aUv;')
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n vec3 hebra=aMat.yzw/127.5-1.;\n#ifdef USE_SKINNING\n hebra=(skinMatrix*vec4(hebra,0.)).xyz;\n#endif\n hebra=normalMatrix*hebra;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uBlason,uPielR,uPielC; uniform vec2 uPielE; varying highp vec2 vPiel; uniform float uEsc,uZig; uniform vec3 uPal[10]; uniform vec2 uRM[10]; uniform float uSangre,uFlash,uTiempo,uDetalle,uBorde,uRelleno; varying vec4 vCol; varying float vMat; varying highp vec3 vRest; varying vec3 vMunP; varying vec3 vOjo; float gEspec=1.,gHoja=0.,gAlfa=1.; vec3 gHebra=vec3(0.); uniform vec3 uLuzP[2],uLuzC[2],uDinP[3],uDinC[3];\n${RUIDO}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${CUEVA} uniform sampler2D uBlason,uPielR,uPielC; uniform vec2 uPielE; varying highp vec2 vPiel; uniform float uEsc,uZig; uniform vec3 uPal[10]; uniform vec2 uRM[10]; uniform float uSangre,uFlash,uTiempo,uDetalle,uBorde,uRelleno; varying vec4 vCol; varying float vMat; varying highp vec3 vRest; varying vec3 vMunP; varying vec3 vOjo; float gEspec=1.,gHoja=0.,gAlfa=1.; vec3 gHebra=vec3(0.); uniform vec3 uLuzP[2],uLuzC[2],uDinP[3],uDinC[3];\n${RUIDO}`)
       .replace('#include <color_fragment>', `${PATRON}
         float sg=smoothstep(.62-.3*uSangre,.70-.3*uSangre,n3(q*14.)*.7+n3(q*47.)*.3)*step(.01,uSangre)*(mt>9?.35:1.); bas=mix(bas,vec3(.055,.004,.003),sg*.9); rug=mix(rug,.28,sg);
         diffuseColor.rgb=bas; gEspec=espec;
@@ -224,7 +226,7 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0, la
       .replace('#include <normal_fragment_maps>', `#if DETALLE>0
         { vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition); vec3 gt=gr*cerca+gm*medio; float hx=dot(gt,qx)+hh.x,hy=dot(gt,qy)+hh.y; vec3 r1=cross(dpy,normal),r2=cross(normal,dpx); float det=dot(dpx,r1); normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)*1.3); }
         #endif`)
-      .replace('#include <lights_fragment_end>', `{ IncidentLight hz; hz.visible=true; irradiance*=uRelleno;
+      .replace('#include <lights_fragment_end>', `{ IncidentLight hz; hz.visible=true; irradiance*=uRelleno; float kC=enCueva(vMunP); reflectedLight.directDiffuse*=1.-kC; reflectedLight.directSpecular*=1.-kC; irradiance*=1.-.80*kC; radiance*=1.-.72*kC;
           #ifdef USE_ENVMAP
           { vec3 rf=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix); radiance*=mix(1.,mix(.34,1.55,smoothstep(-.35,.30,rf.y)),metalnessFactor); } // el suelo oscuro y el cielo claro dibujan la forma del metal
           radiance=mix(radiance,vec3(dot(radiance,vec3(.45,.40,.15)))*vec3(1.20,1.,.68)*1.6,gHoja*.72); // la hoja pulida destella más clara que el resto

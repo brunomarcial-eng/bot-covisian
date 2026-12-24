@@ -4,10 +4,12 @@ import { Pantalla } from './nucleo/pantalla.js';
 import { creaMundo } from './mundo/mundo.js';
 import { creaIsmaro, baseNav } from './mundo/ismaro.js';
 import { creaLoto } from './mundo/loto.js';
+import { creaCiclope } from './mundo/ciclope.js';
 import { Imagen, CALIDADES } from './graficos/imagen.js';
 import { uMundo } from './graficos/materiales.js';
 import { cargaPiezas, uGlobal } from './personajes/modelo.js';
 import { cargaJabalies } from './personajes/jabali.js';
+import { cargaCiclope } from './personajes/ciclope.js';
 import { cargaCorceles } from './personajes/corcel.js';
 import { Entrada } from './nucleo/entrada.js';
 import { Sonido } from './nucleo/sonido.js';
@@ -55,11 +57,12 @@ class Juego {
   // Cada isla se levanta la primera vez que hace falta. Troya se queda siempre; de las islas, solo una a la vez en memoria
   suelta(n) { const M = this.mundos[n]; if (!M) return; if (this.M === M) this.usaMundo(1); delete this.mundos[n]; if (n === 3) this.guion.saqueo = null; else this.guion.loto = null; M.raiz.removeFromParent(); M.raiz.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
   async levanta(n, avisa = () => {}) {
-    if (n < 3 || this.mundos[n]) return; this.suelta(n === 3 ? 4 : 3); if (n === 3) return this.levantaIsmaro(avisa);
+    if (n < 3 || this.mundos[n]) return; for (const k of [3, 4, 5]) this.suelta(k); if (n === 3) return this.levantaIsmaro(avisa); if (n === 5) return this.levantaCiclope(avisa);
     await cargaJabalies(); const M = await creaLoto(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -123, 60, 0.5, M.bases); avisa(0.96, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); nav.construye(); M.nav = nav; M.raiz.visible = false; this.mundos[4] = M;
   }
   async levantaIsmaro(avisa) { await cargaCorceles(); const M = await creaIsmaro(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -79, 60, 0.5, baseNav); avisa(0.96, 'Formando a los hombres'); await new Promise((r) => setTimeout(r)); for (const h of M.hojas) h.col.activa = false; nav.construye(); for (const h of M.hojas) h.col.activa = true; nav.repasa(-3, 3, -21, -18.5); M.nav = nav; M.raiz.visible = false; this.mundos[3] = M; }
-  usaMundo(n) { const M = this.mundos[n]; if (this.M === M) return; this.guion.borra(); this.guion.guerra.sale(); const V = this.M; V.raiz.visible = false; V.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.M = M; M.raiz.visible = true; this.col = M.col; this.horno = M.horno; this.nav = M.nav; this.cielo.mar = M.mar; M.fuego.pon(M.llamas); if (this.cielo.actual) this.cielo.aplica(this.cielo.actual); }
+  async levantaCiclope(avisa) { await cargaCiclope(); const M = await creaCiclope(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -32, 32, -70, 56, 0.5, M.bases); avisa(0.96, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); nav.construye(); M.nav = nav; M.raiz.visible = false; this.mundos[5] = M; }
+  usaMundo(n) { const M = this.mundos[n]; if (this.M === M) return; this.guion.borra(); this.guion.guerra.sale(); const V = this.M; V.raiz.visible = false; V.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.M = M; M.raiz.visible = true; this.col = M.col; this.horno = M.horno; this.nav = M.nav; this.cielo.mar = M.mar; uMundo.uCueva.value.set(...(M.cueva || [0, 0, 0, 0])); M.fuego.pon(M.llamas); if (this.cielo.actual) this.cielo.aplica(this.cielo.actual); }
   // Si se llega andando hasta los pies de alguien, aunque esté más alto (terrazas y cuestas de Ísmaro)
   alcanzable(g) { const { nav } = this; if (!g || this.M.n < 3) return false; const k = nav.i(g.p.x, g.p.z); return k >= 0 && !!nav.lib[k] && Math.abs(nav.h[k] - g.p.y) < 0.9; }
   tamano() { const w = innerWidth, h = innerHeight; this.im.tamano(w, h); this.hud.tamano(w, h); this.cam.aspect = w / h; this.fov = w < h ? 80 : 66; if (!this.cine.activa) this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); this.fx.u.uAlto.value = this.im.H; this.M.fuego.chispas.material.uniforms.uAlto.value = this.im.H; this.M.ceniza.paso(0, this.im.H); }
@@ -172,7 +175,7 @@ class Juego {
     if (!this.cine.activa) { if (this.escenaMenu) this.camaraMenu(); else this.camara(dtr); }
     if (this.brazos.sentado) this.pegaAlCaballo(); this.brazos.visible = !this.escenaMenu && ju.vivo && (!this.cine.activa || !!this.brazos.sentado) && !(this.cine.activa && !this.adentro); if (this.brazos.visible) { this.brazos.paso(dt); this.luzBrazos(dt); }
     // luces móviles más próximas
-    const c = this.cam.position, L = this.lucesDin.filter((l) => l.on !== false && (this.noche || l.dia)).map((l) => [l, (l.x - c.x) ** 2 + (l.y - c.y) ** 2 + (l.z - c.z) ** 2]).sort((a, b) => a[1] - b[1]); for (let i = 0; i < 3; i++) { const l = L[i]?.[0], C = uMundo.uDinC.value[i]; if (l) { const f = l.f * (0.9 + 0.1 * Math.sin(this.t * 11 + i * 2) * Math.sin(this.t * 7.3)); uMundo.uDinP.value[i].set(l.x, l.y, l.z); l.c ? C.set(f * l.c[0], f * l.c[1], f * l.c[2]) : C.set(f, f * 0.5, f * 0.185); } else C.set(0, 0, 0); }
+    const c = this.cam.position, L = this.lucesDin.filter((l) => l.on !== false && (this.noche || l.dia || M.interior?.(l) > 0.1)).map((l) => [l, (l.x - c.x) ** 2 + (l.y - c.y) ** 2 + (l.z - c.z) ** 2]).sort((a, b) => a[1] - b[1]); for (let i = 0; i < 3; i++) { const l = L[i]?.[0], C = uMundo.uDinC.value[i]; if (l) { const f = l.f * (0.9 + 0.1 * Math.sin(this.t * 11 + i * 2) * Math.sin(this.t * 7.3)); uMundo.uDinP.value[i].set(l.x, l.y, l.z); l.c ? C.set(f * l.c[0], f * l.c[1], f * l.c[2]) : C.set(f, f * 0.5, f * 0.185); } else C.set(0, 0, 0); }
     // la flota cabecea
     if (M.flota.visible) for (const n of M.flota.children) { const f = n.userData.f; n.position.y = n.userData.y + Math.sin(this.t * 0.7 + f) * 0.35; n.rotation.z = Math.sin(this.t * 0.55 + f) * 0.05; }
     this.sonidos(comb.length, sos || det > 0.36, dtr); if (!this.escenaMenu) this.hud.paso(dtr); this.marcaJuego();
@@ -194,7 +197,7 @@ class Juego {
   }
   dibuja() {
     const u = this.im.u, ju = this.jug, c = this.cam, cada = this.cal.sombraCada || 1; if (cada > 1) { this.r.shadowMap.autoUpdate = false; this.r.shadowMap.needsUpdate = (this.nCuadro = (this.nCuadro || 0) + 1) % cada === 0 || this.cine.activa; } if (!this.cine.activa) { const den = this.dentro && !this.escenaMenu; this.cielo.radioSombra(den ? 5 : this.cal.radioSombra); this.haces.pon(this.cielo, den ? 0.9 : 0); } c.updateMatrixWorld(); const e = c.matrixWorld.elements, q = this.cielo.radio * 0.42; if (this.adentro) this.cielo.sigue(this.adentro.position.x, this.adentro.position.y + 5.4, this.adentro.position.z); else this.cielo.sigue(c.position.x - e[8] * q, c.position.y - (this.cine.activa ? 0 : 1), c.position.z - e[10] * q); this.M.mar.visible = this.adentro ? false : true;
-    let ex = this.cielo.exposicion; if (this.adentro) ex *= 1.75; else if (this.dentro && !this.escenaMenu) ex *= 1.75; else if (!this.cine.activa && !this.escenaMenu) ex *= this.batalla ? mezcla(1.42, 1.0, suave(0.10, 0.6, ju.vis)) : mezcla(1.28, 0.94, suave(0.15, 0.7, ju.vis)); this.exp = acerca(this.exp, ex, this.cine.activa ? 30 : 2.2, this.dtr || 0.016); u.uExp.value = this.exp; u.uFundido.value = limita(this.fundido); u.uDano.value = this.escenaMenu || this.cine.activa ? 0 : limita(ju.dano + (ju.vida < 30 ? 0.25 : 0)); u.uFoco.value = this.cine.activa ? 0 : ju.foco * 0.7; u.uOlvido.value = this.escenaMenu ? 0 : limita(this.olvidoC ?? (this.cine.activa ? 0 : this.olvido || 0)); u.uSat.value = this.cine.activa || this.escenaMenu ? 1 : !ju.vivo ? 0.25 : mezcla(0.45, 1, limita(ju.vida / 38)); this.im.dibuja(this.M.escena, c, this.brazos.visible ? this.brazos : null, this.t);
+    let ex = this.cielo.exposicion; const kI = this.M.interior ? this.M.interior(c.position) : 0; if (this.M.interior) { const q = this.cielo.actual, f = this.M.escena.fog, o = 1 - 0.92 * kI; f.color.copy(q.nie).multiplyScalar(o); f.density = mezcla(q.den, 0.010, kI); uMundo.uNieblaLuz.value.set(q.nieL.r * o, q.nieL.g * o, q.nieL.b * o); ex *= mezcla(1, 1.45, kI); } if (this.adentro) ex *= 1.75; else if (this.dentro && !this.escenaMenu) ex *= 1.75; else if (!this.cine.activa && !this.escenaMenu) ex *= this.batalla ? mezcla(1.42, 1.0, suave(0.10, 0.6, ju.vis)) : mezcla(1.28, 0.94, suave(0.15, 0.7, ju.vis)); this.exp = acerca(this.exp, ex, this.cine.activa ? 30 : 2.2, this.dtr || 0.016); u.uExp.value = this.exp; u.uFundido.value = limita(this.fundido); u.uDano.value = this.escenaMenu || this.cine.activa ? 0 : limita(ju.dano + (ju.vida < 30 ? 0.25 : 0)); u.uFoco.value = this.cine.activa ? 0 : ju.foco * 0.7; u.uOlvido.value = this.escenaMenu ? 0 : limita(this.olvidoC ?? (this.cine.activa ? 0 : this.olvido || 0)); u.uSat.value = this.cine.activa || this.escenaMenu ? 1 : !ju.vivo ? 0.25 : mezcla(0.45, 1, limita(ju.vida / 38)); this.im.dibuja(this.M.escena, c, this.brazos.visible ? this.brazos : null, this.t);
   }
 }
 import { iluminaPersonaje as iluminaB } from './juego/guardia.js';
