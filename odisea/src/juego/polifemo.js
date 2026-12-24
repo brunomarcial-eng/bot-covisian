@@ -49,7 +49,7 @@ export class Polifemo extends Andante {
   suena(n, vol = 1, tono = 1, o = this.cabeza()) { this.J.son.toca(n, { x: o.x, y: o.y, z: o.z, vol, tono, ref: 13, max: 150 }); }
   ruge(vol = 1, tono = 1, boca = 1.2) { this.suena('rugido', vol, tono); this.ani.grita(boca); }
   di() {} despierta() {} alerta() {} preso() {} rematado() {}
-  pon(m, op = {}) { if (this.modo === 'tiene' && m !== 'tiene') this.suelta(); this.modo = m; this.tM = 0; this.mo = op; this.hizo = false; if (m !== 'golpe') this.para(); return this; }
+  pon(m, op = {}) { if (this.modo === 'tiene' && m !== 'tiene') this.suelta(); if (this.pena) { const r = this.pena; this.pena = null; if (m === 'golpe') this.pena = r; else this.tira(r, null, { x: r.g.position.x + az(2), z: r.g.position.z + az(2), T: 0.8, dano: 20 }); } this.modo = m; this.tM = 0; this.mo = op; this.hizo = false; if (m !== 'golpe') this.para(); return this; }
   para() { if (this.ani.enCurso) this.ani.para(); }
   // El guion lo pone a pelear, a caminar o a dormir
   pelea(op = {}) { this.estado = 'combate'; this.det = 1; Object.assign(this.puede, op); this.cd = Math.max(this.cd, 1); this.pon(this.ciego ? 'ciego' : 'caza'); }
@@ -165,7 +165,7 @@ export class Polifemo extends Andante {
   }
 
   // ------------------------------------------------------------ peñas
-  saca() { const M = this.J.M; let r = (M.penas || []).find((q) => !q.usa); if (!r) return null; r.usa = true; r.g.visible = true; r.e = 0; r.t = 0; r.g.scale.setScalar(this.op.pena || 1); this.penas.push(r); return r; }
+  saca() { const M = this.J.M; let r = (M.penas || []).find((q) => !q.usa); if (!r) return null; r.usa = true; r.g.visible = true; r.e = 0; r.t = 0; r.g.scale.setScalar(this.op.pena || 1); { const den = M.interior?.(this.p) > 0.3; r.mat.color.setHex(den ? 0x9a7c5e : 0xcfc4b2); r.mat.emissiveIntensity = den ? 1 : 0; } this.penas.push(r); return r; }
   guarda(r) { r.usa = false; r.g.visible = false; r.som.visible = false; const i = this.penas.indexOf(r); if (i >= 0) this.penas.splice(i, 1); }
   enManos(r) { const a = this.mano(0), c = this.mano(1); r.g.position.set((a.x + c.x) / 2, (a.y + c.y) / 2 + 0.25, (a.z + c.z) / 2); r.g.rotation.set(this.t, this.t * 0.7, 0); }
   tira(r, b, op = {}) {
@@ -217,8 +217,13 @@ export class Polifemo extends Andante {
   mueve(dt) {
     const { J, p } = this, A = this.ani, v = Math.hypot(this.vx, this.vz); if (v > 0.01) { p.x += this.vx * dt; p.z += this.vz * dt; if (this.estado === 'combate' || this.modo === 'camino') this.confina(); } p.y = acerca(p.y, (this.mo?.alto || 0) + this.sueloEn(p.x, p.z, p.y), 7, dt); this.coloca();
     if (J.batalla) for (const g of J.tropa.l) if (g.vivo && g.estado !== 'guion') for (const o of this.apoyos()) { const dx = g.p.x - o.x, dz = g.p.z - o.z, d = Math.hypot(dx, dz), R = o.r + 0.42; if (d < R && d > 0.01) { g.vx += dx / d * (R - d) * 60 * dt; g.vz += dz / d * (R - d) * 60 * dt; } }
-    const s = Math.sin(this.g), k = Math.cos(this.g), q = E * RITMO; A.paso(dt * RITMO, (this.vx * k - this.vz * s) / q, (this.vx * s + this.vz * k) / q, 0.2); const cam = J.cam.position; this.dc = Math.hypot(cam.x - p.x, cam.z - p.z); this.per.detalle(this.dc / 2.2, J.cal);
+    const s = Math.sin(this.g), k = Math.cos(this.g), q = E * RITMO; A.paso(dt * RITMO, (this.vx * k - this.vz * s) / q, (this.vx * s + this.vz * k) / q, 0.2); const cam = J.cam.position; this.dc = Math.hypot(cam.x - p.x, cam.z - p.z); this.per.detalle(this.dc / 2.2, J.cal); this.luces(dt);
     const f = Math.floor(A.fase * 2); if (f !== this.pisa) { this.pisa = f; if (v > 0.35) this.zancada(f & 1); }
+  }
+  // Dentro de la cueva lo alumbra el hogar desde abajo, y las paredes devuelven un poco de esa luz por el lado de quien mira
+  luces(dt) {
+    const { J, p } = this, u = this.per.u, C = u.uLuzC.value, P = u.uLuzP.value, k = J.M.interior?.(p) || 0, H = J.M.hogar.luz, w = 1 - Math.exp(-5 * dt), hx = J.M.hogar.x - p.x, hz = J.M.hogar.z - p.z, d2 = hx * hx + hz * hz, f = H?.on === false ? 0.1 : 1, a = k * f * 1.9 / (1 + d2 / 46), b = k * (0.16 + 0.34 * f / (1 + d2 / 120)); const cam = J.cam.position, dx = cam.x - p.x, dz = cam.z - p.z, d = Math.hypot(dx, dz) || 1;
+    P[0].set(J.M.hogar.x, p.y + 0.9, J.M.hogar.z); P[1].set(cam.x - dz / d * 3, cam.y + 1.8, cam.z + dx / d * 3); C[0].x += (1.0 * a - C[0].x) * w; C[0].y += (0.50 * a - C[0].y) * w; C[0].z += (0.18 * a - C[0].z) * w; C[1].x += (0.80 * b - C[1].x) * w; C[1].y += (0.62 * b - C[1].y) * w; C[1].z += (0.46 * b - C[1].z) * w;
   }
   zancada(s) { const { J } = this, o = this.punto(s ? 16 : 13), d = Math.hypot(J.jug.p.x - o.x, J.jug.p.z - o.z); if (this.callado) return; J.son.toca('pisoton', { x: o.x, y: this.p.y, z: o.z, vol: 0.75, tono: 1.15, ref: 12, max: 150 }); J.fx.polvo(o.x, this.p.y, o.z, 6, 1.5); J.jug.tiembla(0.085 * suave(34, 3, d)); this.alPisar?.(o, d); }
 }

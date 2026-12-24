@@ -79,7 +79,7 @@ export class Brazos {
     P[a] = mezcla(P[a], -G[0], w); P[a + 1] = mezcla(P[a + 1], 0.38 + G[1], w); P[a + 2] = mezcla(P[a + 2], 0.095 + G[2], w); P[b] = mezcla(P[b], -D[0], w); P[b + 1] = mezcla(P[b + 1], D[1], w); P[b + 2] = mezcla(P[b + 2], D[2], w);
   }
   paso(dt) {
-    const { J, P, A } = this, ju = J.jug; this.reloj += dt; let obj = BAJA, k = 9, acc = null, t = 0; const m = ju.modo;
+    const { J, P, A } = this, ju = J.jug; this.reloj += dt; let obj = BAJA, k = 9, acc = null, t = 0; const m = ju.modo === 'cogido' ? 'pie' : ju.modo;
     // el arma solo cambia cuando las manos están abajo
     if (ju.arma !== this.arma) { this.oculta = Math.min(1, this.oculta + dt * 15); if (this.oculta >= 1) this.arma = ju.arma; } else this.oculta = Math.max(0, this.oculta - dt * 10);
     const esp = this.arma === 'espada', arc = this.arma === 'arco', lan = this.arma === 'lanza'; let verL = lan && !(ju.at?.d.tiro && ju.at.hecho), verE = esp, verP = false, verA = arc, tira = null, fle = false; const F = m === 'pie' || m === 'guion' ? J.enFaena : null, quiere = (J.usando || F) && m !== 'remate'; if (F) this.uF = F; else if (quiere) this.uF = null; this.tF = limita(this.tF + (quiere ? dt : -dt) / 0.15); if (m !== 'pie' && m !== 'guion') this.tF = 0; const usa = this.tF > 0.5, fa = usa && this.uF?.f; this.tU = usa ? (this.tU || 0) + dt : 0;
