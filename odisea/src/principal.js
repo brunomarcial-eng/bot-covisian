@@ -79,7 +79,7 @@ class Juego {
   duraVoz(q, t) { return this.voces.dura(QUIEN[q], t) || 0; }
   dicen(q, t) {
     const cine = this.cine.activa, m = { Odiseo: 'odiseo', Diomedes: 'diomedes', Epeo: 'epeo', 'Neoptólemo': 'neoptolemo', Troyano: 'aldeano', 'Deífobo': 'comandante', Menelao: 'menelao', Eufemo: 'eufemo', 'Marón': 'maron', Cautivo: 'cautivo', 'Euríloco': 'griegoB', Polites: 'griegoB', 'Elpénor': 'hechizado' }[q], V = this.voces; let h = null, v = QUIEN[q];
-    if (this.batalla && !cine) h = this.tropa.l.find((g) => g.nombre === q) || ((q === 'Deífobo' || q === 'Eufemo') && this.jefe) || null; if (!h && !cine && q === 'Capitán') h = this.jefe; const op = { tipo: 'dialogo', eco: this.adentro ? 0.25 : 0.5 }; if (h) { if (h.voz) v = h.voz; if (!this.cine.activa) Object.assign(op, h.cabeza(), { ref: 9, max: 90 }); }
+    if (this.batalla && !cine) h = this.tropa.l.find((g) => g.nombre === q) || ((q === 'Deífobo' || q === 'Eufemo') && this.jefe) || null; if (!h && !cine && q === 'Capitán') h = this.jefe; if (q === 'Polifemo') h = cine ? this.gigante : this.guion.guerra.pol; const op = { tipo: 'dialogo', eco: this.adentro ? 0.25 : 0.5 }; if (h) { if (h.voz) v = h.voz; if (!this.cine.activa) Object.assign(op, h.cabeza(), { ref: 9, max: 90 }); }
     const d = V.di(v, t, op), s = d || Math.min(3, 0.3 + t.length * 0.055), b = d ? V.boca(v, t) : null; if (h) h.ani.habla(s, b); else if (m) { const c = this.cam.position, L = this.figurantes.filter((f) => f.per.nombre === m).sort((x, y) => Math.hypot(x.p.x - c.x, x.p.z - c.z) - Math.hypot(y.p.x - c.x, y.p.z - c.z)); L[0]?.ani.habla(s, b); } return d;
   }
   // Ísmaro se carga la primera vez que se pisa; mientras, la pantalla de carga

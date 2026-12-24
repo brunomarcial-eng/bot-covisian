@@ -13,10 +13,11 @@ from scipy.ndimage import uniform_filter1d
 V = os.environ.get('VOCES', 'voces'); M = V + '/narrador/'; P = V + '/oido/base-'; TOMAS = 6; T = V + '/elenco/'
 # Reparto: garganta del modelo, tono (1 = tal cual; mueve a la vez tono y timbre) y ritmo. Las gargantas 5, 6 y 9 distinguen
 # la z a la española; la 7 y la 8 sesean, así que sus personajes no tienen palabras con z, ce ni ci.
-ELENCO = {'na': (9, 1, .93), 'od': (0, .94, .92), 'eu': (8, .97, 1), 'po': (8, 1.08, 1.04), 'ma': (7, .95, .86), 'ef': (6, .92, .92), 'de': (7, 1.05, .95), 'me': (6, 1.06, .95), 'di': (6, 1.13, 1.02), 'el': (5, 1.16, .88), 'ep': (8, .90, .9), 'ne': (8, 1.12, 1.03), 't1': (5, 1.07, 1.04), 't3': (7, 1.12, 1.05)}
+ELENCO = {'na': (9, 1, .93), 'od': (0, .94, .92), 'eu': (8, .97, 1), 'po': (8, 1.08, 1.04), 'ma': (7, .95, .86), 'ef': (6, .92, .92), 'de': (7, 1.05, .95), 'me': (6, 1.06, .95), 'di': (6, 1.13, 1.02), 'el': (5, 1.16, .88), 'ep': (8, .90, .9), 'ne': (8, 1.12, 1.03), 't1': (5, 1.07, 1.04), 't3': (7, 1.12, 1.05), 'pf': (0, .76, .90), 'cc': (5, .74, .92)}
 
 # Odiseo tiene una garganta que no es de nadie: mezcla de la 6, la 9 y la 5, alejada del centro para que gane gravedad (la eligió el usuario entre tres)
-MEZCLAS = {'od': ({6: .35, 9: .45, 5: .2}, .35)}
+# Polifemo, otra mezcla que tampoco es de nadie, dos palmos más abajo: el tamaño se oye en la garganta
+MEZCLAS = {'od': ({6: .35, 9: .45, 5: .2}, .35), 'pf': ({6: .55, 5: .45}, .45)}
 def mezcla(q):
     b = open(M + 'voice.bin', 'rb').read(); f = np.frombuffer(b[48:], '<f4').astype(float); n = 10 * 50 * 256; t = f[:n].reshape(10, -1).copy(); d = f[n:].reshape(10, -1).copy(); W, al = MEZCLAS[q]; a = sum(w * t[i] for i, w in W.items()); t0 = t[:5].mean(0); d[0] = sum(w * d[i] for i, w in W.items()); t[0] = a + al * .8 * (a - t0); r = V + '/voz-' + q + '.bin'; open(r, 'wb').write(b[:48] + t.astype('<f4').tobytes() + d.astype('<f4').tobytes()); return r
 def motor(q=None):
@@ -44,6 +45,10 @@ def estudio(x, fs):
 # La voz del héroe: más pecho, un punto de aspereza y el eco corto de una sala de piedra
 def heroe(x, fs):
     x = campana(x, fs, 125, 3.5, .8); x = campana(x, fs, 330, -1.5, 1); x = campana(x, fs, 2700, 2.0, .9); r = np.sqrt(np.mean(x[np.abs(x) > .02] ** 2)); x = .75 * x + .25 * r * 2.2 * np.tanh(x / (r * 2.2)) * 1.25; e = np.random.default_rng(7); n = int(.42 * fs); h = e.normal(size=n) * np.exp(-np.arange(n) / fs / .085); h[:int(.011 * fs)] = 0; h = sosfilt(butter(1, [180, 3600], 'bp', fs=fs, output='sos'), h); h /= np.sqrt((h ** 2).sum()); y = np.concatenate([x, np.zeros(n)]); y = y + .13 * fftconvolve(y, h)[:len(y)]; y *= 10 ** (-19.6 / 20) / np.sqrt(np.mean(y[np.abs(y) > .02] ** 2)) ; p = np.abs(y).max(); y *= min(1, .93 / p); y = y[:len(x) + int(.22 * fs)]; m = int(.12 * fs); y[-m:] *= np.linspace(1, 0, m); return y
+# La voz de un gigante: mucho pecho, una octava de sombra por debajo, ronquera y la piedra de la cueva devolviéndola
+def gigante(x, fs, lejos=0):
+    x = campana(x, fs, 85, 5, .8); x = campana(x, fs, 240, -2, 1); x = campana(x, fs, 2300, 2.5, .8); r = np.sqrt(np.mean(x[np.abs(x) > .02] ** 2)); b = sosfiltfilt(butter(2, 170, 'lp', fs=fs, output='sos'), x); s = np.sign(b); c = np.cumsum(np.concatenate([[0], (s[1:] > 0) & (s[:-1] <= 0)])) % 2 * 2 - 1; sub = sosfiltfilt(butter(2, [38, 110], 'bp', fs=fs, output='sos'), b * c); x = .7 * x + .35 * r * 2 * np.tanh(x / (r * 1.6)) + .55 * sub
+    e = np.random.default_rng(11); n = int(.9 * fs); h = e.normal(size=n) * np.exp(-np.arange(n) / fs / .19); h[:int(.024 * fs)] = 0; h = sosfilt(butter(1, [120, 2600], 'bp', fs=fs, output='sos'), h); h /= np.sqrt((h ** 2).sum()); y = np.concatenate([x, np.zeros(n)]); y = y * (1 - .35 * lejos) + (.20 + .22 * lejos) * fftconvolve(y, h)[:len(y)]; y *= 10 ** (-19.2 / 20) / np.sqrt(np.mean(y[np.abs(y) > .02] ** 2)); y = .93 * np.tanh(y / .93); y = y[:len(x) + int(.45 * fs)]; m = int(.35 * fs); y[-m:] *= np.linspace(1, 0, m); return y
 clave = lambda f: '%s-%08x-%d' % (f['q'], zlib.crc32(f['t'].encode()), len(f['t']))
 def graba(k=0, n=1):
     os.makedirs(T, exist_ok=True); L = [f for f in json.load(open(V + '/frases.json')) if not os.path.exists(T + clave(f) + '.json')][int(k)::int(n)]
@@ -52,7 +57,7 @@ def graba(k=0, n=1):
     for f in L:
         m = None; q = f['q'] if f['q'] in MEZCLAS else None; t = ts.get(q) or ts.setdefault(q, motor(q))
         for i in range(TOMAS):
-            x, fs = di(t, f['t'], f['q'], .02 * (i % 3 - 1)); x = estudio(x, fs); x = heroe(x, fs) if f['q'] == 'od' else x; o = oye(x); e = error(f['t'], o) + .02 * max(0, len(x) / fs - f['s'] - .4)
+            x, fs = di(t, f['t'], f['q'], .02 * (i % 3 - 1)); x = estudio(x, fs); x = heroe(x, fs) if f['q'] == 'od' else gigante(x, fs, f['q'] == 'cc') if f['q'] in ('pf', 'cc') else x; o = oye(x); e = error(f['t'], o) + .02 * max(0, len(x) / fs - f['s'] - .4)
             if m is None or e < m[0] - 1e-6: m = (e, x, o)
             if m[0] < 1e-6: break
         sf.write(T + clave(f) + '.wav', m[1], fs); json.dump({**f, 'e': m[0], 'o': m[2], 'd': len(m[1]) / fs}, open(T + clave(f) + '.json', 'w')); print(f['q'], round(m[0], 2), round(len(m[1]) / fs, 2), 'de', f['s'], 's |', m[2], flush=True)
