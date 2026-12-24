@@ -37,6 +37,18 @@ export class Remolino {
   quita() { this.m.parent?.remove(this.m); this.m.material.dispose(); }
 }
 
+// Una columna de humo lejana: sube, se deshilacha y se tuerce con el viento
+export class Columna {
+  constructor(escena, op = {}) {
+    const g = new THREE.PlaneGeometry(1, 1, 1, 24).translate(0, 0.5, 0); this.u = { uT: { value: 7 }, uA: { value: op.a ?? 0.6 }, uC: { value: new THREE.Color(...(op.color || [0.30, 0.29, 0.30])) }, uTam: { value: new THREE.Vector3(op.r || 5, op.h || 60, op.tuerce ?? 0.35) } };
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: this.u, vertexShader: `uniform float uT; uniform vec3 uTam; varying vec2 vU; void main(){ vU=uv; float y=uv.y; vec4 c=modelMatrix*vec4(0.,0.,0.,1.); vec3 l=normalize(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])); float r=uTam.x*(.12+.88*pow(y,.8)); c.xyz+=l*(position.x*2.*r+uTam.y*uTam.z*y*y+uTam.x*.35*sin(y*7.-uT*.35)*y); c.y+=y*uTam.y; gl_Position=projectionMatrix*viewMatrix*c; }`, fragmentShader: `varying vec2 vU; uniform float uT,uA; uniform vec3 uC; uniform vec3 uTam; float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      void main(){ float x=(vU.x-.5)*2.,y=vU.y,e=uTam.y/uTam.x*.22; vec2 q=vec2(x*1.3,y*e*2.4-uT*.42); float f=n(q)*.5+n(q*2.3+3.1)*.3+n(q*5.1-1.7)*.2; float b=smoothstep(1.,.15,abs(x+(f-.5)*.9)); float a=b*smoothstep(.22+.30*y,.72,f+.22*(1.-y))*smoothstep(0.,.03,y)*smoothstep(1.,.35,y); gl_FragColor=vec4(uC*(.82+.4*f),a*uA); }` }));
+    this.m.frustumCulled = false; this.m.renderOrder = 5; this.m.position.set(op.x || 0, op.y || 0, op.z || 0); escena.add(this.m);
+  }
+  paso(dt) { this.u.uT.value += dt; }
+  quita() { this.m.parent?.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); }
+}
+
 // El odre: la piel de un buey de nueve años. Se hincha con cada viento, y con ellos dentro no para quieto. El cuello queda en el origen, hacia +y
 const PERFIL = [[0.050, 0.06], [0.074, 0.05], [0.060, 0.02], [0.046, -0.02], [0.050, -0.07], [0.095, -0.13], [0.185, -0.22], [0.275, -0.34], [0.325, -0.48], [0.335, -0.62], [0.300, -0.76], [0.220, -0.88], [0.110, -0.96], [0.0, -0.985]], LN = 22;
 // Piel de buey: pelo corto a mechones, manchas y costuras de tripa

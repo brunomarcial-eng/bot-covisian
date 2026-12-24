@@ -42,7 +42,7 @@ export class Lestrigon extends Polifemo {
     super.m_caza(dt);
   }
   m_golpe(dt) {
-    if (this.ac !== 'arroja') { super.m_golpe(dt); return; } const A = this.ani, D = ACCIONES.arroja; if (A.enCurso !== 'arroja') { this.cd = 1.4 + Math.random() * 1.2; this.pon('caza'); return; } this.frena(dt); if (this.obj && A.t < D.golpe - 0.1) { this.vira(this.haciaBl(this.obj).a, 4, dt, 2.2); A.foco = this.foco(this.obj); } if (!this.hizo && A.t >= D.golpe) { this.hizo = true; this.arpon(this.obj); }
+    if (this.ac !== 'arroja') { super.m_golpe(dt); return; } const A = this.ani, D = ACCIONES.arroja; if (A.enCurso !== 'arroja') { if (this.alAcabar?.('arroja')) return; this.cd = 1.4 + Math.random() * 1.2; this.pon('caza'); return; } this.frena(dt); if (this.obj && A.t < D.golpe - 0.1) { this.vira(this.haciaBl(this.obj).a, 4, dt, 2.2); A.foco = this.foco(this.obj); } if (!this.hizo && A.t >= D.golpe) { this.hizo = true; this.arpon(this.obj); }
   }
   arpon(b) {
     const { J, p } = this, o = this.mano(1), vel = 26, q = b.p, D = hyp(q.x - o.x, q.z - o.z), t = D / vel, er = (b === J.jug ? J.dif.punteria : 1) * (0.25 + D * 0.018), tx = q.x + (b.v?.x || 0) * t * 0.5 + az(er), tz = q.z + (b.v?.z || 0) * t * 0.5 + az(er), ty = (b.ojos ? b.ojos() - 0.45 : q.y + 1) + 4.9 * t * t + az(er * 0.6), dx = tx - o.x, dy = ty - o.y, dz = tz - o.z, l = hyp(dx, dy, dz) || 1; const f = J.flechas.dispara('lanza', o.x, o.y, o.z, dx / l, dy / l, dz / l, vel, 30 * J.dif.dano, this); f.arpon = true; f.m.scale.setScalar(1.35); this.arma.visible = false; this.tArp = 3.4; J.son.toca('silbido', { x: o.x, y: o.y, z: o.z, vol: 1, tono: 0.55, ref: 9 }); this.suena('grunido', 1, 0.8); void p; J.hud.pista('arpon');
@@ -50,7 +50,7 @@ export class Lestrigon extends Polifemo {
 
   // ------------------------------------------------------------ daño
   recibe(dano, x, z, op = {}) {
-    if (!this.vivo) return; const { J } = this, mio = !op.de; if (this.estado !== 'combate') { this.alProvocar?.(op); return; }
+    if (!this.vivo) return; const { J } = this, mio = !op.de; if (this.estado !== 'combate') { this.alProvocar?.(op, dano, x, z); return; }
     if (op.flecha) {
       const h = op.cab ? 4 : op.p ? this.cual(op.p) : 1; if (this.modo === 'golpe' && this.ac === 'cicArroja' && !this.hizo && this.pena && h > 2 && h < 11) { this.rocaEncima(mio); return; }
       const q = op.p || this.cabeza(), l = hyp(x - q.x, z - q.z) || 1; J.fx.sangre(q.x, q.y, q.z, (x - q.x) / l * 0.6, 0.4, (z - q.z) / l * 0.6, 9); if (op.lanza) dano *= 1.15; if (this.modo === 'rodilla') { this.enCabeza(dano * (op.cab ? 1 : 0.6), mio); return; } this.gasta(dano * (op.cab ? 0.40 : 0.60), mio); return;
@@ -61,11 +61,11 @@ export class Lestrigon extends Polifemo {
   // La roca se le va de las manos: le cae a él, y a quien tenga al lado
   rocaEncima(mio) {
     const { J, p } = this, r = this.pena, s = Math.sin(this.g), c = Math.cos(this.g); this.pena = null; this.hizo = true; this.para(); this.modo = 'quieto'; this.mo = {}; this.estado = 'guion'; this.suena('rugido', 1, 1.2); this.ani.grita(1.2); J.frena(0.28);
-    this.tira(r, null, { x: p.x + s * 0.5, z: p.z + c * 0.5, y: this.sueloEn(p.x, p.z, p.y), T: 0.55, dano: 0 }); J.luego(0.16, () => { if (!this.vivo) return; if (mio) { J.cuenta.aplastados = (J.cuenta.aplastados || 0) + 1; J.gloria(40, 'Aplastado por su roca'); J.hud.visto('aplasta'); } for (const g of J.guardias) if (g !== this && g.vivo && g.k.gigante && g.estado === 'combate' && hyp(g.p.x - p.x, g.p.z - p.z) < 3.4) g.gasta(60, mio); this.muere({ dx: -s, dz: -c, f: 0.7, baja: 1.8 }, { de: mio ? null : J.tropa.l[0] }); });
+    this.tira(r, null, { x: p.x + s * 0.5, z: p.z + c * 0.5, y: this.sueloEn(p.x, p.z, p.y), T: 0.55, dano: 0 }); J.luego(0.16, () => { if (!this.vivo) return; if (mio) { J.cuenta.aplastados = (J.cuenta.aplastados || 0) + 1;  J.hud.visto('aplasta'); } for (const g of J.guardias) if (g !== this && g.vivo && g.k.gigante && g.estado === 'combate' && hyp(g.p.x - p.x, g.p.z - p.z) < 3.4) g.gasta(60, mio); this.muere({ dx: -s, dz: -c, f: 0.7, baja: 1.8 }, { de: mio ? null : J.tropa.l[0], roca: true }); });
   }
   muere(n, op = {}) {
     if (!this.vivo) return; const { J } = this, A = this.ani, q = A.ant; if (this.pena) { const r = this.pena; this.pena = null; this.tira(r, null, { x: r.g.position.x, z: r.g.position.z, T: 0.7, dano: 14 }); } this.para(); this.estado = 'muerto'; this.modo = 'muerto'; this.t = 0; this.golpeo = false; A.foco = null; A.accion = null; A.nombre = null; A.caida = new Caida(A, J.col, { ...n, antes: q && q[3] > 1 ? q[0] : null, dt: q ? q[2] : 0.016 });
-    this.sueltas = []; for (const m of this.per.armas || []) if (m.visible) this.sueltas.push(new ArmaSuelta(this.per, m, m.userData.nombre, J.col, J.M.escena, [this.vx + n.dx, 0.4, this.vz + n.dz])); J.cuerpos.push(this); J.alCaer(this, op); if (!op.de) J.gloria(30, 'Un gigante menos'); this.suena('rugido', 1, 0.80); this.suena('estertor', 1, 0.6); J.jug.tiembla(0.05); this.alMorir?.(this);
+    this.sueltas = []; for (const m of this.per.armas || []) if (m.visible) this.sueltas.push(new ArmaSuelta(this.per, m, m.userData.nombre, J.col, J.M.escena, [this.vx + n.dx, 0.4, this.vz + n.dz])); J.cuerpos.push(this); J.alCaer(this, op); if (!op.de) J.gloria(op.roca ? 70 : 30, op.roca ? 'Aplastado por su roca' : 'Un gigante menos'); this.suena('rugido', 1, 0.80); this.suena('estertor', 1, 0.6); J.jug.tiembla(0.05); this.alMorir?.(this);
   }
   muerto(dt) {
     const { J, p, ani } = this; this.t += dt; this.vuelan(dt); for (const s of this.sueltas || []) s.paso(dt); if (ani.caida && !ani.caida.fin) { ani.paso(dt); const r = this.per.raiz.position; p.x = r.x; p.y = r.y; p.z = r.z; if (!this.golpeo && (ani.caida.toco || ani.caida.t > 1.1)) { this.golpeo = true; this.temblor(p, 0.8); } } this.luces(dt); const cam = J.cam.position; this.per.detalle(hyp(cam.x - p.x, cam.z - p.z) / (this.E * 0.571), J.cal);

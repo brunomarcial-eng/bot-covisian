@@ -29,6 +29,12 @@ export function jarcia(C) { // mástil, verga y vela hinchada: van aparte porque
   const V = (u, v) => [(u - 0.5) * 6.9 * (1 - 0.05 * v), 6.70 - v * 4.5, 0.42 + 1.25 * Math.sin(v * Math.PI * 0.85) * Math.pow(Math.sin(u * Math.PI), 0.7) + 0.03 * Math.sin(u * 40)]; for (const c of [1, -1]) C.manto('tela', 26, 16, V, { cara: c, uv: (u, v) => [u * 3, v * 2], tinte: (u) => (Math.floor(u * 9) % 2 ? [1.25, 1.12, 0.92] : [0.95, 0.30, 0.20]) }); void limita; void TAU;
 }
 export function remos(C) { for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const t = -0.62 + i * 0.145, a = P(t, s < 0 ? 0 : 1), z = a[2] + 0.05; C.viga('madera', [a[0] - s * 0.75, a[1] + 0.32, z + 0.05], [a[0] + s * 2.25, a[1] - 0.85, z - 0.35], 0.030, { tinte: [0.85, 0.75, 0.62], lados: 7 }); C.caja('madera', a[0] + s * 2.45, a[1] - 1.15, z - 0.38, 0.62, 0.17, 0.03, { r: 0.01, veta: 0, tinte: [0.85, 0.75, 0.62], col: false, base: true, sub: 2 }); } }
+// Tapa invisible a ras de borda: deja la mar fuera del casco. Solo actúa a flote (nivel: altura del agua)
+let TAPA = null;
+export function seco(nivel) {
+  if (!TAPA) { const V = [], I = [], N = 40, H = 0.86; for (let i = 0; i <= N; i++) { const t = -0.93 + 1.86 * i / N; let w = 0; for (let j = 0; j <= 40; j++) { const p = P(t, 0.5 + 0.5 * j / 40, 0.02); if (p[1] <= H) w = p[0]; } V.push(-w, H, t * L2, w, H, t * L2); if (i < N) { const a = i * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } } TAPA = new THREE.BufferGeometry(); TAPA.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); TAPA.setIndex(I); }
+  const m = new THREE.Mesh(TAPA, new THREE.ShaderMaterial({ transparent: true, colorWrite: false, depthWrite: true, side: THREE.DoubleSide, uniforms: { uN: { value: nivel } }, vertexShader: 'uniform float uN; void main(){ vec4 w=modelMatrix*vec4(position,1.); gl_Position=abs((modelMatrix*vec4(0.,.86,0.,1.)).y-uN)>.6?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*w; }', fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }' })); m.renderOrder = 0.5; m.name = 'seco'; m.raycast = () => {}; return m;
+}
 // Punto del casco a popa a media anchura x y altura y (en el espacio de la nave)
 export function popa(x, y) { let m = null, mejor = 1e9; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 30; j++) { const p = P(-0.995 + 0.30 * i / 60, 0.5 + 0.5 * j / 30), d = (Math.abs(p[0] - Math.abs(x)) + Math.abs(p[1] - y)) + 0.02 * p[2]; if (d < mejor) { mejor = d; m = p; } } return [Math.sign(x) * m[0], m[1], m[2]]; }
 // Cajas de colisión siguiendo el casco (z0: posición de la nave, mirando a +z)

@@ -27,7 +27,7 @@ export class Oceano {
         float F=.02+.98*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N); vec3 cielo=mix(uHor,uCen,pow(clamp(R.y,0.,1.),.55)); vec3 H=normalize(V+uAstro); float s=pow(max(dot(N,H),0.),380.)*9.+pow(max(dot(N,H),0.),60.)*.45;
         vec3 agua=vec3(.012,.030,.040)*(uHor*.8+uAstroC*.10)*(1.+1.4*smoothstep(.1,.8,vH)); vec3 col=mix(agua,cielo,F)+uAstroC*s;
         float cr=smoothstep(.34-.22*uFuria,.80,vH+.35*(n(q*.8+uTiempo*.3)-.5))*smoothstep(.42,.72,n(q*vec2(1.6,.7)-uTiempo*.4))*(.10+.9*uFuria); float hi=n(q*vec2(.16,3.2)+uTiempo*vec2(.1,.8)); cr+=uFuria*.30*smoothstep(.72,.92,hi)*smoothstep(90.,20.,d);
-        float bo=abs(l.x)-an, es=(smoothstep(.95,.0,bo)*step(az,1.02)*.55+smoothstep(.9,.0,abs(abs(l.x)-(.5+max(0.,${(8.5 * NE[2]).toFixed(2)}-l.y)*.20))-.25)*smoothstep(-34.,-4.,l.y)*step(l.y,${(8.5 * NE[2]).toFixed(2)})*.6+smoothstep(1.7,.2,abs(l.x))*step(l.y,-9.5)*smoothstep(-46.,-10.,l.y)*.55)*uEstela*smoothstep(.30,.70,n(q*vec2(2.4,1.3)+uTiempo*vec2(.2,-.5)));
+        float bo=abs(l.x)-an, es=(smoothstep(.95,.0,bo)*step(az,1.02)*.55+smoothstep(.9,.0,abs(abs(l.x)-(.5+max(0.,${(8.5 * NE[2]).toFixed(2)}-l.y)*.20))-.25)*smoothstep(-34.,-4.,l.y)*step(l.y,${(8.5 * NE[2]).toFixed(2)})*.6+smoothstep(1.7,.2,abs(l.x))*step(l.y,-9.5)*smoothstep(-46.,-10.,l.y)*.55)*uEstela*smoothstep(.40,.64,n(q*mat2(1.5,.8,-.8,1.5)+uTiempo*vec2(.2,-.4))*.42+n(q*mat2(3.1,-2.2,2.2,3.1)-uTiempo*vec2(.3,.2))*.34+n(q*9.7+uTiempo*.4)*.24);
         col+=(uHor*1.15+uAstroC*.32)*(clamp(cr,0.,1.)*.8+es); gl_FragColor=vec4(col,1.);
         #include <fog_fragment>
       }` });

@@ -10,7 +10,7 @@ import { roca } from './ciudadela.js';
 import { mar, naves } from './playa.js';
 import { trocea } from './mundo.js';
 import { hierba, Arboleda } from './arboles.js';
-import { nave, jarcia, remos, cascoCol } from './nave.js';
+import { nave, jarcia, remos, cascoCol, seco } from './nave.js';
 import { pintaTexturas } from '../graficos/texturas.js';
 import { uMundo, materialMundo, materialTerreno } from '../graficos/materiales.js';
 import { vn } from './antro.js';
@@ -35,7 +35,7 @@ export async function creaOdre(M0, renderer, cal, avisa) {
   const puerto = conFuegos('puerto', () => levantaPuerto({ ...P, T, horno, col })); avisa(0.14, 'Levantando el muro de bronce'); await pausa();
   const eolia = conFuegos('eolia', () => levantaEolia({ ...E, T, horno, col })), alta = conFuegos('mar', () => levantaAltaMar({ ...O, raiz: O.g, mats, mallas, col, tex }));
   // la nave de Odiseo en cada amarradero
-  const barcas = [], nao = (padre, x, z, giro) => { const n = new THREE.Group(); for (const [f, nom] of [[nave, 'casco'], [jarcia, 'velas'], [remos, 'remos']]) { const q = new Constructor(mudo), s = new THREE.Group(); q.sub = nom === 'casco' ? 1 : undefined; if (nom !== 'casco') delete q.sub; f(q); for (const [k, ge] of Object.entries(q.termina())) { const m = new THREE.Mesh(ge, mats[k]); m.castShadow = m.receiveShadow = true; m.name = k; s.add(m); if (nom === 'casco') mallas.push(m); } n[nom] = s; n.add(s); } const y = NIVEL - 0.62; n.position.set(x, y, z); n.rotation.set(0, giro, 0, 'YXZ'); padre.add(n); const b = { g: n, x, y, z, giro, col: [] }; barcas.push(b); return b; };
+  const barcas = [], nao = (padre, x, z, giro) => { const n = new THREE.Group(); for (const [f, nom] of [[nave, 'casco'], [jarcia, 'velas'], [remos, 'remos']]) { const q = new Constructor(mudo), s = new THREE.Group(); q.sub = nom === 'casco' ? 1 : undefined; if (nom !== 'casco') delete q.sub; f(q); for (const [k, ge] of Object.entries(q.termina())) { const m = new THREE.Mesh(ge, mats[k]); m.castShadow = m.receiveShadow = true; m.name = k; s.add(m); if (nom === 'casco') mallas.push(m); } n[nom] = s; n.add(s); } const y = NIVEL - 0.62; n.position.set(x, y, z); n.rotation.set(0, giro, 0, 'YXZ'); n.add(seco(NIVEL)); padre.add(n); const b = { g: n, x, y, z, giro, col: [] }; barcas.push(b); return b; };
   const propia = nao(P.g, AMARRE.x, AMARRE.z, 0), deEolo = nao(E.g, XE + AMARRE_E.x, AMARRE_E.z, Math.PI / 2); propia.col = cascoCol(col, propia.x, propia.y, propia.z);
   for (const s of [P, E, O]) cuelga(s.C.termina(), s.g); const quietas = new Map([P, E, O].map((s) => [s, s.g.children.filter((m) => m.isMesh)]));
   avisa(0.22, 'Calentando el bronce al sol'); await pausa();

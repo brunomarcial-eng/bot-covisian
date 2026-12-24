@@ -10,7 +10,7 @@ import { mar, naves } from './playa.js';
 import { trocea } from './mundo.js';
 import { hierba } from './arboles.js';
 import { Selva, flores } from './selva.js';
-import { nave, jarcia, remos, cascoCol } from './nave.js';
+import { nave, jarcia, remos, cascoCol, seco } from './nave.js';
 import { Claros } from '../graficos/haces.js';
 import { uGlobal } from '../personajes/modelo.js';
 import { ESCALA, pintaTexturas } from '../graficos/texturas.js';
@@ -170,7 +170,7 @@ export async function creaLoto(M0, renderer, cal, avisa) {
   const porton = (() => { const g = [1, -1].map((s) => pieza(17.2, RECINTO, -100 + s * 1.58, (q) => { for (let i = 0; i < 5; i++) q.viga('madera', [0, -0.05, -s * (0.17 + i * 0.31)], [R.entre(-0.02, 0.02), 2.75 + (i % 2) * 0.16, -s * (0.17 + i * 0.31)], 0.145, { tinte: MAD.map((k) => k * R.entre(0.75, 1.05)), lados: 7 }); for (const y of [0.5, 2.1]) q.viga('madera', [0.15, y, -s * 0.05], [0.15, y, -s * 1.5], 0.055, { tinte: OSCURA }); })); return { g, on: true, col: col.caja(17.2, -100, 0.25, 1.65, RECINTO - 1, RECINTO + 3, 0) }; })();
 
   // ------------------------------------------------------------ las naves en la playa
-  const barcas = []; { const q = new Constructor(mudo), v = new Constructor(mudo), r = new Constructor(mudo); q.sub = 1; nave(q); jarcia(v); remos(r); const gn = q.termina(), gv = v.termina(), gr = r.termina(); [[-10.5, 50.7, 0.05], [9.0, 51.1, -0.03]].forEach(([x, z, g], i) => { const n = new THREE.Group(), y = altura(x, z - 4) - 0.32; for (const [geos, nom] of [[gn, 'casco'], [gv, 'velas'], [gr, 'remos']]) { const s = new THREE.Group(); for (const [k, ge] of Object.entries(geos)) { const m = new THREE.Mesh(ge, mats[k]); m.castShadow = m.receiveShadow = true; m.name = k; s.add(m); if (!i && nom === 'casco') mallas.push(m); } s.visible = nom === 'casco'; n[nom] = s; n.add(s); } n.position.set(x, y, z); n.rotation.set(0.052, g, 0, 'YXZ'); raiz.add(n); barcas.push({ g: n, x, y, z, giro: g, col: cascoCol(col, x, y, z) }); }); }
+  const barcas = []; { const q = new Constructor(mudo), v = new Constructor(mudo), r = new Constructor(mudo); q.sub = 1; nave(q); jarcia(v); remos(r); const gn = q.termina(), gv = v.termina(), gr = r.termina(); [[-10.5, 50.7, 0.05], [9.0, 51.1, -0.03]].forEach(([x, z, g], i) => { const n = new THREE.Group(), y = altura(x, z - 4) - 0.32; for (const [geos, nom] of [[gn, 'casco'], [gv, 'velas'], [gr, 'remos']]) { const s = new THREE.Group(); for (const [k, ge] of Object.entries(geos)) { const m = new THREE.Mesh(ge, mats[k]); m.castShadow = m.receiveShadow = true; m.name = k; s.add(m); if (!i && nom === 'casco') mallas.push(m); } s.visible = nom === 'casco'; n[nom] = s; n.add(s); } n.position.set(x, y, z); n.rotation.set(0.052, g, 0, 'YXZ'); n.add(seco(NIVEL)); raiz.add(n); barcas.push({ g: n, x, y, z, giro: g, col: cascoCol(col, x, y, z) }); }); }
   col.caja(0, 60.2, 60, 0.5, -12, 30, 0, { vista: false });
 
   cuelga(C.termina(), raiz); const estatico = raiz.children.filter((m) => m.isMesh);

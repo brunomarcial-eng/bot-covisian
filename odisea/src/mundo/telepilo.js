@@ -15,7 +15,7 @@ const _s = [0, 0], senda = (pts) => (x, z) => { let m = 1e9, h = 0; for (let i =
 const deriva = (f, p, r, tope = 0.6) => { for (let i = 0; i < 2; i++) { const d = f(p.x, p.z) + r; if (d <= 0) return; const e = 0.08, gx = f(p.x + e, p.z) - f(p.x - e, p.z), gz = f(p.x, p.z + e) - f(p.x, p.z - e), l = Math.hypot(gx, gz) || 1, q = Math.min(d, tope); p.x -= gx / l * q; p.z -= gz / l * q; } };
 
 // ------------------------------------------------------------ Telépilo
-export const SALA6 = { x0: -9.5, x1: 9.5, z0: -78, z1: -50 }, FUENTE = { x: 27, z: -13 }, REPISA = { x: 13.2, z: 57.6, r: 4.9 }, OTERO = { x: 12.5, z: 37.5 }, AMARRE = { x: 5.6, z: 62.6 };
+export const SALA6 = { x0: -9.5, x1: 9.5, z0: -78, z1: -50 }, FUENTE = { x: 27, z: -13 }, REPISA = { x: 13.2, z: 57.6, r: 4.9 }, OTERO = { x: 12.5, z: 37.5 }, AMARRE = { x: 5.6, z: 64.2 };
 export const SUBIDA = [[13.2, 57.4, 0.95], [18.6, 57.2, 2.3], [24.4, 54.2, 5.6], [27.0, 48.6, 9.4], [23.2, 43.4, 12.6], [16.5, 39.8, 14.2]];
 export const BORDE = [[12.5, 37.5], [6.4, 31], [4.6, 20], [4.4, 6], [4.6, -8], [4.0, -20], [2.5, -32]], CARROS = [[13.5, 38], [22, 29], [25, 14], [24, 0], [25.5, -12], [17, -27], [6, -37], [0.5, -47]];
 const subida = senda(SUBIDA), bahia = (x, z) => { const u = (x + 20.5) / 19.5, v = (z - 3) / 25.5, a = Math.atan2(v, u), e = (Math.hypot(u, v) / (1 + 0.045 * Math.sin(a * 5 + 1) + 0.03 * Math.sin(a * 9)) - 1) * 21, c = boca(x, z); return e < c - 5 ? e : c < e - 5 ? c : (() => { const h = Math.max(0, 5 - Math.abs(e - c)) / 5; return Math.min(e, c) - h * h * 1.25; })(); }, boca = cap(-14.5, 22, -9.5, 62, 5.2);
@@ -23,7 +23,7 @@ const orilla = (x) => 50.5 + 2.2 * Math.sin(x * 0.075 + 1) + 1.4 * Math.sin(x * 
 // Metros tierra adentro (negativo: agua)
 export const tierra = (x, z) => { const [d] = subida(x, z); return Math.max(Math.min(bahia(x, z), orilla(x) - z), 2.5 - d, REPISA.r + 0.6 - Math.hypot(x - REPISA.x, z - REPISA.z)); };
 const llano = (x, z) => { const pl = suave(20, 8, Math.max(Math.abs(x - 2) - 6, Math.abs(z + 52) - 20)); return mezcla(14.4 + 1.6 * suave(20, -30, z) + 0.75 * (vn(x * 0.075, z * 0.075) - 0.5) * 2 + 0.35 * Math.sin(x * 0.23 + z * 0.11), PLAZA, pl); };
-const FUERA = [dis(REPISA.x, REPISA.z, REPISA.r - 0.5), ...tira(SUBIDA, 1.5), dis(OTERO.x, OTERO.z, 6.6), ...tira(BORDE, 3.7), caja(9, 34, -24, 33), caja(4, 14, 14, 34), dis(2, -37, 11.5), caja(-7, 14, -42, -30), caja(-2.3, 2.3, -52, -44), caja(SALA6.x0, SALA6.x1, SALA6.z0, SALA6.z1)];
+const FUERA = [dis(REPISA.x, REPISA.z, REPISA.r - 0.5), ...tira(SUBIDA, 1.5), dis(OTERO.x, OTERO.z, 6.6), ...tira(BORDE, 3.7), ...tira([[25, -14], [21.5, -20.5], [17, -27], [11, -32.6], [6, -37]], 3.6), caja(9, 34, -24, 33), caja(4, 14, 14, 34), dis(2, -37, 11.5), caja(-7, 14, -42, -30), caja(-2.3, 2.3, -52, -44), caja(SALA6.x0, SALA6.x1, SALA6.z0, SALA6.z1)];
 export const fueraP = (x, z) => Math.max(minimo(FUERA, x, z), 0.9 - tierra(x, z));
 const cam = tira(CARROS, 0), cam2 = tira(BORDE, 0); export const aCamino = (x, z) => Math.min(minimo(cam, x, z), minimo(cam2, x, z) + 0.9);
 // El suelo sin cortarlo en el agua: lo usa quien dibuja el acantilado

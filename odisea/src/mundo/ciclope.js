@@ -9,7 +9,7 @@ import { roca } from './ciudadela.js';
 import { mar, naves } from './playa.js';
 import { trocea } from './mundo.js';
 import { hierba, Arboleda } from './arboles.js';
-import { nave, jarcia, remos, cascoCol } from './nave.js';
+import { nave, jarcia, remos, cascoCol, seco } from './nave.js';
 import { Claros } from '../graficos/haces.js';
 import { ESCALA, pintaTexturas } from '../graficos/texturas.js';
 import { uMundo, materialMundo, materialTerreno } from '../graficos/materiales.js';
@@ -145,7 +145,7 @@ export async function creaCiclope(M0, renderer, cal, avisa) {
   for (const [x, z, g] of [[-10.6, 10.8, 0.5], [13.2, 5.0, 1.2]]) { const y = altura(x, z); for (const s of [-1, 1]) C.viga('madera', [x + Math.cos(g) * s, y - 0.2, z - Math.sin(g) * s], [x + Math.cos(g) * s, y + 1.9, z - Math.sin(g) * s], 0.05, { tinte: OSCURA }); C.viga('madera', [x - Math.cos(g) * 1.15, y + 1.82, z + Math.sin(g) * 1.15], [x + Math.cos(g) * 1.15, y + 1.82, z - Math.sin(g) * 1.15], 0.04, { tinte: OSCURA }); C.manto('tela', 10, 8, (u, v) => { const a = (u - 0.5) * 1.6; return [x + Math.cos(g) * a, y + 1.8 - 1.35 * v * (1 - 0.35 * Math.pow(Math.abs(u * 2 - 1), 3)), z - Math.sin(g) * a + 0.08 * Math.sin(v * 5 + u * 3)]; }, { cara: 1, uv: (u, v) => [u, v], tinte: () => [1.1, 0.98, 0.80] }); }
 
   // la nave en la playa
-  const barcas = []; { const q = new Constructor(mudo), v = new Constructor(mudo), r = new Constructor(mudo); q.sub = 1; nave(q); jarcia(v); remos(r); const gn = q.termina(), gv = v.termina(), gr = r.termina(), [x, z, g] = [0, 50.9, 0.02], n = new THREE.Group(), y = altura(x, z - 4) - 0.32; for (const [geos, nom] of [[gn, 'casco'], [gv, 'velas'], [gr, 'remos']]) { const s = new THREE.Group(); for (const [k, ge] of Object.entries(geos)) { const m = new THREE.Mesh(ge, mats[k]); m.castShadow = m.receiveShadow = true; m.name = k; s.add(m); if (nom === 'casco') mallas.push(m); } s.visible = nom === 'casco'; n[nom] = s; n.add(s); } n.position.set(x, y, z); n.rotation.set(0.052, g, 0, 'YXZ'); raiz.add(n); barcas.push({ g: n, x, y, z, giro: g, col: cascoCol(col, x, y, z) }); }
+  const barcas = []; { const q = new Constructor(mudo), v = new Constructor(mudo), r = new Constructor(mudo); q.sub = 1; nave(q); jarcia(v); remos(r); const gn = q.termina(), gv = v.termina(), gr = r.termina(), [x, z, g] = [0, 50.9, 0.02], n = new THREE.Group(), y = altura(x, z - 4) - 0.32; for (const [geos, nom] of [[gn, 'casco'], [gv, 'velas'], [gr, 'remos']]) { const s = new THREE.Group(); for (const [k, ge] of Object.entries(geos)) { const m = new THREE.Mesh(ge, mats[k]); m.castShadow = m.receiveShadow = true; m.name = k; s.add(m); if (nom === 'casco') mallas.push(m); } s.visible = nom === 'casco'; n[nom] = s; n.add(s); } n.position.set(x, y, z); n.rotation.set(0.052, g, 0, 'YXZ'); n.add(seco(NIVEL)); raiz.add(n); barcas.push({ g: n, x, y, z, giro: g, col: cascoCol(col, x, y, z) }); }
   col.caja(0, 60.2, 60, 0.5, -12, 30, 0, { vista: false });
 
   cuelga(C.termina(), raiz); const estatico = raiz.children.filter((m) => m.isMesh);
