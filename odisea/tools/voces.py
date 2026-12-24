@@ -13,10 +13,10 @@ from scipy.ndimage import uniform_filter1d
 V = os.environ.get('VOCES', 'voces'); M = V + '/narrador/'; P = V + '/oido/base-'; TOMAS = 6; T = V + '/elenco/'
 # Reparto: garganta del modelo, tono (1 = tal cual; mueve a la vez tono y timbre) y ritmo. Las gargantas 5, 6 y 9 distinguen
 # la z a la española; la 7 y la 8 sesean, así que sus personajes no tienen palabras con z, ce ni ci.
-ELENCO = {'na': (9, 1, .93), 'od': (0, .97, .93), 'eu': (8, .97, 1), 'po': (8, 1.08, 1.04), 'ma': (7, .95, .86), 'ef': (6, .92, .92), 'de': (7, 1.05, .95), 'me': (6, 1.06, .95), 'di': (6, 1.13, 1.02), 'el': (5, 1.16, .88), 'ep': (8, .90, .9), 'ne': (8, 1.12, 1.03), 't1': (5, 1.07, 1.04), 't3': (7, 1.12, 1.05)}
+ELENCO = {'na': (9, 1, .93), 'od': (0, .94, .92), 'eu': (8, .97, 1), 'po': (8, 1.08, 1.04), 'ma': (7, .95, .86), 'ef': (6, .92, .92), 'de': (7, 1.05, .95), 'me': (6, 1.06, .95), 'di': (6, 1.13, 1.02), 'el': (5, 1.16, .88), 'ep': (8, .90, .9), 'ne': (8, 1.12, 1.03), 't1': (5, 1.07, 1.04), 't3': (7, 1.12, 1.05)}
 
-# Odiseo tiene una garganta que no es de nadie: mitad de la 6 y mitad de la 9, alejada un poco del centro para que gane gravedad
-MEZCLAS = {'od': ({6: .5, 9: .5}, .25)}
+# Odiseo tiene una garganta que no es de nadie: mezcla de la 6, la 9 y la 5, alejada del centro para que gane gravedad (la eligió el usuario entre tres)
+MEZCLAS = {'od': ({6: .35, 9: .45, 5: .2}, .35)}
 def mezcla(q):
     b = open(M + 'voice.bin', 'rb').read(); f = np.frombuffer(b[48:], '<f4').astype(float); n = 10 * 50 * 256; t = f[:n].reshape(10, -1).copy(); d = f[n:].reshape(10, -1).copy(); W, al = MEZCLAS[q]; a = sum(w * t[i] for i, w in W.items()); t0 = t[:5].mean(0); d[0] = sum(w * d[i] for i, w in W.items()); t[0] = a + al * .8 * (a - t0); r = V + '/voz-' + q + '.bin'; open(r, 'wb').write(b[:48] + t.astype('<f4').tobytes() + d.astype('<f4').tobytes()); return r
 def motor(q=None):
@@ -27,7 +27,7 @@ def oidor():
     r = so.OfflineRecognizer.from_whisper(encoder=P + 'encoder.int8.onnx', decoder=P + 'decoder.int8.onnx', tokens=P + 'tokens.txt', language='es', task='transcribe', num_threads=2)
     def oye(x): s = r.create_stream(); s.accept_waveform(16000, np.concatenate([np.zeros(4000), resample_poly(x, 160, 441), np.zeros(8000)]).astype(np.float32)); r.decode_stream(s); return s.result.text.strip()
     return oye
-limpio = lambda t: re.sub(r'[^a-z ]', '', ''.join(c for c in unicodedata.normalize('NFD', t.lower()) if unicodedata.category(c) != 'Mn'))
+limpio = lambda t: re.sub(r'[^a-z ]', '', ''.join(c for c in unicodedata.normalize('NFD', t.lower().replace('10', 'diez')) if unicodedata.category(c) != 'Mn'))
 def error(a, b):
     a, b = limpio(a), limpio(b); d = list(range(len(b) + 1))
     for i, x in enumerate(a, 1):
