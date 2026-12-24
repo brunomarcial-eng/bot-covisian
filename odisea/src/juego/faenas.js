@@ -66,7 +66,7 @@ const FAENAS = {
   },
   // Un cuenco lleno entre las dos manos: se anda despacio y oscila
   lleva(m, f, p, t) {
-    const J = m.B.J, b = J.jug.bob || 0, w = J.jug.fase * PI, y = -0.225 + 0.010 * b * Math.sin(w * 2) + 0.05 * (f.alza || 0), x = 0.012 * b * Math.sin(w), z = 0.40 + 0.09 * (f.alza || 0), c = [x, y, z], o = uni([0.10 * b * Math.cos(w), 1, 0.06 * b * Math.sin(w * 2)]);
+    const J = m.B.J, b = J.jug.bob || 0, w = J.jug.fase * PI, y = -0.178 + 0.010 * b * Math.sin(w * 2) + 0.05 * (f.alza || 0), x = 0.012 * b * Math.sin(w), z = 0.46 + 0.08 * (f.alza || 0), c = [x, y, z], o = uni([0.10 * b * Math.cos(w), 1, 0.06 * b * Math.sin(w * 2)]);
     for (const s of [0, 1]) { const sg = s ? 1 : -1; m.pon(s, [x + sg * 0.128, y - 0.028, z - 0.035], uni([-sg * 0.35, 0.86, 0.35]), [sg, -0.8, -0.2]); m.gesto[s] = 'abarca'; m.dobla[s] = 0.35; } m.prop.cuenco = { c, o, k: 1 };
   },
   // Ahogar una llama con un paño mojado
