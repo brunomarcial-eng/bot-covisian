@@ -8,15 +8,19 @@
 # De cada frase se graban varias tomas, se escuchan con el reconocedor y se guarda la que mejor se entiende.
 import sys, os, re, json, base64, subprocess, unicodedata, zlib
 import numpy as np, soundfile as sf, sherpa_onnx as so
-from scipy.signal import butter, sosfilt, sosfiltfilt, resample_poly
+from scipy.signal import butter, sosfilt, sosfiltfilt, resample_poly, fftconvolve
 from scipy.ndimage import uniform_filter1d
 V = os.environ.get('VOCES', 'voces'); M = V + '/narrador/'; P = V + '/oido/base-'; TOMAS = 6; T = V + '/elenco/'
 # Reparto: garganta del modelo, tono (1 = tal cual; mueve a la vez tono y timbre) y ritmo. Las gargantas 5, 6 y 9 distinguen
 # la z a la española; la 7 y la 8 sesean, así que sus personajes no tienen palabras con z, ce ni ci.
-ELENCO = {'na': (9, 1, .93), 'od': (5, .92, .95), 'eu': (8, .97, 1), 'po': (8, 1.08, 1.04), 'ma': (7, .95, .86), 'ef': (6, .92, .92), 'de': (7, 1.05, .95), 'me': (6, 1.06, .95), 'di': (6, 1.13, 1.02), 'el': (5, 1.16, .88), 'ep': (8, .90, .9), 'ne': (8, 1.12, 1.03), 't1': (5, 1.07, 1.04), 't3': (7, 1.12, 1.05)}
+ELENCO = {'na': (9, 1, .93), 'od': (0, .97, .93), 'eu': (8, .97, 1), 'po': (8, 1.08, 1.04), 'ma': (7, .95, .86), 'ef': (6, .92, .92), 'de': (7, 1.05, .95), 'me': (6, 1.06, .95), 'di': (6, 1.13, 1.02), 'el': (5, 1.16, .88), 'ep': (8, .90, .9), 'ne': (8, 1.12, 1.03), 't1': (5, 1.07, 1.04), 't3': (7, 1.12, 1.05)}
 
-def motor():
-    c = so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(supertonic=so.OfflineTtsSupertonicModelConfig(duration_predictor=M + 'duration_predictor.int8.onnx', text_encoder=M + 'text_encoder.int8.onnx', vector_estimator=M + 'vector_estimator.int8.onnx', vocoder=M + 'vocoder.int8.onnx', tts_json=M + 'tts.json', unicode_indexer=M + 'unicode_indexer.bin', voice_style=M + 'voice.bin'), num_threads=3, provider='cpu')); assert c.validate(); return so.OfflineTts(c)
+# Odiseo tiene una garganta que no es de nadie: mitad de la 6 y mitad de la 9, alejada un poco del centro para que gane gravedad
+MEZCLAS = {'od': ({6: .5, 9: .5}, .25)}
+def mezcla(q):
+    b = open(M + 'voice.bin', 'rb').read(); f = np.frombuffer(b[48:], '<f4').astype(float); n = 10 * 50 * 256; t = f[:n].reshape(10, -1).copy(); d = f[n:].reshape(10, -1).copy(); W, al = MEZCLAS[q]; a = sum(w * t[i] for i, w in W.items()); t0 = t[:5].mean(0); d[0] = sum(w * d[i] for i, w in W.items()); t[0] = a + al * .8 * (a - t0); r = V + '/voz-' + q + '.bin'; open(r, 'wb').write(b[:48] + t.astype('<f4').tobytes() + d.astype('<f4').tobytes()); return r
+def motor(q=None):
+    c = so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(supertonic=so.OfflineTtsSupertonicModelConfig(duration_predictor=M + 'duration_predictor.int8.onnx', text_encoder=M + 'text_encoder.int8.onnx', vector_estimator=M + 'vector_estimator.int8.onnx', vocoder=M + 'vocoder.int8.onnx', tts_json=M + 'tts.json', unicode_indexer=M + 'unicode_indexer.bin', voice_style=mezcla(q) if q in MEZCLAS else M + 'voice.bin'), num_threads=3, provider='cpu')); assert c.validate(); return so.OfflineTts(c)
 def di(t, txt, q, v=0):
     sid, k, vel = ELENCO[q]; g = so.GenerationConfig(); g.sid = sid; g.speed = (vel + v) / k; g.num_steps = 20; g.extra = {'lang': 'es'}; a = t.generate(txt, g); x = np.array(a.samples, np.float64); n = round(100 * k); return (x if n == 100 else resample_poly(x, 100, n)), a.sample_rate
 def oidor():
@@ -37,15 +41,18 @@ def estudio(x, fs):
     e = uniform_filter1d(np.abs(x), int(fs * .01)); q = np.where(e > .015 * e.max())[0]; x = x[max(0, q[0] - int(.03 * fs)):q[-1] + int(.18 * fs)]
     x = sosfiltfilt(butter(2, 65, 'hp', fs=fs, output='sos'), x); x = campana(x, fs, 160, 2.0); x = campana(x, fs, 7200, -2.5, 1.2); env = np.sqrt(uniform_filter1d(x ** 2, int(fs * .06)) + 1e-9); r = np.sqrt(np.mean(x[env > .1 * env.max()] ** 2)); x = x * np.clip(r / env, .5, 1.6) ** .25
     x *= 10 ** (-20 / 20) / np.sqrt(np.mean(x[env > .1 * env.max()] ** 2)); p = np.abs(x).max(); x = x * min(1, .92 / p); n = int(.012 * fs); x[:n] *= np.linspace(0, 1, n); x[-n * 6:] *= np.linspace(1, 0, n * 6); return x
+# La voz del héroe: más pecho, un punto de aspereza y el eco corto de una sala de piedra
+def heroe(x, fs):
+    x = campana(x, fs, 125, 3.5, .8); x = campana(x, fs, 330, -1.5, 1); x = campana(x, fs, 2700, 2.0, .9); r = np.sqrt(np.mean(x[np.abs(x) > .02] ** 2)); x = .75 * x + .25 * r * 2.2 * np.tanh(x / (r * 2.2)) * 1.25; e = np.random.default_rng(7); n = int(.42 * fs); h = e.normal(size=n) * np.exp(-np.arange(n) / fs / .085); h[:int(.011 * fs)] = 0; h = sosfilt(butter(1, [180, 3600], 'bp', fs=fs, output='sos'), h); h /= np.sqrt((h ** 2).sum()); y = np.concatenate([x, np.zeros(n)]); y = y + .13 * fftconvolve(y, h)[:len(y)]; y *= 10 ** (-19.6 / 20) / np.sqrt(np.mean(y[np.abs(y) > .02] ** 2)) ; p = np.abs(y).max(); y *= min(1, .93 / p); y = y[:len(x) + int(.22 * fs)]; m = int(.12 * fs); y[-m:] *= np.linspace(1, 0, m); return y
 clave = lambda f: '%s-%08x-%d' % (f['q'], zlib.crc32(f['t'].encode()), len(f['t']))
 def graba(k=0, n=1):
     os.makedirs(T, exist_ok=True); L = [f for f in json.load(open(V + '/frases.json')) if not os.path.exists(T + clave(f) + '.json')][int(k)::int(n)]
     if not L: return
-    t = motor(); oye = oidor()
+    ts = {}; oye = oidor()
     for f in L:
-        m = None
+        m = None; q = f['q'] if f['q'] in MEZCLAS else None; t = ts.get(q) or ts.setdefault(q, motor(q))
         for i in range(TOMAS):
-            x, fs = di(t, f['t'], f['q'], .02 * (i % 3 - 1)); x = estudio(x, fs); o = oye(x); e = error(f['t'], o) + .02 * max(0, len(x) / fs - f['s'] - .4)
+            x, fs = di(t, f['t'], f['q'], .02 * (i % 3 - 1)); x = estudio(x, fs); x = heroe(x, fs) if f['q'] == 'od' else x; o = oye(x); e = error(f['t'], o) + .02 * max(0, len(x) / fs - f['s'] - .4)
             if m is None or e < m[0] - 1e-6: m = (e, x, o)
         sf.write(T + clave(f) + '.wav', m[1], fs); json.dump({**f, 'e': m[0], 'o': m[2], 'd': len(m[1]) / fs}, open(T + clave(f) + '.json', 'w')); print(f['q'], round(m[0], 2), round(len(m[1]) / fs, 2), 'de', f['s'], 's |', m[2], flush=True)
 def empaqueta():

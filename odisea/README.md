@@ -65,7 +65,7 @@ La vida es el casco de la esquina: se vacía de arriba abajo y, cuando queda poc
 | Empujón con el escudo | Atacar mientras te cubres | Igual |
 | Alternar espada y arco | Rueda o Tab (1 y 2, directo) | Y |
 | Puñal: golpe rápido sin soltar el arma, o eliminar en silencio | F | RB |
-| Beber vino | R | LB |
+| Beber elixir | R | LB |
 | Silbar a un guardia (canto primero) o dar órdenes (cantos segundo y tercero) | G | Cruceta abajo |
 | Pausa | Esc | Start |
 

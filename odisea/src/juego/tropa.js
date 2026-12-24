@@ -17,8 +17,8 @@ export class Griego extends Guardia {
     const { J, p, k } = this, T = J.tropa, o = T.orden; let m = null, mc = 1e9; if (this.tMal > 0) { this.bl = null; return; } const a = this.anclaje(); if (o.empuja && !k.lejos && !T.acosado(this)) { this.bl = null; return; }
     const alcance = k.lejos ? 30 : o.tipo === 'sigue' ? 8 : o.tipo === 'lugar' ? 6.5 : 7;
     for (const g of J.guardias) {
-      if (!g.vivo || g.estado === 'preso' || (g.estado === 'guion' && !g.atacable) || (g.montado && !k.lejos)) continue; const d = Math.hypot(g.p.x - p.x, g.p.z - p.z), alto = Math.abs(g.p.y - p.y) > 1.7 && !J.alcanzable(g), ob = o.tipo === 'blanco' && T.esObjetivo(g); if (d > 34) continue; let c = d + (g === this.bl ? -2.5 : 0) + T.cuantos(g, this) * 2.2;
-      if (k.lejos) { if (!ob && d > alcance) continue; if (!this.alcanzo(g)) c += 18; if (!ob) c += o.tipo === 'blanco' ? 30 : 0; } else { if (alto) { if (!ob || !this.arma || k.armas[0] !== 'l' || d > 17) continue; c += 12; } else if (!ob && d > 3.2 && Math.hypot(g.p.x - a.x, g.p.z - a.z) > alcance) continue; }
+      if (!g.vivo || g.estado === 'preso' || (g.estado === 'guion' && !g.atacable) || (g.montado && !k.lejos)) continue; if (o.muro && !k.lejos && !T.esObjetivo(g) && Math.hypot(g.p.x - p.x, g.p.z - p.z) > (g.deCarro ? 9 : 2.9)) continue; const d = Math.hypot(g.p.x - p.x, g.p.z - p.z), alto = Math.abs(g.p.y - p.y) > 1.7 && !J.alcanzable(g), ob = o.tipo === 'blanco' && T.esObjetivo(g); if (d > 34) continue; let c = d + (g === this.bl ? -2.5 : 0) + T.cuantos(g, this) * 2.2;
+      if (k.lejos) { if (!ob && d > alcance) continue; if (!this.alcanzo(g)) c += 18; if (!ob) c += o.tipo === 'blanco' ? 30 : 0; } else { if (alto) { if (!ob || !this.arma || k.armas[0] !== 'l' || d > 17) continue; c += 12; } else if (!ob && d > 3.2 && Math.hypot(g.p.x - a.x, g.p.z - a.z) > (g.deCarro ? 9 : alcance)) continue; }
       if (ob) c -= 40; if (c < mc) { mc = c; m = g; }
     }
     this.bl = m;
@@ -37,8 +37,8 @@ export class Griego extends Guardia {
     const { J, p, ani } = this, T = J.tropa, o = T.orden, a = this.anclaje(); if (ani.enCurso === 'herido' || ani.enCurso === 'aturdido') { this.frena(dt, 7); return; } this.fleche(null, 0); const d = Math.hypot(a.x - p.x, a.z - p.z); this.enSitio = false;
     if (o.movil && !this.k.lejos && d < 1.5) { // empujando algo que avanza: se camina con ello
       this.quieto = true; this.enSitio = d < 1.25; const f = 1 - Math.exp(-8 * dt); this.vx += ((a.x - p.x) * 2.4 - this.vx) * f; this.vz += ((a.z - p.z) * 2.4 + o.movil.v - this.vz) * f; this.g = acercaAng(this.g, a.g, 6, dt); ani.postura('cabrestante'); return; }
-    if (d > (this.quieto ? 1.3 : 0.55)) { this.quieto = false; const v = this.cubre ? 2.6 : d > 5 ? this.k.corre * 1.18 : d > 2 ? this.k.corre * 0.85 : 2.2; ani.postura(d > 4 && !J.tropa.peligro ? this.k.calma : this.k.alerta); if (this.anda(a.x, a.z, v, dt, 0.4, a.y)) this.quieto = true; if (this.sinRuta && d > 9) this.salta0 = (this.salta0 || 0) + dt; return; }
-    this.quieto = true; this.enSitio = true; this.frena(dt); this.g = acercaAng(this.g, a.g, 4, dt); if (o.empuja && !this.k.lejos) { ani.postura('cabrestante'); this.vz += Math.sin(this.t * 3.1) * 0.02; } else ani.postura(T.tFiesta > 0 ? 'vitorea' : T.peligro ? this.k.alerta : this.k.calma); ani.mirada = Math.sin(this.t * 0.6 + this.id * 1.7) * 0.4;
+    if (d > (this.quieto ? (o.muro ? 0.7 : 1.3) : o.muro ? 0.28 : 0.55)) { this.quieto = false; const v = this.cubre ? 2.6 : d > 5 ? this.k.corre * 1.18 : d > 2 ? this.k.corre * 0.85 : 2.2; ani.postura(d > 4 && !J.tropa.peligro ? this.k.calma : this.k.alerta); if (this.anda(a.x, a.z, v, dt, 0.4, a.y)) this.quieto = true; if (this.sinRuta && d > 9) this.salta0 = (this.salta0 || 0) + dt; return; }
+    this.quieto = true; this.enSitio = true; this.frena(dt); this.g = acercaAng(this.g, a.g, 4, dt); if (o.muro && !this.k.lejos) { ani.postura(this.k.armas[0] === 'l' ? 'muro' : 'muroEspada'); ani.mirada = 0; return; } if (o.empuja && !this.k.lejos) { ani.postura('cabrestante'); this.vz += Math.sin(this.t * 3.1) * 0.02; } else ani.postura(T.tFiesta > 0 ? 'vitorea' : T.peligro ? this.k.alerta : this.k.calma); ani.mirada = Math.sin(this.t * 0.6 + this.id * 1.7) * 0.4;
   }
   hiere(d, de, tipo, quien) {
     if (!this.vivo || this.tMal > 0 || this.estado === 'guion') return 'esquiva'; const { J, p } = this, ang = Math.atan2(de.x - p.x, de.z - p.z), sx = Math.sin(ang), sz = Math.cos(ang), frente = Math.abs(difAng(this.g, ang)) < 1.15, ac = this.ani.enCurso; let pb = this.escudo ? this.k.escudo : 0.22; if (tipo === 'proyectil') pb = this.escudo ? (this.cubre ? 0.94 : 0.6) : 0.1; else if (this.cubre) pb = 0.8;
@@ -54,6 +54,10 @@ export class Griego extends Guardia {
 export class Tropa {
   constructor(J) { this.J = J; this.l = []; this.vacia(); }
   vacia() { for (const g of this.l) g.quita(); this.l = []; this.orden = { tipo: 'sigue' }; this.empuje = 0.5; this.lluvia = 0; this.peligro = false; this.tInac = 0; this.suelo = null; this.gir = 0; this.tDicho = 0; this.fila = new Map(); this.tFila = 0; this.nOtro = 0; this.tope = 6; this.tFiesta = 0; this.bronce = 1; }
+  // Codo con codo en el muro de escudos, y en pie
+  enMuro(g) { return !!this.orden.muro && !g.k.lejos && g.vivo && !(g.tMal > 0) && !!g._a && Math.hypot(g.p.x - g._a.x, g.p.z - g._a.z) < 1.3; }
+  // El muro se vuelve hacia el carro que viene, o el más cercano
+  encara(dt) { const o = this.orden; let m = null, mc = 1e9; for (const c of this.J.carros) if (c.activo) { const d = Math.hypot(c.p.x - o.x, c.p.z - o.z) - (c.estado === 'carga' ? 30 : 0); if (d < mc) { mc = d; m = c; } } if (!m) return; const q = difAng(o.g, Math.atan2(m.p.x - o.x, m.p.z - o.z)); if (Math.abs(q) > 0.12) o.g += limita(q, -1.3 * dt, 1.3 * dt); }
   get arqueros() { return this.l.filter((g) => g.k.lejos && g.vivo); }
   recluta(tipo, x, z, g = Math.PI) { const n = this.l.filter((q) => q.fijo).length, fijo = n < 2 && tipo !== 'arqueroG', o = new Griego(this.J, { tipo, x, z, g, fijo, nombre: fijo ? NOMBRES[this.l.some((q) => q.nombre === NOMBRES[0]) ? 1 : 0] : OTROS[this.nOtro++ % OTROS.length] }); this.l.push(o); return o; }
   // Completa el grupo con quien falte; llegan corriendo desde x,z
@@ -78,7 +82,7 @@ export class Tropa {
   // Dónde le toca estar ahora mismo
   sitio(g) {
     const o = this.orden, f = this.fila.get(g) || [0, -2], q = g._a || (g._a = { x: 0, y: 0, z: 0, g: 0 }); let bx, bz, by, a;
-    if (o.tipo === 'lugar') { bx = o.x; bz = o.z; by = o.y; a = o.g; if (o.empuja && !g.k.lejos) { const i = [...this.fila.keys()].indexOf(g); q.x = bx + (i - (this.nm - 1) / 2) * (o.L?.sep ?? 1.15); q.z = bz; q.y = by; q.g = a; return q; } if (!g.k.lejos) { bx += Math.sin(a) * 0.6; bz += Math.cos(a) * 0.6; } }
+    if (o.tipo === 'lugar') { bx = o.x; bz = o.z; by = o.y; a = o.g; if (o.muro) { const l = [...this.fila.keys()], n = l.filter((x) => !x.k.lejos), S = Math.sin(a), C = Math.cos(a), i = g.k.lejos ? l.filter((x) => x.k.lejos).indexOf(g) : n.indexOf(g), e = g.k.lejos ? (i % 2 ? -0.9 : 0.9) * (1 + (i >> 1)) : (i - (n.length - 1) / 2) * 0.86, z = g.k.lejos ? -2.3 : 0; q.x = bx + C * e + S * z; q.z = bz - S * e + C * z; q.y = by; q.g = a; return q; } if (o.empuja && !g.k.lejos) { const i = [...this.fila.keys()].indexOf(g); q.x = bx + (i - (this.nm - 1) / 2) * (o.L?.sep ?? 1.15); q.z = bz; q.y = by; q.g = a; return q; } if (!g.k.lejos) { bx += Math.sin(a) * 0.6; bz += Math.cos(a) * 0.6; } }
     else { const s = o.tipo === 'blanco' && o.alto && this.J.jug.p.y > 2 ? this.suelo : this.suelo; bx = s ? s.x : 0; bz = s ? s.z : 0; by = s ? s.y : 0; a = this.gir; }
     const S = Math.sin(a), C = Math.cos(a); q.x = bx + C * f[0] + S * f[1]; q.z = bz - S * f[0] + C * f[1]; q.y = by; q.g = a;
     // si el hueco cae dentro de una pared, se arrima al sitio
@@ -94,7 +98,7 @@ export class Tropa {
   paso(dt) {
     const { J } = this, ju = J.jug; this.lluvia -= dt; this.tFiesta -= dt; let pel = false; for (const g of J.guardias) if (g.vivo && g.estado !== 'guion') { pel = true; break; } this.peligro = pel; this.tInac += dt; if (pel && this.tInac > 9) this.empuje = Math.max(0.2, this.empuje - 0.018 * dt); else if (!pel) this.empuje += (0.5 - this.empuje) * (1 - Math.exp(-0.05 * dt));
     if (ju.vivo) { const y = J.col.suelo(ju.p.x, ju.p.z, ju.p.y, 0.1, 0.5), k = J.nav.i(ju.p.x, ju.p.z); if (k >= 0 && J.nav.lib[k] && Math.abs(J.nav.h[k] - y) < 0.6 && Math.abs(ju.p.y - y) < 1) { const s = this.suelo || (this.suelo = {}); s.x = ju.p.x; s.y = ju.p.y; s.z = ju.p.z; } this.gir += difAng(this.gir, ju.g) * (1 - Math.exp(-1.1 * dt)); }
-    const o = this.orden; if (o.tipo === 'blanco') { if (o.grupo) o.grupo = o.grupo.filter((g) => g.vivo); if (!(o.obj && o.obj.vivo)) { if (o.grupo?.length) o.obj = o.grupo[0]; else J.ordenes?.cumplida(); } }
+    const o = this.orden; if (o.muro) this.encara(dt); if (o.tipo === 'blanco') { if (o.grupo) o.grupo = o.grupo.filter((g) => g.vivo); if (!(o.obj && o.obj.vivo)) { if (o.grupo?.length) o.obj = o.grupo[0]; else J.ordenes?.cumplida(); } }
     for (let i = this.l.length - 1; i >= 0; i--) this.l[i].paso(dt);
   }
 }

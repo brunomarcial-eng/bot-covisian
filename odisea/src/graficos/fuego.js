@@ -47,6 +47,8 @@ export class Fuego {
   mueve(a) { const i = a.i0; if (!(i >= 0) || i >= this.max) return; const P = this.aP.array; P[i * 4] = a.x; P[i * 4 + 1] = a.y; P[i * 4 + 2] = a.z; this.aP.needsUpdate = true; }
   paso(dt) { let c = false; for (const a of this.lista) { const o = a.luz.on ? 1 : 0; if (a.enc !== o) { const v = a.tipo === 'senal' || a.tipo === 'incendio' || a.tipo === 'guerra' ? 0.7 : 5; a.enc = o > a.enc ? Math.min(o, a.enc + dt * v) : Math.max(o, a.enc - dt * v); c = true; } } if (c) this.refresca(); }
   espeso(v) { const u = this.humo.material.uniforms; u.uDen.value = v ? 0.62 : 0.42; v ? u.uCol.value.setRGB(0.030, 0.019, 0.015) : u.uCol.value.setRGB(0.02, 0.022, 0.028); }
+  // ¿Hay una llama en ese cuerpo? p: los pies; alto y r, su bulto. Las teas que alguien lleva en la mano no cuentan, ni los frentes que ya queman por su cuenta
+  toca(p, alto, r) { for (const a of this.lista) { if (a.enc < 0.3 || a.tipo === 'mano' || a.aparte || a.tam < 0.2) continue; const g = a.tam > 1.05, q = a.tam * (g ? 0.28 + 0.42 * (a.ancho ?? 1) : 0.30) + r, dx = a.x - p.x, dz = a.z - p.z; if (dx * dx + dz * dz < q * q && a.y - 0.24 * a.tam < p.y + alto && a.y + 1.15 * a.tam > p.y) return a; } return null; }
   ver(v) { this.llamas.visible = this.halos.visible = this.chispas.visible = this.humo.visible = v; }
 }
 

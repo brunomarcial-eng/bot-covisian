@@ -6,7 +6,7 @@ ESC=1.06; OJO=np.array([3.13,162.47,10.60]); RO=1.60; OJ=np.array([.0332,1.6550,
 aJ=lambda X:np.stack([X[...,0]*ESC/100,(X[...,1]-OJO[1])*ESC/100+OJ[1],(X[...,2]-OJO[2])*ESC/100+OJ[2]],-1); OJ[0]=OJO[0]*ESC/100
 # formas de cada cara (número de forma de MHR: cuánto) y retoques propios
 CARAS=dict(
- a=dict(f={24:-1.7,20:-.7,22:.9,26:-.9,25:-.5},edad=.55,puente=.5,ceja=.5,menton=.35,pomulo=.5,labio=.1),           # Odiseo
+ a=dict(f={24:-1.7,20:-.7,22:.9,26:-.9,25:-.5},edad=.12,puente=.62,ceja=.95,menton=.85,pomulo=.85,labio=.32,ancho=.30,baja=.86,parp=.17,fina=1.0),           # Odiseo: ceño firme, pómulo alto y mandíbula marcada
  b=dict(f={24:-1.0,20:.4,22:-.2,26:-1.8,25:.5,28:.6},edad=.35,puente=.2,ceja=.7,menton=.6,pomulo=.2,labio=.15,ancho=.5), # Diomedes
  c=dict(f={24:-1.4,20:-.9,21:1.5,22:.6,26:.3},edad=1.0,puente=.7,ceja=.35,menton=.1,pomulo=.7,labio=-.25),            # Epeo y los mayores
  d=dict(f={24:-.7,20:-.9,21:-.9,22:.5,25:-.8},edad=.0,puente=.25,ceja=.2,menton=.25,pomulo=.25,labio=.45),            # Neoptólemo, joven
@@ -35,6 +35,8 @@ def forma(k):
     dz+=emp((1.3,R['menton'][1],R['menton'][2]),(1.5,1.2,1.4),.36*c['menton'],(.25,-.1,1)); dz+=emp((R['mandi'][0],R['mandi'][1],R['mandi'][2]),(1.6,1.8,2.2),.45*(c['menton']+c.get('ancho',0)),(1,-.1,0))
     dz+=emp((0,R['labs'][1],R['labs'][2]),(1.9,.36,1.0),.16*c['labio']+.02,(0,.05,1)); dz+=emp((0,R['labi'][1],R['labi'][2]),(1.6,.42,1.0),.20*c['labio']+.04,(0,-.08,1))
     dz+=emp((2.62,155.55,12.6),(1.0,.55,1.3),.13,(.25,1,0)); dz+=emp((0,155.2,R['labi'][2]),(1.9,.50,1.2),.10,(0,-.10,1)); dz+=emp((0,156.05,R['labs'][2]),(1.7,.30,1.2),.07,(0,.12,1)); dz+=emp((0,pt[1],pt[2]),(1.25,1.0,1.6),-.22*c.get('corta',1),(0,-.18,1))
+    if c.get('fina'): dz+=emp((1.45,pt[1]-.35,pt[2]-1.6),(.75,.95,1.7),.20*c['fina'],(-1,.05,0))+emp((.95,pu[1]-.2,pu[2]-.6),(.7,1.7,1.3),.13*c['fina'],(-1,0,0)) # nariz recta y estrecha
+    if c.get('baja'): dz+=emp((1.35,R['ceja'][1]-.25,R['ceja'][2]+.6),(1.5,1.25,2.2),.46*c['baja'],(-.10,-1,.22))+emp((3.5,R['ceja'][1],R['ceja'][2]),(1.9,1.0,2.4),.30*c['baja'],(0,-1,.10))+emp((5.0,R['ceja'][1]-.6,R['ceja'][2]-1.2),(1.0,.9,2.0),.16*c['baja'],(.1,.5,.1)) # ceja baja por dentro y alzada por fuera: mirada resuelta
     P=P+dz; P=P+(suaviza(P,A,2,.4)-P)*suave(167,165,P[:,1])[:,None]*0
     e=c['edad'] # mejillas caídas, surcos y bolsas
     if e: Nn=normales(P,T); P=P+Nn*(bulto(Q,(3.0,158.0,12.3),(.5,1.5,1.2),-.10*e)+bulto(Q,(3.9,157.0,11.8),(1.0,1.2,1.2),.12*e)+bulto(Q,(3.0,161.1,12.2),(1.3,.30,1.0),.10*e)+bulto(Q,(4.6,154.0,10.4),(1.3,.9,1.6),.14*e))[:,None]
@@ -95,7 +97,7 @@ xs,aS=_perfil(_s); _,aI=_perfil(_i); hueco=np.clip(aS-aI,0,1); _mg=np.interp(xs,
 PARs=_d*np.interp(np.abs(Vb[:,0]),xs,_k); PARs=np.clip(PARs,0,1); _q=np.zeros(len(Vb)); _q[_s]=np.interp(Vb[_s,0],xs,hueco/.62); PARs=np.maximum(PARs,_q); PARs=np.maximum(PARs,PARs[ESPEJO]); PARs=.4*PARs+.6*suaviza(PARs[:,None],A,1)[:,0]; PARs[PARs<.015]=0
 MANs=np.clip((MAN+MAN[ESPEJO])/2,0,1); MANs[(Vb[:,2]<9)&(Vb[:,1]<152)]*=.6
 def cabeza_final(k):
-    P,R=forma(k); b=BOLSA&(Vb[:,0]>0); c0=OJO+(P[b]-Vb[b]).mean(0); P=ojo_encaja(P,c0); c1=aJ(c0); X=aJ(P); X[:,1:]+=OJ[1:]-c1[1:]; ojo=np.array([c1[0],OJ[1],OJ[2]]); X=parpado(X,ojo,.085); X=encaja(X); pm=dict(ojo=ojo.round(5).tolist(),R=round(RO*ESC/100,5),boca=round(float(X[REF['boca'],1]),5),com=X[REF['comi']].round(5).tolist(),bar=X[REF['barbilla']].round(5).tolist(),nariz=X[REF['punta']].round(5).tolist(),ceja=X_en(X,CEJA_).round(5).tolist(),pest=X_en(X,PEST_[0]).round(5).tolist(),pesp=PEST_[1].round(3).tolist()); return X,pm
+    P,R=forma(k); b=BOLSA&(Vb[:,0]>0); c0=OJO+(P[b]-Vb[b]).mean(0); P=ojo_encaja(P,c0); c1=aJ(c0); X=aJ(P); X[:,1:]+=OJ[1:]-c1[1:]; ojo=np.array([c1[0],OJ[1],OJ[2]]); X=parpado(X,ojo,CARAS[k].get('parp',.085)); X=encaja(X); pm=dict(ojo=ojo.round(5).tolist(),R=round(RO*ESC/100,5),boca=round(float(X[REF['boca'],1]),5),com=X[REF['comi']].round(5).tolist(),bar=X[REF['barbilla']].round(5).tolist(),nariz=X[REF['punta']].round(5).tolist(),ceja=X_en(X,CEJA_).round(5).tolist(),pest=X_en(X,PEST_[0]).round(5).tolist(),pesp=PEST_[1].round(3).tolist()); return X,pm
 REF['boca']=pto(Vb,(0,155.74,14.0))
 
 _fr=np.where((Vb[:,0]>0)&(Vb[:,2]>9.5)&(NB[:,2]>.15)&~BOLSA)[0]; _fk=cKDTree(Vb[_fr][:,:2])

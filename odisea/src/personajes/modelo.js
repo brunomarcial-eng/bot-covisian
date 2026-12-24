@@ -6,7 +6,7 @@ import { PIEL as TEXTURAS } from '../datos/piel.js';
 import { Esqueleto } from './esqueleto.js';
 
 let piezas = null;
-const EDAD = { a: 100, b: 92, c: 190, d: 36, e: 105, f: 84 }; // cuánto se marcan arrugas y poros en cada cara (128: como están esculpidos)
+const EDAD = { a: 74, b: 92, c: 190, d: 36, e: 105, f: 84 }; // cuánto se marcan arrugas y poros en cada cara (128: como están esculpidos)
 const integra = (b, o, n, c, dos) => { // deshace la codificación por diferencias
   const m = n * c, sal = dos ? new Uint16Array(m) : new Uint8Array(m);
   for (let k = 0; k < c; k++) { let v = 0; for (let i = 0; i < n; i++) { const q = o + k * n + i; if (dos) { const z = b[q] | (b[q + m] << 8); v = (v + ((z >>> 1) ^ -(z & 1))) & 0xffff; } else v = (v + b[q]) & 255; sal[i * c + k] = v; } }
@@ -123,7 +123,7 @@ const PATRON = /* glsl */`
   float tb=q.x/.082, fi=floor(tb), fr=fract(tb), ra=smoothstep(0.,.05,fr)*smoothstep(1.,.95,fr); vec4 v=r4(vec3(q.x*110.,q.y*20.,q.z*7.+fi*3.7)), h=r4(q*16.); bas=mix(vec3(.135,.078,.040),vec3(.40,.255,.140),v.w)*(.72+.5*h31(vec3(fi,4.,9.)))*(.75+.45*h.w)*mix(.30,1.,ra); rug=.74; gr=v.xyz*vec3(110.,20.,7.)*.0004; espec=.7; mt=11; }
  if(mt==6){ // ojo: blanco húmedo, limbo, iris con fibras y pupila
   vec3 o=normalize(vOjo*2.-1.); float r=acos(clamp(o.z,-1.,1.))*1.08, w=max(fwidth(r),.012), a=atan(o.y,o.x); float fib=.55+.75*n3(vec3(cos(a)*5.,sin(a)*5.,r*14.))+.35*(n3(vec3(cos(a)*17.,sin(a)*17.,2.))-.5);
-  vec3 iris=uPal[6]*fib*mix(1.7,.85,smoothstep(.17,.36,r)); iris=mix(iris,iris*.18,smoothstep(.31,.395,r)); vec3 esc=mix(vec3(.60,.55,.50),vec3(.46,.20,.15),.55*smoothstep(.55,1.15,r)*(.6+.6*n3(o*9.)));
+  vec3 iris=uPal[6]*fib*mix(1.7,.85,smoothstep(.17,.36,r)); iris=mix(iris,iris*.18,smoothstep(.31,.395,r)); vec3 esc=mix(vec3(.50,.455,.41),vec3(.40,.17,.13),.55*smoothstep(.55,1.15,r)*(.6+.6*n3(o*9.)));
   bas=mix(iris,esc,smoothstep(.375-w,.375+w,r)); bas*=smoothstep(.165-w,.165+w,r)*.985+.015; bas*=vCol.a; rug=.06; }
  // gr: relieve fino (se apaga pronto). gm: relieve grande, pliegues y abolladuras, que se conserva hasta lejos.
  float dOjo=length(vViewPosition), cerca=uDetalle*clamp(1.5-dOjo*.16,0.,1.), medio=uDetalle*clamp(2.2-dOjo*.10,0.,1.); vec3 gm=vec3(0.); vec3 POLVO=vec3(.112,.092,.070);
@@ -236,7 +236,7 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0 } =
 const cara = (k, ...o) => ['cabeza_' + k, 'ojos_' + k, 'cejas_' + k, ...o.map((n) => n + '_' + k)], CUERPO = ['brazos', 'piernas', 'sandalias', 'tunica'], TRACIO = ['brazos', 'piernas', 'botas', 'tunica'], HOPLITA = ['cinturon', 'tiras', 'munequeras', 'grebas', 'correas'];
 export const VESTUARIO = {
   // Griegos: nombres homéricos, caras inventadas
-  odiseo: { piezas: [...CUERPO, ...cara('a', 'pelo', 'barba'), 'cinta', 'coraza_placas', 'tahali', 'vaina', 'contera', 'fibulas', ...HOPLITA, 'capa'], paleta: { 0: '#ab7858', 1: '#17110d', 2: '#6e6350', 3: '#4a1026', 4: '#3a241a', 5: '#7a5630', 6: '#574632', 9: '#c08a35' } },
+  odiseo: { piezas: [...CUERPO, ...cara('a', 'pelo', 'barba'), 'cinta', 'coraza_placas', 'tahali', 'vaina', 'contera', 'fibulas', ...HOPLITA, 'capa'], paleta: { 0: '#ab7a5b', 1: '#1f130b', 2: '#6e6350', 3: '#4a1026', 4: '#3a241a', 5: '#7a5630', 6: '#5d7061', 9: '#c08a35' } },
   diomedes: { piezas: [...CUERPO, ...cara('b', 'pelo', 'barba'), 'coraza_placas', 'hombreras', ...HOPLITA], paleta: { 0: '#8f5d40', 1: '#120d0b', 2: '#54483a', 5: '#634628' } },
   epeo: { piezas: [...CUERPO, ...cara('c', 'pelo', 'barba'), 'cinturon', 'munequeras'], paleta: { 0: '#ab7858', 1: '#6b635a', 2: '#5e4f3c', 6: '#55656b' } },
   neoptolemo: { piezas: [...CUERPO, ...cara('d', 'pelo'), 'coraza_placas', ...HOPLITA], paleta: { 0: '#b17d5c', 1: '#3a2415', 2: '#6a5d4a', 5: '#74512c', 6: '#5f4a22' } },
