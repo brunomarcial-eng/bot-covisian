@@ -8,16 +8,18 @@ import { limita, mezcla, acerca, acercaAng, difAng } from '../nucleo/mates.js';
 export const FIERAS = {
   jabali: { nombre: 'Jabalí', vida: 92, corre: 4.3, carga: 9.0, dano: 24, tam: 1, testa: 0.17 },
   macho: { nombre: 'Jabalí viejo', vida: 330, corre: 4.0, carga: 9.8, dano: 34, tam: 1.34, testa: 0.20, duro: true },
+  mastin: { nombre: 'Mastín', vida: 60, corre: 5.4, carga: 8.6, dano: 15, tam: 1.15, testa: 0.15 },
 };
 const _v = new THREE.Vector3(), az = (k) => (Math.random() - 0.5) * k;
 let sem = 1;
 export class Fiera extends Andante {
   constructor(J, op) {
-    super(); const F = FIERAS[op.tipo]; this.J = J; this.op = op; this.tipo = op.tipo; this.id = 'f' + sem++; this.bando = 't'; this.nombre = F.nombre; this.k = { ...F, alcance: 1.6, escudo: 0, paso: 0.60 * F.tam, animal: true }; this.tam = F.tam * (op.tam || 1); this.cu = new Cuerpo(this.tam, op.capa ?? sem); J.M.escena.add(this.cu.raiz);
+    super(); const F = FIERAS[op.tipo]; this.J = J; this.op = op; this.tipo = op.tipo; this.id = 'f' + sem++; this.bando = 't'; this.nombre = F.nombre; this.k = { ...F, alcance: 1.6, escudo: 0, paso: 0.60 * F.tam, animal: true }; this.tam = F.tam * (op.tam || 1); this.cu = this.crea(this.tam, op.capa ?? sem); J.M.escena.add(this.cu.raiz);
     const M = this.cu.M; this.per = { nombre: op.tipo, raiz: this.cu.raiz, mat: this.cu.mat, armas: [], esq: { huesos: M.map((m) => ({ matrix: m })) }, u: { uSangre: this.cu.mat.userData.u.uSangre, uFlash: { value: 0 } }, detalle() {} }; this.ani = { enCurso: null, foco: null, haz() {}, habla() {}, grita() {}, impulso() {}, postura() {} }; // lo justo para que flechas, remates e interfaz lo traten como a uno más
     this.cdC = 0; this.p = { x: op.x, y: op.y ?? J.M.altura(op.x, op.z), z: op.z }; this.g = op.g ?? Math.random() * 6.28; this.vx = this.vz = 0; this.vida = this.k.vida; this.estado = op.estado || 'combate'; this.modo = op.calma ? 'hoza' : 'mide'; this.t = 0; this.tM = 0; this.cd = 1 + Math.random() * 1.6; this.det = op.calma ? 0 : 1; this.tVe = 0; this.tBl = 0; this.tRuta = 0; this.bl = null; this.visto = 0; this.lado = Math.random() < 0.5 ? 1 : -1; this.dados = new Set(); this.fu = 0; this.tGr = Math.random() * 3; this.uls = { x: op.x, y: this.p.y, z: op.z }; this.giro = 0;
     this.p.y = this.sueloEn(this.p.x, this.p.z, this.p.y); this.coloca();
   }
+  crea(tam, capa) { return new Cuerpo(tam, capa); }
   coloca() { const r = this.cu.raiz; r.position.set(this.p.x, this.p.y, this.p.z); r.rotation.y = this.g; }
   punto(h, x, y, z) { this.cu.sobre(h, x, y, z, _v).multiplyScalar(this.tam); const s = Math.sin(this.g), k = Math.cos(this.g); return { x: this.p.x + _v.x * k + _v.z * s, y: this.p.y + _v.y, z: this.p.z - _v.x * s + _v.z * k }; }
   cabeza() { return this.punto(4, 0, 0.70, 0.68); } ojos() { return this.p.y + 0.86 * this.tam; } escalaY() { return 0.6; }

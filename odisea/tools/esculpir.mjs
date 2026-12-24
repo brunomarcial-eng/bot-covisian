@@ -342,6 +342,29 @@ sdf('guirnalda', guirnalda, [-0.155, 1.63, -0.155], [0.155, 1.79, 0.225], 0.0012
 sdf('mascara', mascara(0), [-0.13, 1.48, 0.02], [0.13, 1.90, 0.26], 0.0015, HUESO, P1(H.cabeza), [17000, 6500, 2600, 620], { color: pinta(0), err: 0.0008, isla: 0.01 });
 sdf('mascara_jefe', mascara(1), [-0.24, 1.44, -0.02], [0.24, 1.98, 0.27], 0.0017, HUESO, P1(H.cabeza), [22000, 8000, 3200, 800], { color: pinta(1), err: 0.0009, isla: 0.005 });
 
+// Los siervos del cíclope: zamarra y perneras de vellón y, por casco, un cráneo de carnero con su cornamenta. Van aparte
+// (SIERVO=1 node esculpir.mjs), a src/datos/siervo.js, porque solo hacen falta en el canto quinto.
+const vedija = (() => { const P = (i, j, k, c) => { const n = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + c * 53.3) * 43758.5453; return n - Math.floor(n); }; return (x, y, z, e = 64) => { const X = x * e, Y = y * e, Z = z * e, a = Math.floor(X), b = Math.floor(Y), c = Math.floor(Z); let m = 9, q = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const dx = a + i + P(a + i, b + j, c + k, 1) - X, dy = b + j + P(a + i, b + j, c + k, 2) - Y, dz = c + k + P(a + i, b + j, c + k, 3) - Z, d = dx * dx + dy * dy + dz * dz; if (d < m) { m = d; q = P(a + i, b + j, c + k, 4); } } return [Math.max(0, 1 - m * 1.15), q]; }; })();
+const zamarra = (x, y, z) => { // chaleco abierto por delante, con un cuello que sube y el bajo en jirones
+  const ax = Math.abs(x), t = tBrazo(ax, y); let d = smin(mix(li(x, y, z), ml(x, y, z), 0.5) - 0.030, cuerpoTela(x, y, z) - 0.007, 0.012) - 0.004 * cresta(ruido(x * 13, y * 11, z * 13)); if (y > 1.40) d = Math.min(d, elipsoide([0, 1.470, 0.000], [0.150, 0.070, 0.112])(x, y, z)); if (Math.abs(d) < 0.03) d -= 0.0105 * vedija(x, y, z)[0];
+  let q = Math.max(d, -(d + 0.018)); q = smax(q, t - 0.112 + 0.012 * Math.sin(z * 70), 0.008); q = smax(q, 0.985 + 0.030 * Math.sin(Math.atan2(x, z) * 7) + 0.012 * ruido(x * 30, 1, z * 30) - y, 0.008); q = smax(q, y - 1.545, 0.008); if (z > 0) q = smax(q, 0.020 + 0.055 * smooth(1.28, 1.50, y) + 0.05 * smooth(1.12, 0.98, y) + 0.006 * Math.sin(y * 60) - ax, 0.008); return q; };
+const pernera = espejo((x, y, z) => { if (y > 0.56 || y < 0.04) return 0.1; let d = li(x, y, z) - 0.018 - 0.008 * smooth(0.20, 0.12, y); if (Math.abs(d) < 0.03) d -= 0.0095 * vedija(x, y, z, 70)[0]; d += 0.010 * Math.max(...[0.16, 0.29, 0.42].map((h) => smooth(0.013, 0.004, Math.abs(y - h - 0.1 * z)))); return smax(Math.max(d, -(d + 0.014)), Math.max(y - 0.495 - 0.012 * Math.sin(Math.atan2(x - 0.11, z) * 5), 0.085 - y), 0.006); });
+const colVedija = (x, y, z) => { const [h, q] = vedija(x, y, z), s = 1 + 0.35 * fbm(x * 15, y * 15, z * 15, 3), k = 1.62 * (0.62 + 0.38 * smooth(0, 0.6, h)) * (0.82 + 0.34 * q) * s * (1 - 0.4 * smooth(0.45, 0.10, y)); return [k, k * 0.97, k * 0.88]; };
+const cuernoC = (() => { const P = []; for (let i = 0; i <= 22; i++) { const u = i / 22, a = 0.85 - u * 5.4, r = mix(0.068, 0.030, u); P.push([0.052 + 0.085 * Math.pow(u, 0.75), 1.722 + Math.sin(a) * r + 0.010, CZ - 0.028 + Math.cos(a) * r * 1.05, mix(0.0260, 0.0040, Math.pow(u, 0.85)), u]); } return espejo((x, y, z) => { let d = 1e9, U = 0; for (let i = 0; i < 22; i++) { const a = P[i], b = P[i + 1], e = capsula(a, b, a[3], b[3])(x, y, z); if (e < d) { d = e; U = mix(a[4], b[4], clamp(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1]) + (z - a[2]) * (b[2] - a[2])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2), 0, 1)); } } return d - 0.0024 * Math.sin(U * 120) * smooth(1, 0.7, U); }); })();
+const huesoC = (x, y, z) => { // la calavera va calada como un yelmo: el hocico hace de visera
+  const ax = Math.abs(x), hy = 1.752 - 0.42 * (z - CZ - 0.09), an = mix(0.052, 0.024, smooth(0.10, 0.27, z - CZ)); let d = domo(0.0125)(x, y, z); d = smin(d, elipsoide([0, 1.742, CZ + 0.085], [0.072, 0.040, 0.062])(x, y, z), 0.02);
+  const mo = smax(smax((Math.hypot(ax / an, (y - hy) / 0.030) - 1) * 0.026, z - CZ - 0.262, 0.012), CZ + 0.05 - z, 0.01); d = smin(d, mo, 0.022); d = smin(d, elipsoide([0.058, 1.738, CZ + 0.098], [0.017, 0.019, 0.026])(ax, y, z), 0.010); // arcos de las cuencas
+  d = smax(d, -elipsoide([0.073, 1.735, CZ + 0.104], [0.022, 0.0145, 0.0175])(ax, y, z), 0.004); d = smax(d, -elipsoide([0.010, hy + 0.024, CZ + 0.226], [0.0070, 0.018, 0.030])(ax, y, z), 0.004); // cuencas y ollares
+  d += 0.0016 * smooth(0.0016, 0, Math.abs(x + 0.0025 * Math.sin(z * 190))) * smooth(CZ + 0.02, CZ + 0.05, z) + 0.0011 * fbm(x * 55, y * 55, z * 40, 3); // sutura y porosidad
+  const baja = mix(1.600, 1.700, smooth(-0.03, 0.05, z - CZ)); d = smax(d, (z < CZ + 0.105 ? baja : hy - 0.022) - y, 0.004); return smax(d, -Math.max(domo(0.004)(x, y, z), z - CZ - 0.20), 0.003); };
+const colHueso = (x, y, z) => { const c = cuernoC(x, y, z) < huesoC(x, y, z), n = fbm(x * 45, y * 45, z * 45, 4), r = 0.5 + 0.5 * Math.sin((Math.abs(x) * 0.6 + y - z * 0.4) * 520); if (c) { const k = 0.44 + 0.16 * n + 0.10 * r; return [k * 1.05, k * 0.82, k * 0.58]; } const k = 1.06 + 0.25 * n; return [k, k * 0.96, k * 0.84].map((v) => v * mix(1, 0.55, smooth(0.25, 0.6, fbm(x * 18, y * 26, z * 18, 3)))); };
+const aparte = !!process.env.SIERVO; if (aparte) piezas.length = 0; if (aparte) {
+  const vell = { lana: 1, ocl: sombraCuerpo, aoMin: 0.30, color: colVedija, err: 0.0014, errs: [0.016, 0.024, 0.045] };
+  sdf('sie_zamarra', zamarra, [-0.36, 0.92, -0.24], [0.36, 1.58, 0.26], 0.0040, CUERO, pesoTunica, [17000, 7200, 2600, 560], vell);
+  sdf('sie_perneras', pernera, [-0.26, 0.05, -0.16], [0.26, 0.54, 0.18], 0.0034, CUERO, pesoCuerpo, [12000, 4800, 1700, 380], { ...vell, isla: 0.01 });
+  sdf('sie_craneo', (x, y, z) => Math.min(huesoC(x, y, z), cuernoC(x, y, z)), [-0.20, 1.56, -0.18], [0.20, 1.86, 0.33], 0.0021, HUESO, P1(H.cabeza), [19000, 7400, 2900, 700], { color: colHueso, ocl: cabOcl, err: 0.0009, isla: 0.01, aoMin: 0.25 });
+}
+
 // ------------------------------------------------------------------ de campo o malla a pieza con cuatro niveles
 function sinIslas(tri, n, minimo) { // quita trozos sueltos
   const p = new Int32Array(n).map((_, i) => i), raiz = (a) => { while (p[a] !== a) a = p[a] = p[p[a]]; return a; };
@@ -368,7 +391,7 @@ function esculpe(q) {
     let fi = 0; if (f) { const h = 0.0022, m = Math.max(0.3, Math.min(1.2, f(x + g[0] * h, y + g[1] * h, z + g[2] * h) / h)), v = -f(x - g[0] * h, y - g[1] * h, z - g[2] * h) / (h * m); fi = smooth(0.80, 0.25, v); } // aristas: ahí se gasta el cuero y brilla el bronce
     const ao0 = clamp(1 - 0.92 * o / pt, 0.08, 1), ao = q.claro ? mix(ao0, 1, q.claro(x, y, z)) : ao0, c = (q.color ? q.color(x, y, z) : [1, 1, 1]).map((v, j) => v * (1 + fi * (GASTA[q.mat] || 0)) * (uv ? CL[i * 4 + j] : 1)); col.set([c[0], c[1], c[2], (q.aoMin ? mix(q.aoMin, 1, smooth(0.05, 0.95, ao)) : ao) * (uv ? CL[i * 4 + 3] : 1)], i * 4); if (!w) W[i] = q.pesos(x, y, z);
   }
-  return { nombre: q.nombre, mat: q.mat, pos, nor, col, uv, pes: W, idx: usados, idx1, idx2, idx3 };
+  return { nombre: q.nombre, mat: q.mat, lana: q.lana, pos, nor, col, uv, pes: W, idx: usados, idx1, idx2, idx3 };
 }
 
 // ------------------------------------------------------------------ exportación
@@ -386,7 +409,7 @@ function exportar(r) {
     for (let c = 0; c < 3; c++) { qp[i * 3 + c] = Math.round((pos[i * 3 + c] - mn[c]) / (mx[c] - mn[c] || 1) * 65535); qn[i * 3 + c] = Math.round(clamp(nor[i * 3 + c], -1, 1) * 1023) + 1023; } for (let c = 0; c < 4; c++) qc[i * 4 + c] = clamp(Math.round(col[i * 4 + c] * (c < 3 ? 128 : 255)), 0, 255);
     const w = pes[i].filter((q) => q[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 4), s = w.reduce((a, q) => a + q[1], 0); if (!w.length) throw new Error('vértice sin hueso en ' + r.nombre); let resto = 255; w.forEach((q, j) => { const v = j === w.length - 1 ? resto : Math.min(resto, Math.round(q[1] / s * 255)); qi[i * 4 + j] = q[0]; qw[i * 4 + j] = v; resto -= v; });
   }
-  const e = { n: r.nombre, v: n, mat: r.mat, min: mn, max: mx, p: escribe(delta(qp, 3)), no: escribe(delta(qn, 3)), c: escribe(delta(qc, 4)), i: escribe(delta(qi, 4)), w: escribe(delta(qw, 4)), t: [], k: [] }; for (const l of [r.idx, r.idx1, r.idx2, r.idx3]) { e.t.push(l.length); e.k.push(escribe(delta(Uint16Array.from(l), 1))); } if (r.x) e.x = r.x; if (r.uv) e.u = escribe(delta(Uint16Array.from(r.uv, (v) => Math.round(clamp(v, 0, 1) * 65535)), 2));
+  const e = { n: r.nombre, v: n, mat: r.mat, min: mn, max: mx, p: escribe(delta(qp, 3)), no: escribe(delta(qn, 3)), c: escribe(delta(qc, 4)), i: escribe(delta(qi, 4)), w: escribe(delta(qw, 4)), t: [], k: [] }; for (const l of [r.idx, r.idx1, r.idx2, r.idx3]) { e.t.push(l.length); e.k.push(escribe(delta(Uint16Array.from(l), 1))); } if (r.x) e.x = r.x; if (r.lana) e.f = 1; if (r.uv) e.u = escribe(delta(Uint16Array.from(r.uv, (v) => Math.round(clamp(v, 0, 1) * 65535)), 2));
   partes.push(e); totV += n; totT += r.idx.length / 3; console.log(r.nombre.padEnd(24), 'v', String(n).padStart(6), ' niveles', [r.idx, r.idx1, r.idx2, r.idx3].map((l) => String(l.length / 3).padStart(6)).join(' '));
 }
 
@@ -418,6 +441,7 @@ if (!isMainThread) { parentPort.on('message', (i) => parentPort.postMessage([i, 
     const coste = (q) => (q.f ? (q.max[0] - q.min[0]) * (q.max[1] - q.min[1]) * (q.max[2] - q.min[2]) / q.paso ** 3 : 4e5), res = piezas.map((q) => (solo.some((t) => q.nombre.includes(t)) ? undefined : antes[q.nombre])), cola = piezas.map((q, i) => i).filter((i) => !res[i]).sort((a, b) => coste(piezas[b]) - coste(piezas[a])); let n = piezas.length - cola.length; if (!cola.length) return listo(res);
     for (let h = 0; h < Math.min(availableParallelism(), 8); h++) { const w = new Worker(new URL(import.meta.url), { workerData: campos }); w.on('error', mal); w.on('message', (m) => { if (m) { res[m[0]] = m[1]; if (++n === piezas.length) listo(res); } if (cola.length) w.postMessage(cola.shift()); else w.unref(); }); }
   });
+  if (aparte) { for (const r of hechas) exportar(r); const z = gzipSync(Buffer.concat(bloques), { level: 9 }); writeFileSync(new URL('../src/datos/siervo.js', import.meta.url), `// Generado por tools/esculpir.mjs con SIERVO=1. No editar a mano.\nexport const PARTES = ${JSON.stringify(partes, (k, v) => (typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(5) : v))};\nexport const BIN = '${z.toString('base64')}';\n`); console.log('total', totV, 'vértices', totT, 'triángulos', Math.round(z.length / 1024 * 1.33), 'KB'); process.exit(0); }
   writeFileSync(copia, serialize(Object.fromEntries(hechas.map((r) => [r.nombre, r])))); for (const r of hechas) exportar(r); for (const k of K) exportar(ojos(k)); exportar(capa());
   const datos = gzipSync(Buffer.concat(bloques), { level: 9 }), r4 = (k, v) => (typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(5) : v), oj = PM.a.ojo, mandi = hueso(CUERPO.a, 'jaw');
   mkdirSync(new URL('../src/datos/', import.meta.url), { recursive: true });

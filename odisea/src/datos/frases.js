@@ -31,6 +31,11 @@ export const CICONES = {
 };
 // Tras la máscara nadie habla. Los compañeros hechizados sí, y duele más que un golpe
 export const MUDOS = {};
+export const SIERVOS = {
+  ronda: ['El amo cuenta las ovejas… y también nos cuenta a nosotros.', 'Huele a mar. Y a hombre.', 'Que nadie toque el queso.', 'Si falta un cordero, falta uno de nosotros.'], sospecha: ['¿Quién anda en el redil?', 'Los perros han olido algo.', '¿Has oído eso?'], investiga: ['Voy a mirar.', 'Sal, pulguita.', 'Aquí hay alguien.'],
+  combate: ['¡Hombres en el redil!', '¡Carne para el amo!', '¡Soltad a los perros!'], vuelve: ['Sería un cordero.', 'Nada. El viento en la quebrada.'], cuerpo: ['¡Han matado a uno de los nuestros!', '¡Aquí hay sangre!'], busca: ['Está cerca. Lo huelo.', '¿Dónde te metes, pulga?'], silbido: ['¿Quién silba? El amo está arriba…', '¿Y ese silbido?'],
+  batalla: ['¡Al amo le gustan vivos!', '¡A la olla con ellos!', '¡Cerrad la quebrada!', '¡No saldréis de aquí!', '¡Por el pastor!'], baja: ['¡El amo nos comerá a nosotros!', '¡No los dejéis pasar!'], reta: ['¡Tú, el del manto! ¡A la olla!', '¡Ese es el que manda!'],
+};
 export const HECHIZADOS = {
   batalla: ['¿Ítaca? No conozco ese nombre.', '¡No me quitéis la flor!', '¿Quién eres tú?', 'Aquí no duele nada.', '¡Dejadme en paz!', 'Prueba una. Solo una.'],
   reta: ['¿Por qué me llamas así?', 'Yo no tengo rey.', '¡No quiero remar más!'], baja: ['Qué ruido hacéis.', 'Todo da igual.'],

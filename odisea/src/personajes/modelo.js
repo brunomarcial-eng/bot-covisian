@@ -164,7 +164,7 @@ const PATRON = /* glsl */`
   bas=mix(bas,vec3(.70,.54,.29)*(.62+.6*g.w),br*.88*gas); float cui=vOjo.x>.9?0.:1., suc=cui*smoothstep(.52,.80,w.w*.44+g.w*.20+a.w*.10+.34*(1.-smoothstep(.36,.95,q.y))); bas=mix(bas,POLVO*(.75+.6*g.w),suc*.62); rug+=.05*suc; }
 
  #ifdef LANA
- else if(mt==4&&vOjo.x<.1){ // vellón: hebras rizadas alrededor de cada vedija, grasa y paja en los huecos
+ else if(mt==4&&vOjo.x>.002&&vOjo.x<.1){ // vellón: hebras rizadas alrededor de cada vedija, grasa y paja en los huecos
   vec4 a=r4(q*26.), c=c4(q*120.+a.xyz*1.1), h=r4(q*210.+a.xyz*3.), g=r4(q*70.); gm=c.xyz*(120.*.00042)+g.xyz*(70.*.0010); gr=h.xyz*(210.*.00030); float ho=vCol.a; bas=uPal[1]*vCol.rgb*(.50+.62*c.w)*(.70+.62*h.w)*mix(vec3(.62,.52,.42),vec3(1.12),smoothstep(.35,.95,ho)); bas=mix(bas,bas*vec3(.62,.50,.36),smoothstep(.52,.76,a.w)*.7); rug=.92; espec=.35; }
  #endif
  else if(mt==4){ // cuero: grano cuarteado, brillo de uso y roce
