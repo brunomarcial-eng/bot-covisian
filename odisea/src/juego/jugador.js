@@ -66,7 +66,7 @@ export class Jugador {
     if (this.modo === 'guion') { this.ojo = acerca(this.ojo, OJO, 6, dt); this.ladeo = acerca(this.ladeo, 0, 6, dt); return; }
     // ---------------------------------------------------------------- a pie
     const fa = J.uso?.faena; let mx = manda && !fa ? E.mx : 0, my = manda && !fa ? E.my : 0; const emp = Math.hypot(mx, my);
-    if (manda && !fa) this.armas(dt, E); this.lean = acerca(this.lean || 0, J.enFaena?.f?.avance ? J.enFaena.f.avance() : 0, 12, dt);
+    if (manda && !fa && !J.enFaena?.f.ocupa) this.armas(dt, E); this.lean = acerca(this.lean || 0, J.enFaena?.f?.avance ? J.enFaena.f.avance() : 0, 12, dt);
     if (manda && E.pulsa('agachar')) { if (this.agachado) { if (!J.col.ocupado(p.x, p.z, R * 0.8, p.y + 1.2, p.y + 1.72)) this.agachado = false; } else this.agachado = true; J.son.toca('cuerda', { vol: 0.12, tono: 0.7 }); }
     const quiere = E.mantiene('correr') && my > 0.35 && emp > 0.5 && this.res > (this.sprint ? 1 : 14) && !this.tirando && !this.alza && !(this.carga > 0.3) && !this.bloquea && !this.at && this.tCura <= 0; if (quiere && this.agachado && !J.col.ocupado(p.x, p.z, R * 0.8, p.y + 1.2, p.y + 1.72)) this.agachado = false; this.sprint = quiere && !this.agachado; if (this.sprint) { this.res = Math.max(0, this.res - 10.5 * dt); this.tRes = 0.55; }
     let vel = this.sprint ? 5.9 : this.agachado ? 1.75 : 3.25; if (this.tirando) vel *= 0.5; if (this.planta) vel *= 0.12; else if (this.bloquea) vel *= 0.55; if (this.alza > 0 || this.carga > 0.3) vel *= 0.6; if (this.at) vel *= this.at.d.pesado ? 0.35 : 0.6; if (this.tCura > 0) vel *= 0.45; if (this.tHerido > 0) vel *= 0.6; if (my < 0) vel *= 0.82;

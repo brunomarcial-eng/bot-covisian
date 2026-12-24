@@ -2,6 +2,7 @@
 import { Guerra } from './guerra.js';
 import { Saqueo } from './saqueo.js';
 import { Loto } from './loto.js';
+import { Cueva } from './cueva.js';
 import { Guardia } from './guardia.js';
 import { Figurante } from './figurante.js';
 import { prologo, senal, asalto, hojas } from './cine.js';
@@ -27,13 +28,13 @@ const MURO = [
   { id: 'adarve', tipo: 'arquero', x: 16, y: 7, z: -3.2, puntos: [[14.6, -3.2, 3.6, PI], [28.0, -3.2, 3.2, PI]] },
   { id: 'torre', tipo: 'espada', x: 6.0, y: 11, z: -5.0, g: PI * 0.96, clave: 2 },
 ];
-export const NOMBRES = ['El vientre del caballo', 'La plaza', 'La torre', 'Las Puertas Esceas', 'La calle de las flechas', 'La plaza del caballo', 'El contraataque', 'Las gradas', 'La casa de Deífobo', 'El desembarco', 'Ísmaro', 'Las naves', 'El jefe de los cícones', 'Al mar', 'La costa sin nombre', 'El barranco', 'Los que olvidaron', 'El recinto del loto', 'Contra el olvido'];
+export const NOMBRES = ['El vientre del caballo', 'La plaza', 'La torre', 'Las Puertas Esceas', 'La calle de las flechas', 'La plaza del caballo', 'El contraataque', 'Las gradas', 'La casa de Deífobo', 'El desembarco', 'Ísmaro', 'Las naves', 'El jefe de los cícones', 'Al mar', 'La costa sin nombre', 'El barranco', 'Los que olvidaron', 'El recinto del loto', 'Contra el olvido', 'La tierra del cíclope', 'La cueva', 'La estaca', 'Nadie', 'Bajo el carnero'];
 // En qué canto cae cada fase
-export const cantoDe = (f) => (f > 13 ? 4 : f > 8 ? 3 : f > 3 ? 2 : 1), ORDINAL = ['', 'primero', 'segundo', 'tercero', 'cuarto'], INICIO = [0, 0, 4, 9, 14];
+export const cantoDe = (f) => (f > 18 ? 5 : f > 13 ? 4 : f > 8 ? 3 : f > 3 ? 2 : 1), ORDINAL = ['', 'primero', 'segundo', 'tercero', 'cuarto', 'quinto'], INICIO = [0, 0, 4, 9, 14, 19];
 export class Guion {
   constructor(J) { this.J = J; this.fase = -1; this.t = 0; this.usables = []; this.aliados = []; this.troya = new Guerra(J, this); this.saqueo = null; }
   // Quien lleva la batalla en el escenario que está a la vista
-  get guerra() { const n = this.J.M.n; return n === 4 ? this.loto ||= new Loto(this.J, this) : n === 3 ? this.saqueo ||= new Saqueo(this.J, this) : this.troya; }
+  get guerra() { const n = this.J.M.n; return n === 5 ? this.cueva ||= new Cueva(this.J, this) : n === 4 ? this.loto ||= new Loto(this.J, this) : n === 3 ? this.saqueo ||= new Saqueo(this.J, this) : this.troya; }
   lugares() { return this.guerra.activa ? this.guerra.lugares() : []; }
   borra() { const { J } = this; for (const c of J.carros) c.quita(); J.carros.length = 0; J.guardias.forEach((g) => g.quita()); J.guardias.length = 0; J.cuerpos.length = 0; [...J.figurantes].forEach((f) => f.quita()); this.aliados = []; J.flechas.limpia(); J.lucesDin.length = 0; J.lampara(false); J.cuerno = false; J.jefe = null; J.citas = []; this.usables = []; this.ola = 0; this.giro = null; J.usoP = 0; J.usando = false; }
   pon(l) { const m = this.muertos || []; for (const o of l) { if (o.id && m.includes(o.id)) continue; const g = new Guardia(this.J, o); g.clave = o.clave; this.J.guardias.push(g); } }

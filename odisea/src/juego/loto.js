@@ -28,7 +28,7 @@ export class Loto extends Batalla {
     super(); this.J = J; this.g = guion; this.fase = 0; this.etJefe = 0; this.agua = AGUA; this.salvos = []; this.humos = []; this.olv = 0; const { M } = J; M.vaho.tine({ hor: new THREE.Color(0.52, 0.42, 0.52) });
     this.naves = M.barcas.map((b, i) => ({ b, i, x: b.x, y: b.y, z: b.z, cx: b.col.map((c) => [c.cx, c.cz]) })); this.mia = this.naves[1]; this.tronco = { a: 0.09, w: 0, v: 0, caido: false }; for (const l of M.telon) l.y0 = l.y;
   }
-  get activa() { return this.fase >= 14; }
+  get activa() { return this.fase >= 14 && this.fase < 19; }
   suelo(x, z) { const { nav } = this.J, k = nav.cerca(x, z, null, 3); return k >= 0 ? nav.h[k] : this.y(x, z); }
 
   // ------------------------------------------------------------ el decorado
@@ -186,7 +186,7 @@ export class Loto extends Batalla {
     if (p === 4) { let k = this.tentados.length ? 1 : 0; if (O.movil === n) for (const g of T.l) if (!g.k.lejos && g.enSitio) k++; this.arrima -= dt; const v = k * 0.070 + (this.arrima > 0 ? 0.20 : 0); n.v = v; if (v && (k > 1 || this.arrima > 0)) { this.emp = Math.min(1, this.emp + v * dt / (AGUA - n.z)); this.nave(n, this.emp); if (Math.random() < dt * 1.1) J.son.toca('crujido', { x: n.x, y: 0, z: n.z, vol: 0.8, tono: 0.7 }); if (Math.random() < dt * 0.4) T.dice('empuja'); } if (this.emp >= 1) { this.paso_ = 5; n.v = 0; if (ju.modo === 'guion') ju.modo = 'pie'; if (O.tipo !== 'sigue') J.ordenes.vuelve(false); this.logra('la nave flota', { p: 5, emp: 1, nudo: 3, en: [6.4, 47] }); J.son.toca('cuerno', { vol: 0.9, tono: 1.15 }); J.hud.subtitulo('Euríloco', '¡Flota! ¡Subid, subid!', 2.4); this.interactua(); this.texto(); } } else if (this.emp >= 1) this.nave(n, 1);
   }
   puertaA(a) { this.aPo = a; this.J.M.porton.g.forEach((g, i) => { g.rotation.y = (i ? -1 : 1) * a; }); }
-  embarca() { const { J } = this; this.paso_ = 6; this.g.usables = []; J.hud.objetivo('', ''); J.cuenta.loto = true; J.punto(-1); J.olvido = this.olv = 0; J.ent.enJuego = false; J.cine.empieza(remad(J, this), () => J.victoria()); }
+  embarca() { const { J } = this; this.paso_ = 6; this.g.usables = []; J.hud.objetivo('', ''); J.cuenta.loto = true; J.punto(19, { cine: 1 }); J.olvido = this.olv = 0; J.ent.enJuego = false; J.cine.empieza(remad(J, this), () => J.victoria()); }
 
   // ------------------------------------------------------------ el humo y el olvido
   humea() { const { J } = this, { M } = J, H = this.humos = []; if (!this.fase) return; if (this.fase > 15 && this.fase < 18) for (const q of M.pebeteros) if (q.on) H.push({ x: q.x, y: q.y + 1, z: q.z, f: 0.9, r: 5.4 }); for (const q of M.reservas) if (!q.on && q.t < 26) H.push({ x: q.x, y: q.y + 0.8, z: q.z, f: 1.25 * suave(0, 2, q.t) * suave(26, 18, q.t), r: 6.6 }); if (this.llamas && this.hF) H.push({ x: this.hF[0], y: this.y(...this.hF) + 1, z: this.hF[1], f: 0.8, r: 5 }); const k = H.map((h) => `${Math.round(h.x)},${Math.round(h.z)},${h.f.toFixed(1)}`).join(); if (k !== this.kHu) { this.kHu = k; M.vaho.pon(H.map((h) => ({ ...h, y: h.y - 0.4 }))); } }

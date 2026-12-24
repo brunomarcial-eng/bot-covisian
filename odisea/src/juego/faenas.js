@@ -22,7 +22,7 @@ export class Mano {
 }
 
 // Ritmo del vaivén al cortar: lo comparten la mano y la soga
-export const RASCA = 2.5, CUBO = 1.15, VAIVEN = 11.5, vaiven = (t) => Math.sin(t * VAIVEN);
+export const TALA = 1.05, RASCA = 2.5, CUBO = 1.15, VAIVEN = 11.5, vaiven = (t) => Math.sin(t * VAIVEN);
 const FAENAS = {
   // Puñal sobre una soga: la izquierda la sujeta a un lado del corte, la derecha sierra
   corta(m, f, p, t, fin) {
@@ -58,6 +58,16 @@ const FAENAS = {
   quita(m, f, p, t, fin) {
     const w = m.ojo(f.punto(), 0.58, 0.30), a = suave(0, 0.45, p), b = suave(0.55, 0.95, p), c = [mezcla(mezcla(0.24, w[0] + 0.012, a), 0.30, b), mezcla(mezcla(-0.34, w[1] - 0.05, a), -0.20 - 0.25 * fin, b), mezcla(mezcla(0.28, w[2] - 0.02, a), 0.32, b)], q = suave(0, 0.5, p) * (1 - b);
     m.pon(1, c, uni([-0.35, 0.90, 0.25]), [1, -0.6, -0.2]); m.gesto[1] = p > 0.44 && fin < 0.4 ? 'puno' : 'abierta'; if (p > 0.5) m.prop.florM = { c: mas(c, [-0.01, 0.10 - 0.3 * fin, 0.02]), o: uni([-0.35 + 0.8 * b, 0.90, 0.25]), k: 1 }; m.pon(0, [mezcla(-0.26, w[0] - 0.13, q), mezcla(-0.40, w[1] - 0.17, q), mezcla(0.26, w[2] - 0.06, q)], uni([0.55, 0.75, 0.2]), [-1, -0.7, -0.2]); m.gesto[0] = q > 0.4 ? 'cerrada' : 'suelta';
+  },
+  // La espada como hacha: arriba con las dos manos y abajo de golpe
+  tala(m, f, p, t, fin) {
+    const c = m.ojo(f.punto(), 0.70, 0.52), u = (t / TALA) % 1, a = suave(0.02, 0.50, u) * (1 - suave(0.56, 0.68, u)), reb = suave(0.68, 0.74, u) * (1 - suave(0.74, 0.90, u)), g1 = [0.13, -0.15 + 0.02 * reb, 0.27], D1 = uni([c[0] - g1[0], c[1] - g1[1] + 0.05 * reb, c[2] - g1[2]]), g0 = [0.15, 0.13, 0.27], D0 = uni([-0.10, 0.80, -0.42]), sale = suave(0, 1, fin), g = g1.map((x, i) => mezcla(x, g0[i], a) - (i === 1 ? 0.12 * sale : 0)), D = uni(D1.map((x, i) => mezcla(x, D0[i], a) + (i === 2 ? 0.9 * a * (1 - a) : 0)));
+    m.pon(1, g, D, [1, -0.5, -0.3]); m.pon(0, mas(g, D, -0.092), D, [-1, -0.6, -0.2]); m.gesto[0] = sale > 0.5 ? 'suelta' : 'puno'; m.gesto[1] = 'puno'; m.prop.espada = true;
+  },
+  // Un cuenco lleno entre las dos manos: se anda despacio y oscila
+  lleva(m, f, p, t) {
+    const J = m.B.J, b = J.jug.bob || 0, w = J.jug.fase * PI, y = -0.225 + 0.010 * b * Math.sin(w * 2) + 0.05 * (f.alza || 0), x = 0.012 * b * Math.sin(w), z = 0.40 + 0.09 * (f.alza || 0), c = [x, y, z], o = uni([0.10 * b * Math.cos(w), 1, 0.06 * b * Math.sin(w * 2)]);
+    for (const s of [0, 1]) { const sg = s ? 1 : -1; m.pon(s, [x + sg * 0.128, y - 0.028, z - 0.035], uni([-sg * 0.35, 0.86, 0.35]), [sg, -0.8, -0.2]); m.gesto[s] = 'abarca'; m.dobla[s] = 0.35; } m.prop.cuenco = { c, o, k: 1 };
   },
   // Ahogar una llama con un paño mojado
 sofoca(m, f, p, t, fin) { const c = m.ojo(f.punto(), 0.52, 0.42), u = suave(0, 0.26, t) * (1 - suave(0, 0.9, fin)), ap = suave(0.24, 0.42, t), g = [mezcla(0.26, c[0], u), mezcla(-0.42, c[1] + 0.02 - 0.035 * ap, u), mezcla(0.30, c[2] - 0.02 + 0.02 * ap, u)]; m.pon(1, mas(g, [0.035, -0.035, -0.03]), uni([-0.88, 0.42, -0.05]), [1, -0.7, -0.15]); m.gesto[1] = 'abierta'; m.dobla[1] = 0.80; m.prop.pano = { c: g, o: uni([0.12, 0.35, -1]) }; },

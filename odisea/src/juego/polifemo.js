@@ -74,7 +74,7 @@ export class Polifemo extends Andante {
   // ------------------------------------------------------------ sin pelear
   m_quieto(dt) { this.frena(dt); const o = this.mo; if (o.g !== undefined) this.vira(o.g, 2, dt); o.mientras?.(this, dt); }
   m_camino(dt) {
-    const o = this.mo, L = o.L; if (o.postura) this.ani.postura(o.postura); const q = L[o.i]; if (o.para?.(this)) { this.frena(dt); return; } const d = this.guia(q[0], q[1], o.vel * (q[2] || 1), dt); if (d < (o.i < L.length - 1 ? 1.6 : 0.7)) { o.i++; if (o.i >= L.length) { o.i = L.length - 1; const f = o.fin; o.fin = null; if (f) f(this); else this.frena(dt); } } o.mientras?.(this, dt);
+    const o = this.mo, L = o.L; if (o.postura) this.ani.postura(o.postura); const q = L[o.i]; if (o.para?.(this)) { this.frena(dt); o.mientras?.(this, dt); return; } const d = this.guia(q[0], q[1], o.vel * (q[2] || 1), dt); if (d < (o.i < L.length - 1 ? 1.6 : 0.7)) { o.i++; if (o.i >= L.length) { o.i = L.length - 1; const f = o.fin; o.fin = null; if (f) f(this); else this.frena(dt); } } o.mientras?.(this, dt);
   }
   // Qué ve cuando busca: delante, y si no te tapa nada. Devuelve 0..1
   ve(q = this.J.jug, alc = 24) { const o = this.ojo(), f = this.haciaOjo(), y = q.ojos(), dx = q.p.x - o.x, dy = y - o.y, dz = q.p.z - o.z, d = Math.hypot(dx, dy, dz); if (d > alc) return 0; const a = Math.acos(limita((dx * f.x + dz * f.z) / ((Math.hypot(dx, dz) * Math.hypot(f.x, f.z)) || 1), -1, 1)); if (a > VISTA) return 0; if (!this.J.col.libre(o.x, o.y, o.z, q.p.x, y + 0.05, q.p.z)) return 0; return (1 - d / alc) * (a > 0.7 ? 0.55 : 1); }
@@ -102,7 +102,7 @@ export class Polifemo extends Andante {
     if (n === 'cicArroja') this.pena = this.saca(); this.alGolpear?.(n, D); return this;
   }
   m_golpe(dt) {
-    const { J } = this, A = this.ani, n = this.ac, D = ACCIONES[n]; if (A.enCurso !== n) { this.cd = (n === 'cicRuge' ? 0.3 : 0.9 + Math.random() * 0.8) / (J.dif.ritmo || 1) * (this.ebrio > 0.3 ? 1.3 : 1); this.vic = null; this.pon(this.ciego ? 'ciego' : 'caza'); return; } this.frena(dt); const t = A.t, b = this.obj;
+    const { J } = this, A = this.ani, n = this.ac, D = ACCIONES[n]; if (A.enCurso !== n) { if (this.alAcabar?.(n)) return; this.cd = (n === 'cicRuge' ? 0.3 : 0.9 + Math.random() * 0.8) / (J.dif.ritmo || 1) * (this.ebrio > 0.3 ? 1.3 : 1); this.vic = null; this.pon(this.ciego ? 'ciego' : 'caza'); return; } this.frena(dt); const t = A.t, b = this.obj;
     if (b && b.p && t < D.golpe - 0.26) { this.vira(this.haciaBl(b).a, 2.6, dt, 1.4); if (!this.ciego) A.foco = this.foco(b); }
     if (n === 'cicBarre' || n === 'cicTienta') { if (t > D.golpe - 0.14 && t < D.fin) this.arrasa(n === 'cicBarre' ? 1 : 0); if (!this.hizo && t > D.golpe) { this.hizo = true; this.J.son.toca('silbido', { ...this.mano(n === 'cicBarre' ? 1 : 0), vol: 1, tono: 0.42, ref: 10 }); } return; }
     if (this.hizo || t < D.golpe) { if (n === 'cicArroja' && this.pena) this.enManos(this.pena); return; } this.hizo = true;
