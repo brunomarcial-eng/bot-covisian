@@ -46,8 +46,8 @@ const FAENAS = {
   },
   // El odre bajo el agua: se hunde de boca, burbujea y sale pesado
   llena(m, f, p, t, fin) {
-    const w = m.ojo(f.punto(), 0.56, 0.40), b = suave(0, 0.40, t) * (1 - suave(0, 0.8, fin)), y = mezcla(w[1] + 0.21, w[1] + 0.012 + 0.010 * Math.sin(t * 4.6), b), c = [w[0] + 0.02, y, w[2]], o = uni([-0.62, mezcla(0.72, -0.04 + 0.05 * Math.sin(t * 2.3), b), 0.50]), pesa = 0.03 * p * (1 - b);
-    m.pon(0, mas(c, o, 0.095), uni(mas(o, [0, 0.5, 0.2])), [-1, -0.6, 0]); m.pon(1, mas(mas(c, o, -0.055), [0.030, -0.045 - pesa, -0.010]), uni([-0.35, 0.25, 0.9]), [1, -0.8, -0.2]); m.gesto[0] = 'puno'; m.gesto[1] = 'abarca'; m.prop.odreL = { c: [c[0], c[1] - pesa, c[2]], o, k: 1.25 };
+    const w = m.ojo(f.punto(), 0.68, 0.40), b = suave(0.15, 0.75, t) * (1 - suave(0.86, 0.98, p)), y = mezcla(w[1] + 0.20, w[1] + 0.004 + 0.016 * Math.sin(t * 4.6), b), c = [w[0] + 0.02, y, w[2]], o = uni([-0.62, mezcla(0.72, -0.04 + 0.05 * Math.sin(t * 2.3), b), 0.50]), pesa = 0.03 * p * (1 - b);
+    m.pon(0, mas(c, o, 0.095), uni(mas(o, [0, 0.5, 0.2])), [-1, -0.6, 0]); m.pon(1, mas(mas(c, o, -0.055), [0.030, -0.008 - pesa, -0.030]), uni([-0.35, 0.25, 0.9]), [1, -0.8, -0.2]); m.gesto[0] = 'puno'; m.gesto[1] = 'abarca'; m.prop.odreL = { c: [c[0], c[1] - pesa, c[2]], o, k: 1.25 };
   },
   // Soga a las muñecas: la izquierda sujeta el cabo, la derecha da vueltas y al final las dos tiran del nudo
   ata(m, f, p, t, fin) {
