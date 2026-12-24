@@ -46,7 +46,7 @@ export class Vientos extends Batalla {
   ambiente() { const { J } = this; J.ambiente(); J.son.bucle('grillos', 0); J.son.bucle('selva', 0); J.son.bucle('multitud', 0); }
   oleaje(p) { return this.et?.oleaje?.(p) ?? (p.x < -750 ? 0.72 : p.x > 750 ? limita(0.55 - p.y * 0.024, 0.16, 0.6) : limita(0.05 + (p.z - 26) * 0.013, 0.04, 0.6)); }
   // Una misión acaba en su escena, y la escena deja al jugador en la siguiente
-  acaba(f = this.fase + 1) { if (this.acabada === this.et) return; this.acabada = this.et; this.cinema(ESCENA[f], f); }
+  acaba(f = this.fase + 1) { if (this.acabada === this.et || !this.J.jug.vivo) return; this.acabada = this.et; this.cinema(ESCENA[f], f); }
   cinema(c, f) {
     const { J } = this; J.ent.enJuego = false; this.g.usables = []; this.porte = this.accion = null; J.usando = false; J.hud.objetivo('', ''); if (J.jug.modo === 'guion') J.jug.modo = 'pie'; J.punto(Math.min(f, 28), { p: 0, cine: f }); const e = this.et; this.et = null; e?.fin(); this.guino = 0; document.body.classList.remove('bogando');
     J.cine.empieza(c(J, this), () => { J.guion.borra(); if (f > 28) { J.punto(-1); J.victoria(); return; } J.punto(f); this.prepara(f); J.hud.rotulo(...TITULO[f], 3.8); J.entraJuego(); });

@@ -6,6 +6,8 @@ export const PI = Math.PI, hyp = Math.hypot, az = (k) => (Math.random() - 0.5) *
 export class Etapa {
   constructor(S) { this.S = S; this.J = S.J; this.M = S.mundo; this.t = 0; this.tP = 0; this.p = -1; this.cosas = []; }
   get ju() { return this.J.jug; }
+  // Sigue en marcha: ni ha acabado la misión ni ha caído Odiseo
+  get va() { return this.S.et === this && this.J.jug.vivo; }
   // Lo que hay que quitar del mundo al terminar
   mia(o) { this.cosas.push(o); return o; }
   fin() { for (const o of this.cosas) o.quita(); this.cosas = []; }

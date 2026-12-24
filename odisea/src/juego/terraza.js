@@ -10,7 +10,7 @@ const ASALTOS = [['eolidaE'], ['eolidaL', 'eolidaE']], COLOR = [[0.72, 0.84, 1.0
 // Dónde aguarda cada hijo antes y después de su asalto: al borde, lejos de las bocas
 const SITIO = [[-8.6, -4.6], [8.8, -4.4], [-10.4, -1.6], [10.6, -1.0]];
 export class Terraza extends Etapa {
-  constructor(S, h, p) { super(S); this.v = h?.v || 0; this.a = 0; this.rem = []; this.br = null; void p; }
+  constructor(S, h, p) { super(S); this.v = typeof h?.v === 'number' ? h.v : 0; this.a = 0; this.rem = []; this.br = null; void p; }
   donde(h, p) { return p > 3 ? [XE, -3.6, PI] : p > 0 ? [XE, -3.8, PI] : [XE, 7.2, PI]; }
   ini(h, p) {
     const { S, J, M } = this, A = M.eolia.ara; this.eolo = S.fig('eolo', { x: XE, z: -7.9, g: 0, pose: 'libre' }); this.eolo.p.y = TERRAZA; this.eolo.ani.mirada = 0; for (const [x, z, g, m] of [[-4.2, -8.3, 0.4, 'doncella'], [4.3, -8.4, -0.4, 'doncellaB']]) if (J.cal.rango > 0) S.fig(m, { x: XE + x, z, g });
@@ -28,8 +28,8 @@ export class Terraza extends Etapa {
   }
   remolino(x, z, f) { const r = this.mia(new Remolino(this.M.escena, { x: XE + x, y: TERRAZA, z, r: 1.5, h: 5.2, a: 1 })); r.f = f; this.rem.push(r); return r; }
   toque(g) { const { J } = this; J.gloria(6); J.hud.aviso(g.toques < 3 ? `Toque ${g.toques} de 3` : '¡Tres toques!', 1.1); }
-  cedio() { const { S, J } = this; J.gloria(25, 'Asalto ganado'); if (S.vivos('h')) return; const n = this.a + 1; J.jug.vida = Math.min(100, J.jug.vida + 40); if (n < ASALTOS.length) { S.di('as' + n, ['Eolo', 'Bien. Ahora con dos, y con algo de viento.', 2.4]); J.luego(2.6, () => S.et === this && S.paso_ === 0 && this.asalto(n)); return; }
-    for (const r of this.rem) r.meta = 0; J.luego(1.6, () => { if (S.et !== this) return; this.logra('los hijos de Eolo, vencidos', { p: 1 }); S.di('gana', ['Eolo', 'Peleas como si tuvieras prisa. ¿Quieres volver a casa? Coge el odre.', 3.4]); this.pasa(1); }); }
+  cedio() { const { S, J } = this; J.gloria(25, 'Asalto ganado'); if (S.vivos('h')) return; const n = this.a + 1; J.jug.vida = Math.min(100, J.jug.vida + 40); if (n < ASALTOS.length) { S.di('as' + n, ['Eolo', 'Bien. Ahora con dos, y con algo de viento.', 2.4]); J.luego(2.6, () => this.va && S.paso_ === 0 && this.asalto(n)); return; }
+    for (const r of this.rem) r.meta = 0; J.luego(1.6, () => { if (!this.va) return; this.logra('los hijos de Eolo, vencidos', { p: 1 }); S.di('gana', ['Eolo', 'Peleas como si tuvieras prisa. ¿Quieres volver a casa? Coge el odre.', 3.4]); this.pasa(1); }); }
 
   // ------------------------------------------------------------ los vientos
   toma() { const { J } = this; this.br = new EnBrazos(this.S, this.odre); this.odre.cerrado = 0; this.odre.cordon.visible = false; J.son.toca('cuerda', { vol: 0.5, tono: 0.7 }); this.sopla(2.0); J.hud.pista('viento', true); }
@@ -60,7 +60,7 @@ export class Terraza extends Etapa {
 
   // ------------------------------------------------------------ el cordón y la bajada
   ata() { const { J } = this; this.odre.ata(true); J.gloria(20, 'Atado con plata'); J.son.toca('trinquete', { vol: 0.5, tono: 1.4 }); this.logra('el odre, atado', { p: 4, v: 3 }); this.br = new EnBrazos(this.S, this.odre); this.S.di('baja', ['Eolo', 'Al cuarto, el Céfiro, lo dejo suelto. Él te empujará hasta tu casa.', 3.4], ['Eolo', 'Y no lo abras. Ni tú, ni nadie.', 2.4]); const r = this.remolino(0, 0, 0); r.fijo = true; r.x0 = XE + 15.2; r.p.z = 24.4; r.p.y = 3.4; r.ex = 0.5; r.ez = 0.86; this.pasa(4); }
-  sube() { const { J, S } = this, n = this.M.deEolo; this.br.suelta(); this.br = null; const p = n.g.localToWorld(n.g.position.clone().set(0.1, 1.05, -3.4)); this.odre.pon(p.x, p.y + 0.5, p.z, 0.4, 0.9, 0); J.son.toca('paso_madera', { vol: 0.7, tono: 0.6 }); J.gloria(30, 'El odre, a bordo'); S.di('fin', ['Euríloco', '¿Qué llevas ahí, que se mueve?', 2], ['Odiseo', 'Nada que os importe. Todavía.', 2.2]); S.interactua(); this.listo = true; J.luego(4.4, () => S.et === this && S.acaba()); }
+  sube() { const { J, S } = this, n = this.M.deEolo; this.br.suelta(); this.br = null; const p = n.g.localToWorld(n.g.position.clone().set(0.1, 1.05, -3.4)); this.odre.pon(p.x, p.y + 0.5, p.z, 0.4, 0.9, 0); J.son.toca('paso_madera', { vol: 0.7, tono: 0.6 }); J.gloria(30, 'El odre, a bordo'); S.di('fin', ['Euríloco', '¿Qué llevas ahí, que se mueve?', 2], ['Odiseo', 'Nada que os importe. Todavía.', 2.2]); S.interactua(); this.listo = true; J.luego(4.4, () => this.va && S.acaba()); }
   usables() {
     const { J, S } = this, p = S.paso_, A = this.M.eolia.ara, U = [], ju = J.jug, yo = this;
     if (p === 1) U.push({ x: A.x, y: A.y + 0.2, z: A.z, r: 2.1, texto: 'Tomar el odre', mant: 1.0, cola: 0.15, ok: () => !this.br, faena: { tipo: 'agarra', baja: () => 0.10, sitio: () => ({ x: A.x, z: A.z + 1.15 }), mira: () => ({ x: A.x, y: A.y + 0.15, z: A.z + 0.45 }), manos: () => { const q = this.odre.g.position; return [[q.x - 0.10, q.y, q.z], [q.x + 0.10, q.y, q.z]]; }, eje: () => [0, 1, 0] }, haz: () => { this.pasa(2); this.toma(); } });

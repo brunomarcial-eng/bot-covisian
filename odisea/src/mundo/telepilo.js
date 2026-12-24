@@ -16,7 +16,7 @@ const deriva = (f, p, r, tope = 0.6) => { for (let i = 0; i < 2; i++) { const d 
 
 // ------------------------------------------------------------ Telépilo
 export const SALA6 = { x0: -9.5, x1: 9.5, z0: -78, z1: -50 }, FUENTE = { x: 27, z: -13 }, REPISA = { x: 13.2, z: 57.6, r: 4.9 }, OTERO = { x: 12.5, z: 37.5 }, AMARRE = { x: 5.6, z: 64.2 };
-export const SUBIDA = [[13.2, 57.4, 0.95], [18.6, 57.2, 2.3], [24.4, 54.2, 5.6], [27.0, 48.6, 9.4], [23.2, 43.4, 12.6], [16.5, 39.8, 14.2]];
+export const SUBIDA = [[13.2, 57.4, 0.95], [18.6, 57.2, 2.7], [24.4, 54.2, 5.5], [27.0, 48.6, 8.2], [23.2, 43.4, 11.2], [16.5, 39.8, 14.2]];
 export const BORDE = [[12.5, 37.5], [6.4, 31], [4.6, 20], [4.4, 6], [4.6, -8], [4.0, -20], [2.5, -32]], CARROS = [[13.5, 38], [22, 29], [25, 14], [24, 0], [25.5, -12], [17, -27], [6, -37], [0.5, -47]];
 const subida = senda(SUBIDA), bahia = (x, z) => { const u = (x + 20.5) / 19.5, v = (z - 3) / 25.5, a = Math.atan2(v, u), e = (Math.hypot(u, v) / (1 + 0.045 * Math.sin(a * 5 + 1) + 0.03 * Math.sin(a * 9)) - 1) * 21, c = boca(x, z); return e < c - 5 ? e : c < e - 5 ? c : (() => { const h = Math.max(0, 5 - Math.abs(e - c)) / 5; return Math.min(e, c) - h * h * 1.25; })(); }, boca = cap(-14.5, 22, -9.5, 62, 5.2);
 const orilla = (x) => 50.5 + 2.2 * Math.sin(x * 0.075 + 1) + 1.4 * Math.sin(x * 0.21 + 0.4) + 7 * suave(40, 120, Math.abs(x));
