@@ -9,7 +9,7 @@ export const RETOS = {
   2: [HOMBRES, { t: 'Que no caiga ningún estandarte', ok: (c) => !c.estandartes }, { t: 'Desvía diez golpes', ok: (c) => c.paradas >= 10, de: 99 }, { t: 'Derriba a cinco con el escudo', ok: (c) => c.escudazos >= 5, de: 99 }, CAER],
   3: [HOMBRES, { t: 'Salva las naves: un laurel por cada una', n: 3, ok: (c) => 3 - (c.naves || 0), de: 11 }, { t: 'Detén tres carros', ok: (c) => c.carros >= 3, de: 99 }, { t: 'Que no te atropelle ningún carro', ok: (c) => !c.atropellos, de: 11 }, CAER],
   4: [HOMBRES, { t: 'Que nadie de la tripulación pruebe la flor', ok: (c) => !c.sometidos }, { t: 'No olvides nunca el camino a casa', ok: (c) => !c.olvidos }, { t: 'Vuelca los siete pebeteros', ok: (c) => c.pebeteros >= 7, de: 99 }, CAER],
-  5: [HOMBRES, { t: 'Que el cíclope no te vea en la ladera', ok: (c) => !c.vistos }, { t: 'Aciértale tres veces en el ojo', ok: (c) => c.ojos >= 3, de: 99 }, { t: 'Hazlo ir a tres calderos', ok: (c) => c.calderos >= 3, de: 99 }, CAER],
+  5: [HOMBRES, { t: 'Que el cíclope no te vea en la ladera', ok: (c) => !c.vistos }, { t: 'Aciértale tres veces en el ojo', ok: (c) => c.ojos >= 3, de: 99 }, { t: 'Hazlo ir a tres calderos', ok: (c) => c.calderos >= 3, de: 99 }, CAER, { t: 'Llénale los tres cuencos sin que te vea', ok: (c) => !c.pillado, de: 22 }, { t: 'A oscuras, que no te oiga ni una vez', ok: (c) => !c.oido, de: 22 }],
 };
 // Gloria que hace falta en cada canto para el primer laurel, el segundo y el tercero
 export const GLORIA = { 1: [100, 200, 320], 2: [250, 500, 800], 3: [200, 400, 650], 4: [180, 350, 550], 5: [120, 240, 400] };

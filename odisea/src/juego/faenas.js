@@ -14,6 +14,8 @@ export class Mano {
   constructor(B) { this.B = B; this.P = new Float32Array(TAM); this.dobla = [0, 0]; this.gesto = ['suelta', 'suelta']; this.prop = {}; }
   // [derecha, arriba, delante] desde el ojo; se queda al alcance del brazo sin perder su sitio en pantalla
   ojo(p, max = 0.50, min = 0.22) { const c = this.B.J.cam, k = Math.tan(this.B.camara.fov * PI / 360) / Math.tan(c.fov * PI / 360); _v.set(p.x ?? p[0], p.y ?? p[1], p.z ?? p[2]).applyMatrix4(c.matrixWorldInverse); const z = Math.max(0.12, -_v.z), d = limita(z, min, max); return [_v.x / z * d * k, _v.y / z * d * k, d]; }
+  // Al revés que ojo(): de la vista de los brazos al mundo
+  mundo(g, sal = {}) { const c = this.B.J.cam, k = Math.tan(this.B.camara.fov * PI / 360) / Math.tan(c.fov * PI / 360); _v.set(g[0] / k, g[1] / k, -g[2]).applyMatrix4(c.matrixWorld); sal.x = _v.x; sal.y = _v.y; sal.z = _v.z; return sal; }
   dir(x, y, z) { _w.set(x, y, z).applyQuaternion(_q.copy(this.B.J.cam.quaternion).invert()); return uni([_w.x, _w.y, -_w.z]); }
   // s: 0 izquierda, 1 derecha; g: centro del puño o de la palma; e: hacia dónde cae el pulgar (el eje de lo que empuña)
   pon(s, g, e, codo) { const n = s ? 'd' : 'i', P = this.P, a = OFS['m' + n], b = OFS['w' + n], c = OFS['p' + n]; P[a] = -g[0]; P[a + 1] = 0.38 + g[1]; P[a + 2] = 0.095 + g[2]; P[b] = -e[0]; P[b + 1] = e[1]; P[b + 2] = e[2]; const k = codo || [s ? 1 : -1, -0.8, -0.2]; P[c] = -k[0]; P[c + 1] = k[1]; P[c + 2] = k[2]; }
@@ -51,6 +53,11 @@ const FAENAS = {
     const w = m.ojo(f.punto(), 0.68, 0.40), b = suave(0.15, 0.75, t) * (1 - suave(0.86, 0.98, p)), y = mezcla(w[1] + 0.20, w[1] + 0.004 + 0.016 * Math.sin(t * 4.6), b), c = [w[0] + 0.02, y, w[2]], o = uni([-0.62, mezcla(0.72, -0.04 + 0.05 * Math.sin(t * 2.3), b), 0.50]), pesa = 0.03 * p * (1 - b);
     m.pon(0, mas(c, o, 0.095), uni(mas(o, [0, 0.5, 0.2])), [-1, -0.6, 0]); m.pon(1, mas(mas(c, o, -0.055), [0.030, -0.008 - pesa, -0.030]), uni([-0.35, 0.25, 0.9]), [1, -0.8, -0.2]); m.gesto[0] = 'puno'; m.gesto[1] = 'abarca'; m.prop.odreL = { c: [c[0], c[1] - pesa, c[2]], o, k: 1.25 };
   },
+  // El odre volcado sobre un cuenco: la izquierda lleva el cuello, la derecha alza la panza según se vacía
+  vierte(m, f, p, t, fin) {
+    const w = m.ojo(f.punto(), 0.74, 0.46), e = suave(0, 0.45, t) * (1 - suave(0, 0.7, fin)), q = f.lleno ? f.lleno() : p, bo = [mezcla(0.05, w[0], 0.75), mezcla(-0.02, Math.max(w[1] + 0.26, -0.16), 0.9), mezcla(0.42, w[2] - 0.06, 0.6)], o = uni([-0.10, mezcla(0.75, -0.30 - 0.35 * q, e) + 0.03 * Math.sin(t * 3.1), mezcla(0.45, 0.92, e)]), c = mas(bo, o, -0.24); c[1] += 0.012 * Math.sin(t * 2.2) - 0.16 * (1 - e);
+    m.pon(0, mas(c, o, 0.095), uni(mas(o, [0, 0.6, 0.1])), [-1, -0.6, 0]); m.pon(1, mas(mas(c, o, -0.075), [0.030, -0.030, -0.020]), uni([-0.35, 0.35, 0.85]), [1, -0.7, -0.2]); m.gesto[0] = 'puno'; m.gesto[1] = 'abarca'; m.prop.odreL = { c, o, k: 1.25 }; f.boca = e > 0.8 ? m.mundo(mas(c, o, 0.23), f.boca || {}) : null;
+  },
   // Soga a las muñecas: la izquierda sujeta el cabo, la derecha da vueltas y al final las dos tiran del nudo
   ata(m, f, p, t, fin) {
     const w = m.ojo(f.punto(), 0.54, 0.34), a = t * 6.8, u = suave(0.05, 0.22, p), z = suave(0.78, 0.90, p) * (1 - suave(0.93, 1, p) * 0.4), v = u * (1 - suave(0.74, 0.80, p)), sale = suave(0, 1, fin), g = [w[0] + 0.115 + 0.075 * Math.cos(a) * v + 0.075 * z + 0.05 * sale, w[1] - 0.02 + 0.075 * Math.sin(a) * v - 0.05 * sale, w[2] - 0.045 + 0.05 * Math.sin(a) * v];
@@ -79,7 +86,7 @@ const FAENAS = {
     for (const s of [0, 1]) { const sg = s ? 1 : -1; m.pon(s, [x + sg * 0.128, y - 0.028, z - 0.035], uni([-sg * 0.35, 0.86, 0.35]), [sg, -0.8, -0.2]); m.gesto[s] = 'abarca'; m.dobla[s] = 0.35; } m.prop.cuenco = { c, o, k: 1 };
   },
   // Ahogar una llama con un paño mojado
-sofoca(m, f, p, t, fin) { const c = m.ojo(f.punto(), 0.52, 0.42), u = suave(0, 0.26, t) * (1 - suave(0, 0.9, fin)), ap = suave(0.24, 0.42, t), g = [mezcla(0.26, c[0], u), mezcla(-0.42, c[1] + 0.02 - 0.035 * ap, u), mezcla(0.30, c[2] - 0.02 + 0.02 * ap, u)]; m.pon(1, mas(g, [0.035, -0.035, -0.03]), uni([-0.88, 0.42, -0.05]), [1, -0.7, -0.15]); m.gesto[1] = 'abierta'; m.dobla[1] = 0.80; m.prop.pano = { c: g, o: uni([0.12, 0.35, -1]) }; },
+  sofoca(m, f, p, t, fin) { const c = m.ojo(f.punto(), 0.52, 0.42), u = suave(0, 0.26, t) * (1 - suave(0, 0.9, fin)), ap = suave(0.24, 0.42, t), g = [mezcla(0.26, c[0], u), mezcla(-0.42, c[1] + 0.02 - 0.035 * ap, u), mezcla(0.30, c[2] - 0.02 + 0.02 * ap, u)]; m.pon(1, mas(g, [0.035, -0.035, -0.03]), uni([-0.88, 0.42, -0.05]), [1, -0.7, -0.15]); m.gesto[1] = 'abierta'; m.dobla[1] = 0.80; m.prop.pano = { c: g, o: uni([0.12, 0.35, -1]) }; },
 };
 // Avance a tirones: n empujones seguidos con su respiro
 export const tirones = (p, n) => { const u = limita(p) * n, i = Math.min(n - 1, Math.floor(u)); return (i + suave(0.12, 0.80, u - i)) / n; };

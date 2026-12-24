@@ -36,7 +36,7 @@ export function matojos(n, op = {}) {
 }
 
 // costa: expresión con la distancia mar adentro, para costas que no son una línea recta
-export function mar({ nivel = NIVEL_MAR, orilla = 174.5, desde = 150, costa = null } = {}) {
+export function mar({ nivel = NIVEL_MAR, orilla = 174.5, desde = 150, costa = null, espuma = 1 } = {}) {
   const g = new THREE.PlaneGeometry(1800, 900, 90, 90); g.rotateX(-Math.PI / 2);
   { const p = g.attributes.position; if (costa) for (let i = 0; i < p.count; i++) { const f = (v) => Math.sign(v) * v * v; p.setX(i, 10 + 900 * f(p.getX(i) / 900)); p.setZ(i, 900 * f(p.getZ(i) / 450)); } else for (let i = 0; i < p.count; i++) { const t = (p.getZ(i) + 450) / 900; p.setZ(i, desde + 900 * t * t); } }
   const u = conNiebla({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTiempo: uGlobal.uTiempo, uOla: { value: 1 }, uAstro: { value: new THREE.Vector3(0, 1, 0) }, uAstroC: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCen: { value: new THREE.Color() } });
@@ -52,7 +52,7 @@ export function mar({ nivel = NIVEL_MAR, orilla = 174.5, desde = 150, costa = nu
     void main(){ vec3 V=normalize(cameraPosition-vP); float d=length(cameraPosition-vP), e=.05+d*.004; float a=ola(vP.xz),b=ola(vP.xz+vec2(e,0.)),c=ola(vP.xz+vec2(0.,e)); float k=.85/(1.+d*.006); vec3 N=normalize(vec3((a-b)/e*k*.5,1.,(a-c)/e*k*.5));
       float F=.02+.98*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N); vec3 cielo=mix(uHor,uCen,pow(clamp(R.y,0.,1.),.55)); vec3 H=normalize(V+uAstro); float s=pow(max(dot(N,H),0.),380.)*9.+pow(max(dot(N,H),0.),60.)*.45;
       ${costa ? `float cos_=${costa}; if(cos_<-4.) discard;` : ''} float prof=clamp((${costa ? 'cos_+2.5' : `vP.z-${(orilla - 2.5).toFixed(1)}`})/${costa ? '30.' : '46.'},0.,1.); vec3 agua=mix(vec3(.10,.115,.10),vec3(.012,.030,.040),prof)*(uHor*.8+uAstroC*.10); vec3 col=mix(agua,cielo,F)+uAstroC*s;
-      float bor=${costa ? 'cos_-(0.' : `vP.z-(${orilla.toFixed(1)}`}+2.2*sin(uTiempo*.42+vP.x*.05)+1.6*n(vec2(vP.x*.12,uTiempo*.1))); float esp=smoothstep(2.6,0.,abs(bor-.6))*smoothstep(.35,.7,n(vP.xz*vec2(.8,2.2)+uTiempo*.2)+.25); float r2=smoothstep(.72,.84,n(${costa ? 'vec2((vP.x+vP.z)*.06,bor*.30-uTiempo*.28)))*smoothstep(17.,4.,bor)' : 'vec2(vP.x*.05,vP.z*.22-uTiempo*.28)))*smoothstep(40.,6.,bor)'}*step(0.,bor)*smoothstep(.4,.6,n(vP.xz*1.4)); col+=(uHor*1.3+uAstroC*.35)*max(esp,r2*.7);
+      float bor=${costa ? 'cos_-(0.' : `vP.z-(${orilla.toFixed(1)}`}+2.2*sin(uTiempo*.42+vP.x*.05)+1.6*n(vec2(vP.x*.12,uTiempo*.1))); float esp=smoothstep(2.6,0.,abs(bor-.6))*smoothstep(.35,.7,n(vP.xz*vec2(.8,2.2)+uTiempo*.2)+.25); float r2=smoothstep(.72,.84,n(${costa ? 'vec2((vP.x+vP.z)*.06,bor*.30-uTiempo*.28)))*smoothstep(17.,4.,bor)' : 'vec2(vP.x*.05,vP.z*.22-uTiempo*.28)))*smoothstep(40.,6.,bor)'}*step(0.,bor)*smoothstep(.4,.6,n(vP.xz*1.4)); col+=(uHor*1.3+uAstroC*.35)*max(esp,r2*.7)${espuma === 1 ? '' : '*' + espuma.toFixed(2)};
       gl_FragColor=vec4(col,smoothstep(-1.4,1.2,bor));
       #include <fog_fragment>
     }` });

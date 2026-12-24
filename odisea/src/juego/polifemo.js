@@ -129,8 +129,8 @@ export class Polifemo extends Andante {
   arrasa(s) {
     const { J } = this, m = this.mano(s), va = this._ma?.s === s && J.t - this._ma.t < 0.2 ? { x: m.x - this._ma.x, z: m.z - this._ma.z } : { x: 0, z: 0 }; this._ma = { s, t: J.t, x: m.x, z: m.z }; const l = Math.hypot(va.x, va.z) || 1; if (m.y - this.p.y < 1.4 && Math.random() < 0.6) J.fx.polvo(m.x, this.p.y, m.z, 3, 1.6);
     for (const q of [J.jug, ...J.tropa.l]) {
-      if (!q.vivo || q.estado === 'guion' || this.dados.has(q)) continue; const alto = q === J.jug ? q.alto : 1.75; if (m.y - 0.75 > q.p.y + alto) continue; const d = Math.hypot(q.p.x - m.x, q.p.z - m.z); if (d > 1.35) continue; this.dados.add(q); const s0 = va.x / l, c0 = va.z / l;
-      if (q === J.jug) { const r = q.hiere(34 * J.dif.dano, { x: q.p.x - s0 * 2, z: q.p.z - c0 * 2 }, 'romper'); if (r === 'esquiva') { J.cuenta.esquivas++; continue; } J.son.toca('cuerpo', { vol: 1, tono: 0.8 }); q.v.x += s0 * 9; q.v.z += c0 * 9; if (q.vivo) { q.v.y = 3.4; q.suelo = false; } }
+      if (!q.vivo || q.estado === 'guion' || this.dados.has(q)) continue; const alto = q === J.jug ? q.alto : 1.75; if (m.y - 0.75 > q.p.y + alto) continue; const d = Math.hypot(q.p.x - m.x, q.p.z - m.z); if (d > (this.ciego ? 1.75 : 1.35)) continue; this.dados.add(q); const s0 = va.x / l, c0 = va.z / l;
+      if (q === J.jug) { const r = q.hiere((this.ciego ? 62 : 34) * J.dif.dano, { x: q.p.x - s0 * 2, z: q.p.z - c0 * 2 }, 'romper'); if (r === 'esquiva') { J.cuenta.esquivas++; continue; } J.son.toca('cuerpo', { vol: 1, tono: 0.8 }); q.v.x += s0 * 9; q.v.z += c0 * 9; if (q.vivo) { q.v.y = 3.4; q.suelo = false; } }
       else { q.vx += s0 * 11; q.vz += c0 * 11; q.hiere(this.dTropa(q, 34), { x: q.p.x - s0, z: q.p.z - c0 }, 'golpe', this); if (q.vivo) q.ani.haz('aturdido', 1.1); }
     }
     this.derriba(m, 1.0);
@@ -191,12 +191,28 @@ export class Polifemo extends Andante {
 
   // ------------------------------------------------------------ ciego: solo oye
   m_ciego(dt) {
-    const { J } = this, A = this.ani; A.postura('cicCiego'); A.foco = null; const o = this.oido; if (o && J.t - o.t < 6) { const d = Math.hypot(o.x - this.p.x, o.z - this.p.z), a = Math.atan2(o.x - this.p.x, o.z - this.p.z); if (d < 4.4 && this.cd <= 0 && Math.abs(difAng(this.g, a)) < 0.6) { this.oido = null; this.golpea('cicTienta', { p: { x: o.x, y: this.p.y, z: o.z }, ojos: () => this.p.y + 1 }); return; } if (d > 3.2) this.guia(o.x, o.z, 2.1, dt); else { this.frena(dt); this.vira(a, 2.4, dt); } return; }
-    // sin nada que oír, da vueltas palpando
-    if (!this.meta || this.tMeta < J.t || Math.hypot(this.meta[0] - this.p.x, this.meta[1] - this.p.z) < 1.5) { const S = this.zona || [0, -46, 9, 9], q = Math.random() * 6.28; this.meta = [S[0] + Math.sin(q) * S[2] * 0.6, S[1] + Math.cos(q) * S[3] * 0.6]; this.tMeta = J.t + 6; } this.guia(this.meta[0], this.meta[1], 1.0, dt); if (this.cd <= 0 && Math.random() < dt * 0.35) this.golpea('cicTienta');
+    const { J } = this, A = this.ani, R = J.dif.ritmo || 1, c = this.cic ||= { e: 'gime', t: 0, d: 5 }, pasa = (e, d) => { c.e = e; c.t = 0; c.d = d; c.n = 0; }; c.t += dt; A.foco = null; const o = this.oido;
+    // Ha oído algo: se echa encima
+    if (o && c.e !== 'ataca') { pasa('ataca', 4.5); this.lug = { x: o.x, z: o.z }; this.suena('rugido', 1, 1.22); A.grita(0.9); this.alLanzarse?.(o); }
+    if (c.e === 'ataca') {
+      const q = this.oido || this.lug; this.lug = q; A.postura('cicCiego'); const d = Math.hypot(q.x - this.p.x, q.z - this.p.z), a = Math.atan2(q.x - this.p.x, q.z - this.p.z); if (d < 3.1 && Math.abs(difAng(this.g, a)) < 0.5) { this.oido = null; pasa('palpa', 3.4); this.golpea('cicTienta', { p: { x: q.x, y: this.p.y, z: q.z }, ojos: () => this.p.y + 1 }); return; }
+      if (d > 2.5) this.guia(q.x, q.z, 4.5 * R, dt); else this.frena(dt); this.vira(a, 3.2, dt, 2.4); if (c.t > c.d) { this.oido = null; pasa('palpa', 1.6); } return;
+    }
+    // Ha dado el manotazo: tantea alrededor antes de rendirse
+    if (c.e === 'palpa') { A.postura('cicCiego'); this.frena(dt); if (c.t > 0.7 && !c.n && this.lug) { c.n = 1; const a = Math.random() * 6.28; this.golpea('cicTienta', { p: { x: this.lug.x + Math.sin(a) * 1.7, y: this.p.y, z: this.lug.z + Math.cos(a) * 1.7 }, ojos: () => this.p.y + 1 }); return; } if (c.t > c.d) pasa('gime', 4.2 + Math.random() * 1.5); return; }
+    // Gime y anda: su propio ruido le tapa el tuyo
+    if (c.e === 'gime') {
+      A.postura('cicCiego'); if ((c.s = (c.s ?? 0.3) - dt) <= 0) { c.s = 1.7 + Math.random() * 0.5; this.suena('grunido', 0.9, 0.40 + Math.random() * 0.06); A.grita(0.45); }
+      if (!this.meta || this.tMeta < J.t || Math.hypot(this.meta[0] - this.p.x, this.meta[1] - this.p.z) < 1.6) { const S = this.zona || [0, -46, 9, 9], q = Math.random() * 6.28, cer = Math.random() < 0.45, j = J.jug.p; this.meta = cer ? [j.x + Math.sin(q) * 5.5, j.z + Math.cos(q) * 5.5] : [S[0] + Math.sin(q) * S[2] * 0.6, S[1] + Math.cos(q) * S[3] * 0.6]; this.tMeta = J.t + 6; }
+      this.guia(this.meta[0], this.meta[1], 1.25, dt); if (c.t > c.d) { pasa('avisa', 0.85); this.suena('bufon', 1, 0.72); } return;
+    }
+    // Y de pronto calla, ladea la cabeza y escucha
+    this.frena(dt); A.postura('cicEscucha'); this.vira(this.g + 0.5 * Math.sin(this.t * 0.9), 1, dt, 0.35); if (c.t > c.d) { if (c.e === 'avisa') pasa('escucha', 3.1); else pasa('gime', (4.6 + Math.random() * 2) / R); }
   }
+  // Cuánto oye según lo que esté haciendo
+  get oidoF() { return { escucha: 2.3, avisa: 1.1, gime: 0.78, palpa: 1.3, ataca: 2.1 }[this.cic?.e] || 1; }
   oye(x, y, z, r, tipo) {
-    const d = Math.hypot(x - this.p.x, z - this.p.z); if (this.alOir?.(x, y, z, r, tipo, d)) return; if (!this.ciego || this.estado !== 'combate' || d > r * 1.35) return; if (this.oido && this.oido.r > r && this.J.t - this.oido.t < 1.5) return; this.oido = { x: x + az(d * 0.12), z: z + az(d * 0.12), r, t: this.J.t };
+    const d = Math.hypot(x - this.p.x, z - this.p.z); if (this.alOir?.(x, y, z, r, tipo, d)) return; if (!this.ciego || this.estado !== 'combate' || d > r * this.oidoF) return; if (this.oido && this.oido.r > r && this.J.t - this.oido.t < (this.cic?.e === 'ataca' ? 0.25 : 1.5)) return; this.oido = { x: x + az(d * 0.12), z: z + az(d * 0.12), r, t: this.J.t };
   }
 
   // ------------------------------------------------------------ daño

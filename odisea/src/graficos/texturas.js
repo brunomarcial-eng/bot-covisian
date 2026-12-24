@@ -95,7 +95,14 @@ const DEFS4 = {
    float H(vec2 u){float a=bri(u,96.,1.),b=bri(u+.37,96.,-1.),c=bri(u+.61,64.,0.); return .30+.50*max(a,max(b,c))+.35*(fbm(u,7.,4)-.5);}
    vec4 A(vec2 u){float h=H(u); float g=fbm(u+.2,5.,5); vec3 v=mix(vec3(.050,.078,.020),vec3(.185,.255,.065),S(.45,.80,h)); vec3 s=mix(vec3(.090,.110,.030),vec3(.300,.320,.105),S(.45,.80,h)); vec3 c=mix(v,s,S(.42,.66,g)); c=mix(c,vec3(.120,.095,.060),S(.62,.74,fbm(u+.71,8.,4))*.7); return vec4(c*(.75+.5*fbm(u,30.,2)),.93);}` },
 };
-export const ESCALA = Object.fromEntries(Object.entries({ ...DEFS, ...DEFS3, ...DEFS4 }).map(([k, d]) => [k, d.esc]));
+// Lo que solo hace falta en la cueva del cíclope: la corteza de un queso curado, con sus poros, sus manchas y la huella del cesto
+const DEFS5 = {
+  queso: { esc: 1.0, fuerza: 1.5, glsl: `
+   float poro(vec2 u){vec3 v=vor(u,26.,.9); return (1.-S(.10,.26,v.z))*step(.62,v.y);}
+   float H(vec2 u){float ces=.5+.5*sin(u.x*6.2832*24.)*sin(u.y*6.2832*14.); return .62+.10*fbm(u,8.,4)+.05*fbm(u,40.,3)+.05*ces-.30*poro(u);}
+   vec4 A(vec2 u){vec3 c=mix(vec3(.42,.36,.27),vec3(.60,.53,.41),fbm(u,5.,5)); c*=.80+.40*fbm(u+.3,22.,4); c=mix(c,vec3(.33,.21,.10),S(.54,.76,fbm(u+.6,6.,4))*.55); c=mix(c,vec3(.66,.63,.55),S(.58,.74,fbm(u+.15,9.,4))*.45); c*=1.-.50*poro(u); return vec4(c,.72+.16*fbm(u,12.,3));}` },
+};
+export const ESCALA = Object.fromEntries(Object.entries({ ...DEFS, ...DEFS3, ...DEFS4, ...DEFS5 }).map(([k, d]) => [k, d.esc]));
 
 const YA = {}; // las de campo sirven a varios cantos: se pintan una vez
 export function pintaTexturas(renderer, tam, campo = false) {
@@ -104,7 +111,7 @@ export function pintaTexturas(renderer, tam, campo = false) {
   const vs = 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}';
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), sal = {}, antes = renderer.getRenderTarget(), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
   let sem = campo === 'isla' ? 31 : campo ? 11 : 1;
-  for (const [k, d] of Object.entries(campo === 'isla' ? DEFS4 : campo ? DEFS3 : DEFS)) {
+  for (const [k, d] of Object.entries(campo === 'isla' ? DEFS4 : campo === 'queso' ? DEFS5 : campo ? DEFS3 : DEFS)) {
     const T = k === 'bronce' || k === 'tela' ? tam / 2 : tam;
     const hacer = (main, srgb) => {
       const rt = new THREE.WebGLRenderTarget(T, T, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso, depthBuffer: false });

@@ -22,6 +22,8 @@ POSTURAS.cicPalpa = pose({ cad: [0, -0.80, 0.02], cr: [0.30, 0.10, 0], er: [0.26
 POSTURAS.cicSentado = pose({ cad: [0, -0.62, -0.06], cr: [-0.02, 0, 0], er: [0.20, 0, 0], pr: [0.16, 0, 0], kr: [0.06, 0, 0], hr: [0.10, 0, 0], ti: [0.26, 0.085, 0.34], ri: [0, 0.35], td: [-0.26, 0.085, 0.34], rd: [0, -0.35], mi: [0.17, -0.34, 0.36], wi: [-0.4, 0.2, 1], pi: [1, -0.1, -0.2], md: [-0.17, -0.34, 0.36], wd: [0.4, 0.2, 1], pd: [-1, -0.1, -0.2] });
 // Ciego: una mano en la cara y la otra tanteando
 POSTURAS.cicCiego = pose({ cr: [0.12, 0, 0], er: [0.16, 0, 0], pr: [0.10, 0, 0], kr: [0.02, 0, 0], hr: [-0.10, 0, 0.06], cad: [0, -0.10, 0], md: [-0.070, 0.385, 0.205], wd: [0.2, 0.9, 0.4], pd: [-1, -0.9, 0.3], mi: [0.30, -0.02, 0.44], wi: [-0.2, 1, 0.3], pi: [1, -0.4, 0] });
+// Ciego y callado: ladea la cabeza, una mano detrás de la oreja y la otra en el aire. Escucha
+POSTURAS.cicEscucha = pose({ cr: [0.20, 0.10, 0], er: [0.16, 0.06, 0], pr: [0.12, 0.06, 0], kr: [0.06, 0.16, 0.10], hr: [0.08, 0.30, 0.24], cad: [0, -0.13, 0.02], md: [-0.165, 0.375, 0.095], wd: [0.1, 1, 0.15], pd: [-1, -0.7, -0.1], mi: [0.34, -0.08, 0.32], wi: [-0.3, 0.6, 0.8], pi: [1, -0.4, 0] });
 // Borracho: el cuerpo se le va
 POSTURAS.cicEbrio = pose({ cr: [0.10, 0, 0.09], er: [0.20, 0, -0.05], pr: [0.20, 0, -0.06], kr: [0.12, 0, 0.10], hr: [0.14, 0, 0.12], cad: [0.04, -0.11, 0], mi: [0.44, -0.24, 0.14], wi: [0.3, 0.3, 1], pi: [0.9, 0.1, -0.8], md: [-0.36, -0.36, 0.18], wd: [-0.1, -0.2, 1], pd: [-0.8, 0.1, -0.8] });
 // Un hombre en el puño del cíclope: cuelga, patalea y empuja los dedos
