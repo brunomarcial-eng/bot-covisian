@@ -31,13 +31,13 @@ export class Oceano {
         col+=(uHor*1.15+uAstroC*.32)*(clamp(cr,0.,1.)*.8+es); gl_FragColor=vec4(col,1.);
         #include <fog_fragment>
       }` });
-    this.m = new THREE.Mesh(g, m); this.m.frustumCulled = false; this.m.renderOrder = 1; this.bal = new THREE.Group(); this.bal.position.set(x0, nivel, 0); this.bal.add(this.m); padre.add(this.bal); this.amp = this.meta = 0.5; this.furia = 0; this.metaF = 0; this.vel = 6; this.cabeceo = this.balanceo = this.sube = 0; this.extra = 0; this.q = new THREE.Quaternion(); this.e = new THREE.Euler();
+    this.m = new THREE.Mesh(g, m); this.m.frustumCulled = false; this.m.renderOrder = 1; this.bal = new THREE.Group(); this.bal.position.set(x0, nivel, 0); this.bal.add(this.m); padre.add(this.bal); this.amp = this.meta = 0.5; this.furia = 0; this.metaF = 0; this.vel = 6; this.cabeceo = this.balanceo = this.sube = 0; this.exC = this.exB = 0; /* lo que añade una ola grande */ this.q = new THREE.Quaternion(); this.e = new THREE.Euler();
   }
   alto(x, z) { const t = uGlobal.uTiempo.value, d = this.u.uDes.value, X = x + d.x, Z = z + d.y; let s = 0; for (const [a, b, h, w, f] of OLAS) s += h * Math.sin(X * a + Z * b + t * w + f); return s * this.amp; }
   // meta: altura de las olas; furia: espuma; vel: lo que anda la nave; ladea: escora que le da la vela
   paso(dt, ladea = 0, deriva = 0) {
     const k = 1 - Math.exp(-0.8 * dt); this.amp += (this.meta - this.amp) * k; this.furia += (this.metaF - this.furia) * k; const u = this.u; u.uAmp.value = this.amp; u.uFuria.value = this.furia; u.uDes.value.y += this.vel * dt; u.uDes.value.x += deriva * dt; u.uEstela.value = limita(this.vel / 5);
-    const a = this.alto(0, 7), b = this.alto(0, -7), c = this.alto(2.4, 0), d = this.alto(-2.4, 0), s = (a + b + c + d) / 4, f = 1 - Math.exp(-3 * dt); this.sube += (s * 0.72 - this.sube) * f; this.cabeceo += (Math.atan2(a - b, 14) * 0.85 - this.cabeceo) * f; this.balanceo += (limita(Math.atan2(c - d, 4.8) * 0.6, -0.16, 0.16) + ladea - this.balanceo) * f;
+    const a = this.alto(0, 7), b = this.alto(0, -7), c = this.alto(2.4, 0), d = this.alto(-2.4, 0), s = (a + b + c + d) / 4, f = 1 - Math.exp(-3 * dt); this.sube += (s * 0.72 - this.sube) * f; this.cabeceo += (Math.atan2(a - b, 14) * 0.85 + this.exC - this.cabeceo) * f; this.balanceo += (limita(Math.atan2(c - d, 4.8) * 0.6, -0.16, 0.16) + ladea + this.exB - this.balanceo) * f;
     this.e.set(this.cabeceo, 0, -this.balanceo); this.q.setFromEuler(this.e); this.bal.quaternion.copy(this.q); this.bal.position.y = this.nivel - this.sube;
   }
 }

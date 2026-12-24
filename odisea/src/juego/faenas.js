@@ -61,7 +61,7 @@ const FAENAS = {
   // Soga a las muñecas: la izquierda sujeta el cabo, la derecha da vueltas y al final las dos tiran del nudo
   ata(m, f, p, t, fin) {
     const w = m.ojo(f.punto(), 0.54, 0.34), a = t * 6.8, u = suave(0.05, 0.22, p), z = suave(0.78, 0.90, p) * (1 - suave(0.93, 1, p) * 0.4), v = u * (1 - suave(0.74, 0.80, p)), sale = suave(0, 1, fin), g = [w[0] + 0.115 + 0.075 * Math.cos(a) * v + 0.075 * z + 0.05 * sale, w[1] - 0.02 + 0.075 * Math.sin(a) * v - 0.05 * sale, w[2] - 0.045 + 0.05 * Math.sin(a) * v];
-    m.pon(1, g, uni([-0.75, 0.55, 0.25]), [1, -0.7, -0.2]); m.pon(0, [w[0] - 0.125 - 0.070 * z - 0.05 * sale, w[1] - 0.045 - 0.04 * sale, w[2] - 0.035], uni([0.75, 0.55, 0.25]), [-1, -0.7, -0.2]); m.gesto[0] = m.gesto[1] = sale > 0.5 ? 'suelta' : 'puno'; if (p < 1) m.prop.lazada = { c: mas(mas(g, [0.02, -0.02, 0], 1 - u), mas(w, g, -1), u), o: uni([0.10, 0.50, 0.85]), k: 1 };
+    m.pon(1, g, uni([-0.75, 0.55, 0.25]), [1, -0.7, -0.2]); m.pon(0, [w[0] - 0.125 - 0.070 * z - 0.05 * sale, w[1] - 0.045 - 0.04 * sale, w[2] - 0.035], uni([0.75, 0.55, 0.25]), [-1, -0.7, -0.2]); m.gesto[0] = m.gesto[1] = sale > 0.5 ? 'suelta' : 'puno'; if (p < 1) m.prop.lazada = { c: mas(mas(g, [0.02, -0.02, 0], 1 - u), mas(w, g, -1), u), o: uni([0.10, 0.50, 0.85]), k: f.fina || 1 };
   },
   // De un tirón: la derecha va a la flor, la coge y la arranca
   quita(m, f, p, t, fin) {
