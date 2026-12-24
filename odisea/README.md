@@ -1,6 +1,6 @@
 # Odisea
 
-Videojuego en primera persona sobre la *Odisea*. Eres Odiseo. En el primer canto entras en Troya dentro del caballo de madera y abres sus puertas; en el segundo tomas la ciudad al frente de tus hombres; en el tercero saqueas la tierra de los cícones y aprendes lo que cuesta no marcharse a tiempo. Funciona en el navegador, con teclado y ratón, mando o pantalla táctil.
+Videojuego en primera persona sobre la *Odisea*. Eres Odiseo. En el primer canto entras en Troya dentro del caballo de madera y abres sus puertas; en el segundo tomas la ciudad al frente de tus hombres; en el tercero saqueas la tierra de los cícones y aprendes lo que cuesta no marcharse a tiempo; en el cuarto sacas a los tuyos de la isla donde se olvida la vuelta a casa. Funciona en el navegador, con teclado y ratón, mando o pantalla táctil.
 
 ## Jugar
 
@@ -36,7 +36,21 @@ Después entra en `http://localhost:8000`. Abrir `index.html` con doble clic no 
 4. **El jefe de los cícones.** Eufemo, primero en su carro y luego a pie.
 5. **Al mar.** Has ganado la batalla y no sirve de nada: corre a la playa, empuja la nave y zarpa.
 
-A un carro no se le para: se esquiva de lado y se tira al auriga, tú o tus arqueros si se lo señalas con una orden.
+A un carro se le para de tres maneras, y el juego las enseña cuando llega el primero:
+
+- **Lanza arrojada.** Hay haces de lanzas clavados en la playa. Coge una y arrójala adonde marca el aro. Los caballos también caen.
+- **Lanza plantada.** Con la lanza en la mano, mantén el botón de cubrirte: Odiseo clava la rodilla y espera la embestida tras el escudo. El caballo entra solo en la punta.
+- **Muro de escudos.** Da una orden sobre el suelo y tus hombres cierran filas mirando a la muralla. El carro que choque con ellos, vuelca.
+
+## Canto cuarto: Los lotófagos (unos 10 a 15 minutos)
+
+1. **La selva.** Busca agua, sigue el rastro de los tuyos y haz que el jabalí se estampe contra un árbol.
+2. **El barranco.** Tumba el árbol seco para cruzar y ábrete paso entre los enmascarados.
+3. **El poblado.** Rescata a los tres exploradores que probaron la flor. Pelean sin saber contra quién: véncelos y átalos, no los mates.
+4. **El recinto del loto.** Quema las cuatro reservas y vence a Leteo, el guardián, en tres etapas. En la segunda se esconde entre copias suyas: solo él tiene sombra.
+5. **La huida.** El fuego salta a los árboles. Llega a la playa antes que él, que nadie más pruebe la flor, ata a los tres a los bancos y echa la nave al agua.
+
+El humo del loto hace olvidar: si lo respiras mucho rato, el mundo pierde el color y se te borran los objetivos. Sal de la nube y se pasa.
 
 ### Mandar a tus hombres
 
@@ -46,9 +60,13 @@ La partida se guarda sola: al empezar cada cinemática y en cada hito de las mis
 
 En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, volumen, voces de las cinemáticas (sí o no) y calidad gráfica.
 
-### Vida y flechas
+### Espada
 
-La vida es el casco de la esquina: se vacía de arriba abajo y, cuando queda poca, su borde late en rojo. Las flechas clavadas se recogen con solo pasar cerca: del suelo, de las paredes, de cualquier caído y de los escudos de tus hombres, las haya disparado quien las haya disparado. A un compañero vivo no se le arrancan del cuerpo.
+Tres toques seguidos dan una secuencia: tajo en diagonal, gancho al costado que rodea el escudo y estocada a fondo. Si mantienes el botón algo más de un segundo, Odiseo coge la espada con las dos manos, la hoja se enciende y al soltar da un golpe brutal: rompe cualquier guardia y suma mucha más gloria. La gloria se cuenta al final de cada canto.
+
+### Vida, fuego y flechas
+
+La vida es el casco de la esquina: se vacía de arriba abajo y, cuando queda poca, su borde late en rojo. El fuego quema mientras estés dentro, y también al enemigo que empujes contra él. El elixir la rellena. Con el arco, si aguantas la cuerda tensa un par de segundos, la vista se acerca. Las flechas clavadas se recogen con solo pasar cerca: del suelo, de las paredes, de cualquier caído y de los escudos de tus hombres, las haya disparado quien las haya disparado. A un compañero vivo no se le arrancan del cuerpo.
 
 ## Controles
 
@@ -60,13 +78,13 @@ La vida es el casco de la esquina: se vacía de arriba abajo y, cuando queda poc
 | Saltar y trepar | Espacio | A |
 | Esquivar | Q | B |
 | Usar | E | X |
-| Atacar (mantener: tajo cargado o tensar el arco) | Clic | RT |
-| Bloquear o cubrirse con el escudo; apuntar con el arco | Clic derecho | LT |
+| Atacar (mantener: golpe brutal, o tensar el arco y acercar la vista) | Clic | RT |
+| Bloquear o cubrirse con el escudo; apuntar con el arco; plantar la lanza | Clic derecho | LT |
 | Empujón con el escudo | Atacar mientras te cubres | Igual |
 | Alternar espada y arco | Rueda o Tab (1 y 2, directo) | Y |
 | Puñal: golpe rápido sin soltar el arma, o eliminar en silencio | F | RB |
 | Beber elixir | R | LB |
-| Silbar a un guardia (canto primero) o dar órdenes (cantos segundo y tercero) | G | Cruceta abajo |
+| Silbar a un guardia (canto primero) o dar órdenes (los demás cantos) | G | Cruceta abajo |
 | Pausa | Esc | Start |
 
 En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y los botones aparecen en pantalla.
@@ -85,11 +103,12 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 - `src/datos/voces.js`: las grabaciones de las cinemáticas, narrador y personajes. Se hacen con `tools/frases.mjs` y `tools/voces.py`; si cambias una frase, hay que volver a grabarla. Cada plano dura al menos lo que se dice en él.
 - `src/juego/guerra.js`, `tropa.js`, `ordenes.js` y `comandante.js`: el canto segundo, los hombres de Odiseo, las órdenes y el duelo final.
 - `src/juego/saqueo.js`, `carro.js`, `carros.js` y `cine3.js`: el canto tercero, los carros y sus cinemáticas. Ísmaro se carga la primera vez que se entra.
-- `tools/prueba.mjs`: juega partidas completas sola, usando solo los controles. `node tools/prueba.mjs guerra 4 7` empieza en el canto segundo con la semilla 7; las zonas son las fases 4 a 8, y las del canto tercero, 9 a 13.
+- `src/juego/loto.js`, `loteros.js`, `jabali.js` y `cine4.js`: el canto cuarto, los guardianes, los hechizados, Leteo y el jabalí. La isla también se carga al entrar.
+- `tools/prueba.mjs`: juega partidas completas sola, usando solo los controles. `node tools/prueba.mjs guerra 4 7` empieza en el canto segundo con la semilla 7; las zonas son las fases 4 a 8, las del canto tercero, 9 a 13, y las del cuarto, 14 a 18.
 
 ## Derechos
 
-El argumento viene de la tradición homérica, de dominio público. Homero cuenta el caballo y nombra la casa de Deífobo (*Odisea*, VIII); la barricada, las zonas y los combates concretos son invención del juego. El canto tercero sigue la *Odisea*, IX, 39-61: el saqueo de Ísmaro, los hombres que no quisieron marcharse, los refuerzos que llegan al alba, los seis caídos de cada nave y la triple llamada a los muertos; Marón y su vino están en IX, 196-211. Eufemo aparece en la *Ilíada* (II, 846) como jefe de los cícones aliados de Troya; que vuelva a casa a tiempo de esta batalla, el ariete, los cautivos y el duelo son añadidos. Los personajes, sus caras, el vestuario, la arquitectura, los diálogos, la música y el diseño del caballo son originales. No se usa ningún material de películas ni la imagen de ningún actor.
+El argumento viene de la tradición homérica, de dominio público. Homero cuenta el caballo y nombra la casa de Deífobo (*Odisea*, VIII); la barricada, las zonas y los combates concretos son invención del juego. El canto tercero sigue la *Odisea*, IX, 39-61: el saqueo de Ísmaro, los hombres que no quisieron marcharse, los refuerzos que llegan al alba, los seis caídos de cada nave y la triple llamada a los muertos; Marón y su vino están en IX, 196-211. Eufemo aparece en la *Ilíada* (II, 846) como jefe de los cícones aliados de Troya; que vuelva a casa a tiempo de esta batalla, el ariete, los cautivos y el duelo son añadidos. El canto cuarto parte de la *Odisea*, IX, 82-104: los nueve días de viento, los tres enviados, la flor que quita las ganas de volver y los hombres atados bajo los bancos; los guardianes, el recinto, Leteo y el incendio son invención. Los personajes, sus caras, el vestuario, la arquitectura, los diálogos, la música y el diseño del caballo son originales. No se usa ningún material de películas ni la imagen de ningún actor.
 
 Los cuerpos parten de la malla base de MakeHuman, publicada como dominio público (CC0 1.0), y están modificados: proporciones, rasgos, barbas y peinados son propios. El detalle está en `tools/base/CC0-LICENCIA.md`.
 

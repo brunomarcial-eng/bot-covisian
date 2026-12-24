@@ -13,6 +13,8 @@ export class Proyectiles {
   // Una lanza que se suelta sin arrojarla, o que se vuelve a coger
   deja(p, g) { const f = this.dispara('lanza', p.x + Math.sin(g) * 0.5, p.y + 0.4, p.z + Math.cos(g) * 0.5, Math.sin(g), 0, Math.cos(g), 1, 0, null); this.alSuelo(f); }
   lanzaEn(p) { let m = null, mc = 1.9; for (const f of this.l) if (f.n === 'lanza' && f.e === 2 && !f.de && !f.cor && this.esMia(f) && Math.abs(f.p.y - p.y) < 2) { const d = Math.hypot(f.p.x - p.x, f.p.z - p.z); if (d < mc) { mc = d; m = f; } } return m; }
+  // La lanza plantada se queda en el caballo que entró en ella
+  ensarta(k, g) { const f = this.dispara('lanza', 0, 0, 0, Math.sin(g), 0.12, Math.cos(g), 1, 0, null), r = k.raiz.position; f.p.set(r.x - Math.sin(g) * 0.1, r.y + 1.12, r.z - Math.cos(g) * 0.1); this.orienta(f); f.e = 2; f.t = 0; k.raiz.updateMatrixWorld(); _m.multiplyMatrices(k.raiz.matrixWorld, k.M[1]).invert(); f.m.updateMatrix(); f.rel.multiplyMatrices(_m, f.m.matrix); f.cor = k; f.m.matrixAutoUpdate = false; }
   recoge(f) { f.e = 0; f.m.visible = false; f.gu = f.sop = f.cor = null; }
   orienta(f) { _d.copy(f.v).normalize(); f.m.quaternion.setFromUnitVectors(_z, _d); f.m.position.copy(f.p); }
   paso(dt) {

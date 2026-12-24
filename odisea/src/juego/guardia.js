@@ -35,7 +35,7 @@ export const TIPOS = {
   loteroH: { modelo: 'lotero', pueblo: 'l', vida: 82, armas: 'h', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'reves', 'tajo'], alcance: 2.05, corre: 4.7, escudo: 0.16, paso: 0.99 },
   loteroV: { modelo: 'loteroV', pueblo: 'l', vida: 54, armas: 'v', calma: 'lanza', alerta: 'lanzaGuardia', ataques: ['arroja'], tiro: 'arroja', alcance: 15, corre: 4.4, escudo: 0.08, lejos: true, paso: 0.98 },
   loteroM: { modelo: 'loteroM', pueblo: 'l', vida: 210, armas: 'k', calma: 'espada', alerta: 'espadaGuardia', ataques: ['mazazo', 'tajo', 'reves', 'tajo'], alcance: 2.25, corre: 4.1, escudo: 0.20, paso: 1.10, duro: true },
-  leteo: { modelo: 'leteo', pueblo: 'l', vida: 820, armas: 'kmh', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'mazazo', 'reves'], alcance: 2.35, corre: 4.3, escudo: 0.50, jefe: true, paso: 1.17, aguante: 115 },
+  leteo: { modelo: 'leteo', pueblo: 'l', vida: 1080, armas: 'kmh', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'mazazo', 'reves'], alcance: 2.35, corre: 4.3, escudo: 0.50, jefe: true, paso: 1.17, aguante: 115 },
   doble: { modelo: 'leteo', pueblo: 'l', vida: 1, armas: 'h', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'reves'], alcance: 2.2, corre: 4.4, escudo: 0, paso: 1.17 },
   hechizado: { modelo: 'hechizado', pueblo: 'h', vida: 105, armas: 'e', calma: 'libre', alerta: 'espadaGuardia', ataques: ['tajo', 'reves', 'tajo', 'mazazo'], alcance: 2.05, corre: 4.8, escudo: 0.20, paso: 0.98 },
   hoplita: { modelo: 'griego', vida: 120, armas: 'ls', calma: 'lanza', alerta: 'lanzaGuardia', ataques: ['lanzada', 'lanzada', 'barrido'], alcance: 2.45, corre: 4.7, escudo: 0.5, paso: 0.98 },

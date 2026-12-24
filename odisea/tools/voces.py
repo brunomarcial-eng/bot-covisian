@@ -20,7 +20,7 @@ MEZCLAS = {'od': ({6: .5, 9: .5}, .25)}
 def mezcla(q):
     b = open(M + 'voice.bin', 'rb').read(); f = np.frombuffer(b[48:], '<f4').astype(float); n = 10 * 50 * 256; t = f[:n].reshape(10, -1).copy(); d = f[n:].reshape(10, -1).copy(); W, al = MEZCLAS[q]; a = sum(w * t[i] for i, w in W.items()); t0 = t[:5].mean(0); d[0] = sum(w * d[i] for i, w in W.items()); t[0] = a + al * .8 * (a - t0); r = V + '/voz-' + q + '.bin'; open(r, 'wb').write(b[:48] + t.astype('<f4').tobytes() + d.astype('<f4').tobytes()); return r
 def motor(q=None):
-    c = so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(supertonic=so.OfflineTtsSupertonicModelConfig(duration_predictor=M + 'duration_predictor.int8.onnx', text_encoder=M + 'text_encoder.int8.onnx', vector_estimator=M + 'vector_estimator.int8.onnx', vocoder=M + 'vocoder.int8.onnx', tts_json=M + 'tts.json', unicode_indexer=M + 'unicode_indexer.bin', voice_style=mezcla(q) if q in MEZCLAS else M + 'voice.bin'), num_threads=3, provider='cpu')); assert c.validate(); return so.OfflineTts(c)
+    c = so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(supertonic=so.OfflineTtsSupertonicModelConfig(duration_predictor=M + 'duration_predictor.int8.onnx', text_encoder=M + 'text_encoder.int8.onnx', vector_estimator=M + 'vector_estimator.int8.onnx', vocoder=M + 'vocoder.int8.onnx', tts_json=M + 'tts.json', unicode_indexer=M + 'unicode_indexer.bin', voice_style=mezcla(q) if q in MEZCLAS else M + 'voice.bin'), num_threads=int(os.environ.get('HILOS', 3)), provider='cpu')); assert c.validate(); return so.OfflineTts(c)
 def di(t, txt, q, v=0):
     sid, k, vel = ELENCO[q]; g = so.GenerationConfig(); g.sid = sid; g.speed = (vel + v) / k; g.num_steps = 20; g.extra = {'lang': 'es'}; a = t.generate(txt, g); x = np.array(a.samples, np.float64); n = round(100 * k); return (x if n == 100 else resample_poly(x, 100, n)), a.sample_rate
 def oidor():
@@ -54,6 +54,7 @@ def graba(k=0, n=1):
         for i in range(TOMAS):
             x, fs = di(t, f['t'], f['q'], .02 * (i % 3 - 1)); x = estudio(x, fs); x = heroe(x, fs) if f['q'] == 'od' else x; o = oye(x); e = error(f['t'], o) + .02 * max(0, len(x) / fs - f['s'] - .4)
             if m is None or e < m[0] - 1e-6: m = (e, x, o)
+            if m[0] < 1e-6: break
         sf.write(T + clave(f) + '.wav', m[1], fs); json.dump({**f, 'e': m[0], 'o': m[2], 'd': len(m[1]) / fs}, open(T + clave(f) + '.json', 'w')); print(f['q'], round(m[0], 2), round(len(m[1]) / fs, 2), 'de', f['s'], 's |', m[2], flush=True)
 def empaqueta():
     D = {}; kb = 0
