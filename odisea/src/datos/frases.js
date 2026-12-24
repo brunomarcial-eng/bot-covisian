@@ -36,6 +36,12 @@ export const SIERVOS = {
   combate: ['¡Hombres en el redil!', '¡Carne para el amo!', '¡Soltad a los perros!'], vuelve: ['Sería un cordero.', 'Nada. El viento en la quebrada.'], cuerpo: ['¡Han matado a uno de los nuestros!', '¡Aquí hay sangre!'], busca: ['Está cerca. Lo huelo.', '¿Dónde te metes, pulga?'], silbido: ['¿Quién silba? El amo está arriba…', '¿Y ese silbido?'],
   batalla: ['¡Al amo le gustan vivos!', '¡A la olla con ellos!', '¡Cerrad la quebrada!', '¡No saldréis de aquí!', '¡Por el pastor!'], baja: ['¡El amo nos comerá a nosotros!', '¡No los dejéis pasar!'], reta: ['¡Tú, el del manto! ¡A la olla!', '¡Ese es el que manda!'],
 };
+export const EOLIDAS = {
+  batalla: ['¡A tres toques, rey de Ítaca!', '¡Mi padre os mira!', '¡Buen brazo!', '¡Cuidado con el borde!', '¡En guardia!'], baja: ['¡Tres! ¡Limpio!', '¡Le ha ganado!'], reta: ['¡Ven, Odiseo!', '¡Enséñanos cómo se peleaba en Troya!'],
+};
+export const PIRATAS = {
+  batalla: ['¡El saco! ¡Coged el saco!', '¡Al agua con ellos!', '¡Van cargados de oro!', '¡Cortadles el paso!', '¡A bordo, a bordo!'], baja: ['¡Han matado a uno!', '¡No los soltéis!'], reta: ['¡Tú, el de la capa! ¿Qué llevas ahí?', '¡Ese es el que manda!'],
+};
 export const HECHIZADOS = {
   batalla: ['¿Ítaca? No conozco ese nombre.', '¡No me quitéis la flor!', '¿Quién eres tú?', 'Aquí no duele nada.', '¡Dejadme en paz!', 'Prueba una. Solo una.'],
   reta: ['¿Por qué me llamas así?', 'Yo no tengo rey.', '¡No quiero remar más!'], baja: ['Qué ruido hacéis.', 'Todo da igual.'],

@@ -288,7 +288,8 @@ export const VESTUARIO = {
 };
 
 // Emblemas del escudo (ver blasones.js): delfín, estrella, espirales y toro para los griegos; caballo, luna y rosa para Troya
-const TRACIA = [8, 9, 10], GRECIA = [0, 1, 0, 2, 3], TROYA = [4, 5, 4, 6], EMBLEMA = { odiseo: [0], diomedes: [3], neoptolemo: [2], menelao: [1], griego: GRECIA, griegoB: GRECIA, capitan: [6], comandante: [7], brazosPV: [0], cicon: TRACIA, ciconE: TRACIA, ciconA: TRACIA, eufemo: [9] };
+const TRACIA = [8, 9, 10], GRECIA = [0, 1, 0, 2, 3], TROYA = [4, 5, 4, 6];
+export const EMBLEMA = { odiseo: [0], diomedes: [3], neoptolemo: [2], menelao: [1], griego: GRECIA, griegoB: GRECIA, capitan: [6], comandante: [7], brazosPV: [0], cicon: TRACIA, ciconE: TRACIA, ciconA: TRACIA, eufemo: [9] };
 let turno = 0, turnoE = 0;
 export function creaPersonaje(nombre, { detalle = true, sombra = true, Esq = Esqueleto } = {}) {
   const v0 = VESTUARIO[nombre], par = v0.otro ? turno++ : 0, v = par % 2 ? VESTUARIO[v0.otro] : v0, g = geometria(v.piezas), e = new Esq(); e.conCapa = v.piezas.includes('capa');

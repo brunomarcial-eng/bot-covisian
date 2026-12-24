@@ -14,6 +14,7 @@ import { cargaJabalies } from './personajes/jabali.js';
 import { cargaCiclope } from './personajes/ciclope.js';
 import { cargaRebano } from './personajes/rebano.js';
 import { cargaSiervos } from './personajes/siervo.js';
+import { cargaRopas } from './personajes/ropas.js';
 import { cargaCorceles } from './personajes/corcel.js';
 import { Entrada } from './nucleo/entrada.js';
 import { Sonido } from './nucleo/sonido.js';
@@ -73,7 +74,7 @@ class Juego {
   async levantaIsmaro(avisa) { await cargaCorceles(); const M = await creaIsmaro(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -79, 60, 0.5, baseNav); avisa(0.96, 'Formando a los hombres'); await new Promise((r) => setTimeout(r)); for (const h of M.hojas) h.col.activa = false; nav.construye(); for (const h of M.hojas) h.col.activa = true; nav.repasa(-3, 3, -21, -18.5); M.nav = nav; M.raiz.visible = false; this.mundos[3] = M; }
   async levantaCiclope(avisa) { await Promise.all([cargaCiclope(), cargaRebano(), cargaSiervos()]); const M = await creaCiclope(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -32, 32, -70, 56, 0.5, M.bases); avisa(0.96, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); nav.construye(); M.nav = nav; avisa(0.98, 'Afinando el rugido'); await this.son.ciclope(); M.raiz.visible = false; this.mundos[5] = M; }
   async levantaOdre(avisa) {
-    await Promise.all([cargaCiclope(), cargaSiervos()]); const M = await creaOdre(this.mundos[1], this.r, this.cal, avisa); avisa(0.94, 'Contando a los hombres'); await new Promise((r) => setTimeout(r));
+    await Promise.all([cargaRopas(), cargaSiervos()]); const M = await creaOdre(this.mundos[1], this.r, this.cal, avisa); avisa(0.94, 'Contando a los hombres'); await new Promise((r) => setTimeout(r));
     M.navs = { puerto: new Nav(M.col, -14, 42, -80, 64, 0.5, M.bases), eolia: new Nav(M.col, XE - 26, XE + 26, -22, 34, 0.5, M.bases), mar: new Nav(M.col, XM - 4, XM + 4, -12, 12, 0.4, M.bases) }; for (const q of Object.values(M.navs)) q.construye(); M.nav = M.navs.eolia; avisa(0.98, 'Afinando el rugido'); await this.son.ciclope(); M.raiz.visible = false; this.mundos[6] = M;
   }
   usaMundo(n) { const M = this.mundos[n]; if (this.M === M) return; this.guion.borra(); this.guion.guerra.sale(); const V = this.M; V.raiz.visible = false; V.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.M = M; M.raiz.visible = true; this.col = M.col; this.horno = M.horno; this.nav = M.nav; this.cielo.mar = M.mar; uMundo.uCueva.value.set(...(M.cueva || [0, 0, 0, 0])); M.fuego.pon(M.llamas); if (this.cielo.actual) this.cielo.aplica(this.cielo.actual); }
