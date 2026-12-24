@@ -121,6 +121,7 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 - `src/juego/guerra.js`, `tropa.js`, `ordenes.js` y `comandante.js`: el canto segundo, los hombres de Odiseo, las órdenes y el duelo final.
 - `src/juego/saqueo.js`, `carro.js`, `carros.js` y `cine3.js`: el canto tercero, los carros y sus cinemáticas. Ísmaro se carga la primera vez que se entra.
 - `src/juego/loto.js`, `loteros.js`, `jabali.js` y `cine4.js`: el canto cuarto, los guardianes, los hechizados, Leteo y el jabalí. La isla también se carga al entrar.
+- `src/juego/vado.js`: andar por el agua: frena según lo hondo, salpica y hace ondas; `src/juego/maleza.js`: maleza que se corta con la espada, tajo a tajo, y cae al suelo.
 - `src/juego/cueva.js`, `polifemo.js`, `rebano.js`, `faenas.js` y `cine5.js`: el canto quinto, el cíclope, los carneros, los mastines y las acciones con las manos.
 - `src/juego/laureles.js`: los retos de cada canto, los laureles y los dones, con todos sus números.
 - `tools/prueba.mjs`: juega partidas completas sola, usando solo los controles. `node tools/prueba.mjs guerra 4 7` empieza en el canto segundo con la semilla 7; las zonas son las fases 4 a 8, las del canto tercero, 9 a 13, las del cuarto, 14 a 18, y las del quinto, 19 a 23.

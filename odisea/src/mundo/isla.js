@@ -55,14 +55,17 @@ export function altura(x, z) {
 }
 const enBarranco = (x, z) => x > -26.5 && x < 24 && Math.abs(z - ejeB(x)) < (rampa(x) > 0.5 && z > ejeB(x) ? 6.4 : 4.7);
 export const fondoDe = (p) => enBarranco(p.x, p.z) && p.y < meseta(p.x, p.z) - 0.75;
+// La ribera de la laguna se puede pisar entera: del agua se sale por cualquier lado
+const ribera = (x, z) => (z < -51 && z > -75.5 && x < 8.5 ? (Math.sqrt(Math.max(0, enLaguna(x, z))) - 1.14) * 9 : 9);
+const cerrado = (x, z) => Math.min(fuera(x, z), ribera(x, z));
 // Suelo para la rejilla de caminos: [altura, escalón, vedado]
 export const baseNav = (x, z) => {
-  const y = altura(x, z), f = fuera(x, z); let no = f > -0.35; if (enBarranco(x, z)) { const s = z - ejeB(x), r = rampa(x) > 0.6 && s > 2.3 && s < 5.1; no = !(Math.abs(s) < 2.4 && x > -22.5 && x < 21) && !r; if (r && x > RA.x1 - 0.8) no = false; }
+  const y = altura(x, z), f = cerrado(x, z); let no = f > -0.35; if (enBarranco(x, z)) { const s = z - ejeB(x), r = rampa(x) > 0.6 && s > 2.3 && s < 5.1; no = !(Math.abs(s) < 2.4 && x > -22.5 && x < 21) && !r; if (r && x > RA.x1 - 0.8) no = false; }
   return [y, 0.35, no];
 };
 // Por dónde no se pasa: la maleza cerrada, el filo de la cornisa y, abajo, las paredes del barranco
 export function limite(p, r) {
   if (fondoDe(p)) { const e = ejeB(p.x), s = p.z - e, ra = rampa(p.x); if (ra > 0.5 && s > 1.9 && p.y > ARROYO + 0.1) { if (s > 5.25) p.z = Math.max(e + 5.25, p.z - 0.12); return; } const t = ra > 0.5 ? 5.1 : 2.75; if (s > t) p.z = Math.max(e + t, p.z - 0.12); if (s < -2.75) p.z = Math.min(e - 2.75, p.z + 0.12); if (p.x < -22.8) p.x = -22.8; if (p.x > 21.2) p.x = 21.2; return; }
   if (enBarranco(p.x, p.z) && p.x > -10 && p.x < 14) return; // por el borde se puede caer
-  for (let i = 0; i < 2; i++) { const d = fuera(p.x, p.z) + r; if (d <= 0) return; const e = 0.08, gx = fuera(p.x + e, p.z) - fuera(p.x - e, p.z), gz = fuera(p.x, p.z + e) - fuera(p.x, p.z - e), l = Math.hypot(gx, gz) || 1, q = Math.min(d, 0.6); p.x -= gx / l * q; p.z -= gz / l * q; }
+  for (let i = 0; i < 2; i++) { const d = cerrado(p.x, p.z) + r; if (d <= 0) return; const e = 0.08, gx = cerrado(p.x + e, p.z) - cerrado(p.x - e, p.z), gz = cerrado(p.x, p.z + e) - cerrado(p.x, p.z - e), l = Math.hypot(gx, gz) || 1, q = Math.min(d, 0.6); p.x -= gx / l * q; p.z -= gz / l * q; }
 }

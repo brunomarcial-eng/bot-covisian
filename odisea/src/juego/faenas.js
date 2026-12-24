@@ -22,7 +22,9 @@ export class Mano {
 }
 
 // Ritmo del vaivén al cortar: lo comparten la mano y la soga
-export const TALA = 1.05, RASCA = 2.5, CUBO = 1.15, VAIVEN = 11.5, vaiven = (t) => Math.sin(t * VAIVEN);
+export const MACHETE = 0.70, FILO = 0.53, TALA = 1.05, RASCA = 2.5, CUBO = 1.15, VAIVEN = 11.5, vaiven = (t) => Math.sin(t * VAIVEN);
+// Por dónde pasa la mano y hacia dónde apunta la hoja: arriba, al dar y abajo. De derecha a izquierda, del revés, y en reposo
+const SIEGA = [[[[0.28, 0.10, 0.33], [0.46, 0.86, -0.22]], [[0.09, -0.05, 0.47], [0.02, 0.28, 0.96]], [[-0.15, -0.22, 0.35], [-0.88, -0.26, 0.42]]], [[[-0.07, 0.00, 0.41], [-0.70, 0.70, 0.12]], [[0.06, -0.06, 0.47], [0.02, 0.24, 0.97]], [[0.33, -0.22, 0.33], [0.86, -0.28, 0.42]]], [[0.24, -0.20, 0.34], [0.10, 0.78, 0.55]]];
 const FAENAS = {
   // Puñal sobre una soga: la izquierda la sujeta a un lado del corte, la derecha sierra
   corta(m, f, p, t, fin) {
@@ -63,6 +65,13 @@ const FAENAS = {
   tala(m, f, p, t, fin) {
     const c = m.ojo(f.punto(), 0.70, 0.52), u = (t / TALA) % 1, a = suave(0.02, 0.50, u) * (1 - suave(0.56, 0.68, u)), reb = suave(0.68, 0.74, u) * (1 - suave(0.74, 0.90, u)), g1 = [0.13, -0.15 + 0.02 * reb, 0.27], D1 = uni([c[0] - g1[0], c[1] - g1[1] + 0.05 * reb, c[2] - g1[2]]), g0 = [0.15, 0.13, 0.27], D0 = uni([-0.10, 0.80, -0.42]), sale = suave(0, 1, fin), g = g1.map((x, i) => mezcla(x, g0[i], a) - (i === 1 ? 0.12 * sale : 0)), D = uni(D1.map((x, i) => mezcla(x, D0[i], a) + (i === 2 ? 0.9 * a * (1 - a) : 0)));
     m.pon(1, g, D, [1, -0.5, -0.3]); m.pon(0, mas(g, D, -0.092), D, [-1, -0.6, -0.2]); m.gesto[0] = sale > 0.5 ? 'suelta' : 'puno'; m.gesto[1] = 'puno'; m.prop.espada = true;
+  },
+  // La espada a modo de machete: tajos amplios en diagonal, uno de cada lado, y la izquierda aparta lo que queda colgando
+  machete(m, f, p, t, fin) {
+    const T = Math.min(t, f.n() * MACHETE - 0.002), n = Math.floor(T / MACHETE), u = T / MACHETE - n, s = n % 2, [A, M, B] = SIEGA[s], O = n ? SIEGA[1 - s][2] : SIEGA[2], sube = suave(0, 0.40, u), k = limita((u - 0.42) / 0.24), w = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k), sale = suave(0.2, 1, fin);
+    const cur = (i) => A[i].map((a, j) => { const c = 2 * M[i][j] - (a + B[i][j]) / 2, v = 1 - w, x = v * v * a + 2 * v * w * c + w * w * B[i][j]; return mezcla(O[i][j], u < 0.42 ? a : x, u < 0.42 ? sube : 1); }), g = cur(0), D = cur(1); if (u < 0.42) { g[2] -= 0.05 * Math.sin(sube * PI); D[2] += 0.7 * Math.sin(sube * PI); }
+    m.pon(1, mas(g, [0.06 * sale, -0.24 * sale, -0.03 * sale]), uni(D), [1, -0.55, -0.35]); const q = suave(0.62, 0.86, u) * (s ? 0.5 : 1) + (n ? suave(0.34, 0.06, u) * (s ? 1 : 0.5) : 0), ap = Math.min(1, q) * (1 - sale), c = !s ? suave(0.30, 0.46, u) * (1 - suave(0.62, 0.78, u)) : 0;
+    m.pon(0, [-0.25 - 0.10 * ap - 0.03 * c, -0.25 + 0.17 * ap - 0.10 * c - 0.12 * sale, 0.34 + 0.13 * ap - 0.09 * c], uni([0.55 - 0.5 * ap, 0.80, 0.25]), [-1, -0.7, -0.2]); m.dobla[0] = 0.75 * ap; m.gesto[0] = 'abierta'; m.gesto[1] = 'puno'; m.prop.espada = true; m.prop.estela = !fin && u > 0.43 && u < 0.68;
   },
   // Un cuenco lleno entre las dos manos: se anda despacio y oscila
   lleva(m, f, p, t) {
