@@ -12,7 +12,7 @@ export const RETOS = {
   5: [HOMBRES, { t: 'Que el cíclope no te vea en la ladera', ok: (c) => !c.vistos }, { t: 'Aciértale tres veces en el ojo', ok: (c) => c.ojos >= 3, de: 99 }, { t: 'Hazlo ir a tres calderos', ok: (c) => c.calderos >= 3, de: 99 }, CAER],
 };
 // Gloria que hace falta en cada canto para el primer laurel, el segundo y el tercero
-export const GLORIA = { 1: [100, 200, 320], 2: [200, 400, 650], 3: [200, 400, 650], 4: [200, 400, 650], 5: [150, 300, 500] };
+export const GLORIA = { 1: [100, 200, 320], 2: [250, 500, 800], 3: [200, 400, 650], 4: [180, 350, 550], 5: [120, 240, 400] };
 const INICIO = { 1: 0, 2: 4, 3: 9, 4: 14, 5: 19 };
 export const cuenta = (n, q, c) => ((c.desde ?? 0) <= (q.de ?? INICIO[n]) ? Math.max(0, Math.min(q.n || 1, +q.ok(c) || 0)) : 0);
 export const deGloria = (n, g) => GLORIA[n].filter((x) => (g || 0) >= x).length;

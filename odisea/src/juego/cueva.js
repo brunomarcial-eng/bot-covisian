@@ -35,8 +35,8 @@ export class Cueva extends Batalla {
   suelo(x, z) { const { nav } = this.J, k = nav.cerca(x, z, null, 3); return k >= 0 ? nav.h[k] : this.y(x, z); }
 
   // ------------------------------------------------------------ el decorado
-  entra(mom = 'cabras') { const { J } = this, { M } = J; J.batalla = true; document.body.classList.add('batalla'); J.dentro = false; J.adentro = null; this.cielo(mom); M.ceniza.meta = 0; M.fuego.espeso(false); J.fx.dia = true; J.jug.escudo = true; M.flota.visible = true; }
-  sale() { const { J } = this; J.batalla = false; this.fase = 0; this.porte = this.accion = null; document.body.classList.remove('batalla'); this.limpia(); J.tropa?.vacia(); J.ordenes?.limpia(); J.fx.dia = false; J.jug.escudo = false; J.jefe = null; }
+  entra(mom = 'cabras') { const { J } = this, { M } = J; J.batalla = true; document.body.classList.add('batalla', 'agachable'); J.dentro = false; J.adentro = null; this.cielo(mom); M.ceniza.meta = 0; M.fuego.espeso(false); J.fx.dia = true; J.jug.escudo = true; M.flota.visible = true; }
+  sale() { const { J } = this; J.batalla = false; this.fase = 0; this.porte = this.accion = null; document.body.classList.remove('batalla', 'agachable'); this.limpia(); J.tropa?.vacia(); J.ordenes?.limpia(); J.fx.dia = false; J.jug.escudo = false; J.jefe = null; }
   // Lo que se crea en cada fase y no vive en las listas del juego
   limpia() { for (const r of this.res) r.quita(); this.res = []; for (const f of [...this.gente, ...this.cosas]) if (this.J.figurantes.includes(f)) f.quita(); this.gente = []; this.cosas = []; this.pol = null; this.por = null; this.monta = null; this.porte = null; this.accion = null; this.ciegos = null; for (const k of ['palo', 'punta', 'brasa']) this.J.mundos[5].estaca[k].visible = false; this.J.mundos[5].estaca.ascua.visible = false; }
   // Cada cosa como toca al empezar la fase, o en el hito al que se vuelve
@@ -63,7 +63,7 @@ export class Cueva extends Batalla {
       this.limpia(); this.decora(f, h); T.vacia(); T.bronce = 1.2; J.ordenes.limpia(); const v = J.arma0; ju.nuevo(); if (v) ju.arma = v; ju.escudo = true; ju.vino = f > 19 ? 4 : 3; ju.flechas = 18; J.repone(h); T.tope = J.cal.rango < 1 ? 5 : 6;
       const [x, z] = h?.en || (f === 20 && p ? [3, -56] : { 19: [1, 46.2], 20: [0, -25], 21: [1.6, -52], 22: [6.6, -53.4], 23: [-3.6, -45.6] }[f]), g = h?.g ?? { 19: PI, 20: p ? 0 : PI, 21: p ? 0 : -2.2, 22: 0, 23: -PI / 2 }[f]; ju.coloca(x, this.suelo(x, z), z, g); const solo = (f === 22 && p > 4) || f === 23; if (!solo || (f === 23 && p > 1)) { T.refuerza(x - Math.sin(g) * 2, z - Math.cos(g) * 2.4); T.coloca(x, z, g); } this.isla = J.nav.isla(x, z);
     }
-    if (!h) J.punto(f); this.ambiente(); this['ini' + f](h, p); this.interactua(); this.texto(); J.son.estado('sigilo');
+    if (!h) J.punto(f); this.ambiente(); this['ini' + f](h, p); if (J.cine.activa) return; this.interactua(); this.texto(); J.son.estado('sigilo');
   }
   ambiente() { const { J } = this; J.ambiente(); J.son.bucle('grillos', 0); J.son.bucle('selva', 0); }
   sigue(f) { const { J } = this, T = J.tropa, ju = J.jug; ju.vino = Math.min(4, ju.vino + 1); ju.vida = Math.min(100, ju.vida + 45); ju.flechas = Math.max(ju.flechas, Math.min(20, Math.max(ju.flechas, 10) + 4)); if (T.orden.tipo !== 'sigue') J.ordenes.vuelve(false); this.barre(); T.refuerza(ju.p.x, ju.p.z + 3); this.prepara(f, true); J.hud.rotulo(...TITULO[f], 3.8); }
@@ -138,7 +138,7 @@ export class Cueva extends Batalla {
 
   // --- 3. la estaca: encerrados, con un tronco, una espada y un fuego
   ini21(h, p) {
-    const { J } = this; this.paso_ = p; this.corte = h?.c || 0; this.rebano20(); if (p === 1) this.estaca('palo', AFILAR); if (p === 2) this.estaca('punta', BRASAS); if (p === 3) { this.estaca('brasa', BRASAS); this.vuelta21(); } if (p) return; if (this.corte) return;
+    const { J } = this; this.paso_ = p; this.corte = h?.c || 0; this.rebano20(); if (h?.cine) { this.paso_ = 4; this.estaca('brasa', OCULTA); this.cinema(vuelve, 22); return; } if (p === 1) this.estaca('palo', AFILAR); if (p === 2) this.estaca('punta', BRASAS); if (p === 3) { this.estaca('brasa', BRASAS); this.vuelta21(); } if (p) return; if (this.corte) return;
     J.luego(1, () => J.hud.dialogo([['Euríloco', 'Se ha ido con el rebaño. Y la roca no la moverían ni cien bueyes.', 3.2], ['Odiseo', 'Entonces tendrá que moverla él. Ese olivo que corta para bastón… Dadme una espada.', 3.8]]));
   }
   tajo21() {
@@ -209,7 +209,7 @@ export class Cueva extends Batalla {
     const { J } = this, ju = J.jug, q = this.pol, p = this.paso_; this.portean(dt); if (!q) return; if (p < 1) { if (this.lleno && (ju.tHerido > 0.2 || !ju.vivo || ju.modo === 'cogido')) this.derrama(); if (this.porte) this.porte.t += dt; if (this.cu === 1 && q.estado === 'combate' && q.modo === 'caza' && !q.presa && q.cdCoge > 1.4) q.cdCoge = 1.4; if (this.bebe) this.alzaCuenco(dt); if (J.tropa.l.length < 3) J.tropa.refuerza(-3.6, -57, 4); }
     if (p === 1 && ((this.caidas > 1 && q.modo === 'rodilla' && q.tM > 1.2) || (this.caidas === 1 && q.modo === 'rodilla' && q.gCab > 150))) this.duerme22(); if (p === 1 && J.tropa.l.length < 3 && this.t > 10) { this.t = 0; J.tropa.refuerza(-3.6, -57, 4); }
     if (q.dormido && (this.tRo -= dt) <= 0) { this.tRo = 3.6; q.suena('ronquido', 0.9, 0.95); q.ani.impulso(-0.5, 0, 0.6); } if (p === 3 || p === 3.5 || p === 4) this.ascua(dt); if (p === 4 && !this.clava) this.tiende(J.M.estaca.brasa, this.eta.a, this.eta.b);
-    if (p >= 5) { if ((this.tQj = (this.tQj ?? 4) - dt) <= 0) { this.tQj = 7 + Math.random() * 5; q.suena('grunido', 1, 0.42); q.ani.grita(0.7); J.hud.subtitulo('Polifemo', ['¿Dónde estás, Nadie?', '¡Os oigo respirar!', '¡No saldréis de aquí!', '¡Mi ojo!'][Math.floor(Math.random() * 4)], 2); } if (p === 6 && hyp(ju.p.x - CORRAL.x, ju.p.z - CORRAL.z) < 3.2) { this.paso_ = 7; J.hud.objetivo('', ''); this.cinema(alba, 23); } }
+    if (p >= 5) { if ((this.tQj = (this.tQj ?? 4) - dt) <= 0) { this.tQj = 7 + Math.random() * 5; q.suena('grunido', 1, 0.42); q.ani.grita(0.7); J.hud.subtitulo('Polifemo', ['¿Dónde estás, Nadie?', '¡Os oigo respirar!', '¡No saldréis de aquí!', '¡Mi ojo!'][Math.floor(Math.random() * 4)], 2); } if (p === 6 && hyp(ju.p.x - CORRAL.x, ju.p.z - CORRAL.z) < 4.8) { this.paso_ = 7; J.hud.objetivo('', ''); this.cinema(alba, 23); } }
   }
   alzaCuenco(dt) { const b = this.bebe, q = this.pol, f = this.cosa22; b.t += dt; if (b.t > 3.6) { this.bebe = null; f.p.x = MESA.x - 0.55; f.p.y = PISO + 1.24; f.p.z = MESA.z + 0.5; return; } const a = q.mano(0), c = q.mano(1); f.p.x = (a.x + c.x) / 2; f.p.y = (a.y + c.y) / 2; f.p.z = (a.z + c.z) / 2; }
   ascua(dt) { const E = this.J.M.estaca, o = E.ascua, c = this.et.b, v = this.J.usando && this.paso_ === 3 ? this.J.usoP : this.paso_ > 3 ? 1 : 0.15; this.fA = acerca(this.fA || 0, v, 3, dt); o.visible = this.fA > 0.05; _a.set(this.et.b[0] - this.et.a[0], this.et.b[1] - this.et.a[1], this.et.b[2] - this.et.a[2]).normalize(); o.quaternion.setFromUnitVectors(_y, _a); o.position.set(c[0], c[1], c[2]).addScaledVector(_a, -0.62); const m = o.material || o.children?.[0]?.material; if (m?.uniforms?.uF) m.uniforms.uF.value = this.fA; if (Math.random() < dt * 9 * this.fA) this.J.fx.chispas(c[0], c[1], c[2], az(0.4), 0.6, az(0.4), 1); }

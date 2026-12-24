@@ -22,7 +22,7 @@ export class Batalla {
   suelo(x, z) { const { nav } = this.J, k = nav.cerca(x, z, null, 3); return z < -22 && k >= 0 ? nav.h[k] : this.y(x, z); }
   // Un hito dentro de la fase: v = quiénes quedan en pie de los que había al empezar
   logra(n, h) { const { J } = this, v = J.guardias.filter((g) => g.vivo && g.op.i !== undefined).map((g) => g.op.i); J.logra({ n, v, ...h }); }
-  quedan(l, h) { return l.map((o, i) => ({ ...o, i })).filter((o) => !h || h.v.includes(o.i)); }
+  quedan(l, h) { return l.map((o, i) => ({ ...o, i })).filter((o) => !h?.v || h.v.includes(o.i)); }
   barre() { const { J } = this; for (const g of [...J.guardias]) if (g.vivo && g.estado !== 'guion') g.recibe(999, J.jug.p.x, J.jug.p.z, { de: J.tropa.l[0] || g, cab: true }); }
   nace(l) {
     const { J } = this, r = []; for (const o of l) { const C = QUIENES[o.tipo] || Guardia; let h = o.y; if (h === undefined) { const k = J.nav.cerca(o.x, o.z, o.h ?? null, 7); if (k >= 0) { [o.x, o.z] = J.nav.xz(k); h = J.nav.h[k]; } } const g = new C(J, { g: 0, ...o }); g.clave = o.clave; g.p.y = g.sueloEn(o.x, o.z, (h ?? 0) + 0.2); g.coloca(); J.guardias.push(g); r.push(g); if (o.meta) { [g.op.x, g.op.z] = o.meta; g.op.radio = o.radio ?? 10; } } return r;

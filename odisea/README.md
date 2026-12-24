@@ -1,6 +1,6 @@
 # Odisea
 
-Videojuego en primera persona sobre la *Odisea*. Eres Odiseo. En el primer canto entras en Troya dentro del caballo de madera y abres sus puertas; en el segundo tomas la ciudad al frente de tus hombres; en el tercero saqueas la tierra de los cícones y aprendes lo que cuesta no marcharse a tiempo; en el cuarto sacas a los tuyos de la isla donde se olvida la vuelta a casa. Funciona en el navegador, con teclado y ratón, mando o pantalla táctil.
+Videojuego en primera persona sobre la *Odisea*. Eres Odiseo. En el primer canto entras en Troya dentro del caballo de madera y abres sus puertas; en el segundo tomas la ciudad al frente de tus hombres; en el tercero saqueas la tierra de los cícones y aprendes lo que cuesta no marcharse a tiempo; en el cuarto sacas a los tuyos de la isla donde se olvida la vuelta a casa; en el quinto entras en la cueva de Polifemo y sales de ella sin nombre. Funciona en el navegador, con teclado y ratón, mando o pantalla táctil.
 
 ## Jugar
 
@@ -52,6 +52,14 @@ A un carro se le para de tres maneras, y el juego las enseña cuando llega el pr
 
 El humo del loto hace olvidar: si lo respiras mucho rato, el mundo pierde el color y se te borran los objetivos. Sal de la nube y se pasa.
 
+## Canto quinto: Polifemo (unos 10 a 15 minutos)
+
+1. **La tierra del cíclope.** Coge el vino de Marón y sube al monte entre rocas, mastines y peñascos que caen. Si te ve, te apunta a ti.
+2. **La cueva.** Mira qué hay dentro y sobrevive cuando vuelve su dueño: no se le puede matar. Esquiva sus golpes, tira calderos para que vaya al ruido, dispárale al ojo y arranca a los tuyos de su puño.
+3. **La estaca.** Encerrados. Corta el tronco de olivo, afílalo, endurécelo en las brasas y escóndelo antes de que vuelva.
+4. **Nadie.** Dale vino tres veces, deja que se duerma y clava la estaca entre todos.
+5. **Bajo el carnero.** Ata a tus hombres bajo los machos, pasa por debajo de sus manos sin hacer ruido, abre camino entre los siervos y llega a la nave bajo las peñas.
+
 ### Mandar a tus hombres
 
 Todo se hace con el botón de las ondas. Al pulsarlo, Odiseo llama a los suyos y el botón se queda encendido en naranja; mientras lo esté, toca la pantalla (o apunta y haz clic) en un enemigo, un tejado, una puerta o un sitio, y tus hombres van. Si lo pulsas otra vez, vuelven a tu lado. Los escudos los levantan solos. Aguantan sin ti, pero no ganan sin ti.
@@ -64,7 +72,13 @@ En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, 
 
 ### Espada
 
-Tres toques seguidos dan una secuencia: tajo en diagonal, gancho al costado que rodea el escudo y estocada a fondo. Si mantienes el botón algo más de un segundo, Odiseo coge la espada con las dos manos, la hoja se enciende y al soltar da un golpe brutal: rompe cualquier guardia y suma mucha más gloria. La gloria se cuenta al final de cada canto.
+Tres toques seguidos dan una secuencia: tajo en diagonal, gancho al costado que rodea el escudo y estocada a fondo. Si mantienes el botón algo más de un segundo, Odiseo coge la espada con las dos manos, la hoja se enciende y al soltar da un golpe brutal: rompe cualquier guardia y suma mucha más gloria.
+
+### Laureles y dones
+
+Cada canto tiene cinco retos: no perder a ningún hombre, salvar las naves, no caer… Cada reto cumplido da un laurel (las naves, uno por cada una que salves) y la gloria ganada peleando, hasta tres más. Con los laureles eliges dones, ventajas que Odiseo lleva en todos los cantos: menos daño, golpes más fuertes, golpe brutal más rápido, menos cansancio, mejor elixir y hombres más resistentes. Cada don tiene tres grados, que cuestan uno, dos y tres laureles, y se pueden repartir de nuevo cuando quieras. Al reunir veinte llevas la espada y el escudo de Aquiles.
+
+Lo que falta se ve en el menú de cada canto, en la pausa y al terminar. Repetir un canto nunca quita nada. Algunos retos, como no caer o no perder a nadie, piden jugar el canto entero; los demás valen yendo directo a su misión.
 
 ### Vida, fuego y flechas
 
@@ -107,11 +121,13 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 - `src/juego/guerra.js`, `tropa.js`, `ordenes.js` y `comandante.js`: el canto segundo, los hombres de Odiseo, las órdenes y el duelo final.
 - `src/juego/saqueo.js`, `carro.js`, `carros.js` y `cine3.js`: el canto tercero, los carros y sus cinemáticas. Ísmaro se carga la primera vez que se entra.
 - `src/juego/loto.js`, `loteros.js`, `jabali.js` y `cine4.js`: el canto cuarto, los guardianes, los hechizados, Leteo y el jabalí. La isla también se carga al entrar.
-- `tools/prueba.mjs`: juega partidas completas sola, usando solo los controles. `node tools/prueba.mjs guerra 4 7` empieza en el canto segundo con la semilla 7; las zonas son las fases 4 a 8, las del canto tercero, 9 a 13, y las del cuarto, 14 a 18.
+- `src/juego/cueva.js`, `polifemo.js`, `rebano.js`, `faenas.js` y `cine5.js`: el canto quinto, el cíclope, los carneros, los mastines y las acciones con las manos.
+- `src/juego/laureles.js`: los retos de cada canto, los laureles y los dones, con todos sus números.
+- `tools/prueba.mjs`: juega partidas completas sola, usando solo los controles. `node tools/prueba.mjs guerra 4 7` empieza en el canto segundo con la semilla 7; las zonas son las fases 4 a 8, las del canto tercero, 9 a 13, las del cuarto, 14 a 18, y las del quinto, 19 a 23.
 
 ## Derechos
 
-El argumento viene de la tradición homérica, de dominio público. Homero cuenta el caballo y nombra la casa de Deífobo (*Odisea*, VIII); la barricada, las zonas y los combates concretos son invención del juego. El canto tercero sigue la *Odisea*, IX, 39-61: el saqueo de Ísmaro, los hombres que no quisieron marcharse, los refuerzos que llegan al alba, los seis caídos de cada nave y la triple llamada a los muertos; Marón y su vino están en IX, 196-211. Eufemo aparece en la *Ilíada* (II, 846) como jefe de los cícones aliados de Troya; que vuelva a casa a tiempo de esta batalla, el ariete, los cautivos y el duelo son añadidos. El canto cuarto parte de la *Odisea*, IX, 82-104: los nueve días de viento, los tres enviados, la flor que quita las ganas de volver y los hombres atados bajo los bancos; los guardianes, el recinto, Leteo y el incendio son invención. Los personajes, sus caras, el vestuario, la arquitectura, los diálogos, la música y el diseño del caballo son originales. No se usa ningún material de películas ni la imagen de ningún actor.
+El argumento viene de la tradición homérica, de dominio público. Homero cuenta el caballo y nombra la casa de Deífobo (*Odisea*, VIII); la barricada, las zonas y los combates concretos son invención del juego. El canto tercero sigue la *Odisea*, IX, 39-61: el saqueo de Ísmaro, los hombres que no quisieron marcharse, los refuerzos que llegan al alba, los seis caídos de cada nave y la triple llamada a los muertos; Marón y su vino están en IX, 196-211. Eufemo aparece en la *Ilíada* (II, 846) como jefe de los cícones aliados de Troya; que vuelva a casa a tiempo de esta batalla, el ariete, los cautivos y el duelo son añadidos. El canto cuarto parte de la *Odisea*, IX, 82-104: los nueve días de viento, los tres enviados, la flor que quita las ganas de volver y los hombres atados bajo los bancos; los guardianes, el recinto, Leteo y el incendio son invención. El canto quinto sigue la *Odisea*, IX, 105-542: la isla sin arados, el vino de Marón, la roca que no moverían veintidós carros, los hombres devorados, el tronco de olivo endurecido al fuego, las tres veces de vino, el nombre de Nadie, los vecinos que se vuelven a la cama, la huida bajo los carneros, el nombre gritado desde la nave, los peñascos y la maldición de Polifemo a su padre Poseidón. En Homero el cíclope vive solo: los siervos, el mayoral, los mastines, los calderos y la pelea dentro de la cueva son añadidos. Las armas de Aquiles, que el juego da como premio, las ganó Odiseo según la *Odisea*, XI, 543-551. Los personajes, sus caras, el vestuario, la arquitectura, los diálogos, la música y el diseño del caballo son originales. No se usa ningún material de películas ni la imagen de ningún actor.
 
 Los cuerpos parten de la malla base de MakeHuman, publicada como dominio público (CC0 1.0), y están modificados: proporciones, rasgos, barbas y peinados son propios. El detalle está en `tools/base/CC0-LICENCIA.md`.
 
