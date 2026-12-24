@@ -233,7 +233,7 @@ function menus() {
 }
 const nombrePunto = (f, h) => NOMBRES[f] + (h?.n ? ' · ' + h.n : '');
 const hay = (p) => p?.f >= 0 && !!NOMBRES[p.f], deCanto = (n) => mem.d.cantos[n] || (hay(mem.d.punto) && cantoDe(mem.d.punto.f) === n ? mem.d.punto : null);
-function actualizaPortada() { const p = mem.d.punto, h = hay(p); $('b-sigue').hidden = !h; $('b-sigue').classList.toggle('pral', h); $('b-nueva').classList.toggle('pral', !h); if (h) $('b-sigue').textContent = 'Continuar: ' + nombrePunto(p.f, p.h); $('b-nota').textContent = mem.cuenta === 'busca' && !h ? 'Buscando tu partida guardada…' : mem.cuenta === 'si' ? 'Tu partida se guarda en tu cuenta: puedes seguir otro día, o en otro aparato.' : h ? 'Partida guardada solo en este navegador. Entra en Claude con tu cuenta para no perderla al cerrarlo.' : 'Mejor con auriculares.'; }
+function actualizaPortada() { const p = mem.d.punto, h = hay(p); $('b-sigue').hidden = !h; $('b-sigue').classList.toggle('pral', h); $('b-nueva').classList.toggle('pral', !h); if (h) $('b-sigue').textContent = 'Continuar: ' + nombrePunto(p.f, p.h); $('b-nota').textContent = mem.cuenta === 'busca' ? 'Buscando tu partida guardada…' : mem.cuenta === 'si' ? 'La partida se guarda en tu cuenta. Sigue cuando quieras.' : 'La partida se guarda solo en este navegador. Entra en Claude con tu cuenta para no perderla.'; }
 // Un canto por dentro: seguir donde se dejó, empezarlo o ir directamente a una de sus misiones
 const CANTOS = ['', 'El caballo', 'La toma de Troya', 'Los cícones', 'Los lotófagos'];
 function abreCanto(n) {

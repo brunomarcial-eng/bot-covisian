@@ -26,7 +26,7 @@ export class Memoria {
   async conecta() {
     const C = window.claude, no = () => { this.cuenta = 'no'; this.avisa(); }; if (!C?.use) return no(); setTimeout(() => { if (this.cuenta === 'busca') no(); }, 12000);
     try {
-      const [db, quien] = await Promise.all([C.use('db'), C.use('user')]), id = db && await quien?.id(); if (!id) return no(); this.doc = db.doc(`data/users/${id}/partida`);
+      const [db, quien] = await Promise.all([C.use('db'), C.use('user')]), id = db && await quien?.id(); if (!id || await quien.can?.('data.write') === false) return no(); this.doc = db.doc(`data/users/${id}/partida`);
       this.doc.onSnapshot((s) => {
         const r = s.exists ? s.data() : null, n = this.junta(r); if (n) { try { localStorage.setItem(LLAVE, JSON.stringify(this.d)); } catch { /* igual */ } } if (s.metadata?.fromCache) { if (n) this.avisa(); return; }
         const antes = this.cuenta; if (!this.leida && !this.vetada) this.cuenta = 'si'; this.leida = true; if (n || antes !== this.cuenta) this.avisa(); if (sellos(r) !== sellos(this.d) && !s.metadata?.hasPendingWrites) this.sube();

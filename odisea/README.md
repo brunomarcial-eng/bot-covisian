@@ -58,6 +58,8 @@ Todo se hace con el botón de las ondas. Al pulsarlo, Odiseo llama a los suyos y
 
 La partida se guarda sola: al empezar cada cinemática y en cada hito de las misiones (una puerta que cae, una oleada rechazada, una soga cortada…). Arriba aparece «Partida guardada». Si caes, o si vuelves otro día y pulsas Continuar, sigues desde ese momento con la vida llena.
 
+El avance se guarda a la vez en el navegador y en la cuenta de Claude de quien juega, así que aguanta aunque el móvil cierre la página, y se puede seguir en otro aparato. Sin cuenta, solo queda en el navegador; la portada lo avisa. Cada canto recuerda su propio último punto y deja ir directamente a cualquiera de sus misiones.
+
 En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, volumen, voces de las cinemáticas (sí o no) y calidad gráfica.
 
 ### Espada
@@ -92,7 +94,7 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 
 ## Cómo está hecho
 
-- `src/nucleo`: matemáticas, entrada, pantalla completa, sonido y voces. Efectos y música se sintetizan en el navegador; las voces están grabadas y se cargan aparte. Solo suenan en las cinemáticas, donde habla todo el mundo; jugando, los diálogos van con subtítulos.
+- `src/nucleo`: matemáticas, entrada, pantalla completa, partida guardada (`memoria.js`: navegador y cuenta, gana lo más reciente), sonido y voces. Efectos y música se sintetizan en el navegador; las voces están grabadas y se cargan aparte. Solo suenan en las cinemáticas, donde habla todo el mundo; jugando, los diálogos van con subtítulos.
 - `src/graficos`: texturas procedurales, materiales, cielo, fuego, haces de luz y posproceso.
 - `src/mundo`: Troya, el caballo, la playa, Ísmaro y las naves, las colisiones y la luz de las antorchas calculada al cargar.
 - `src/personajes`: esqueleto de 69 huesos, vestuario, armas, movimiento humano capturado y adaptado (`clips.js`), con pies clavados al suelo, y caídas con física.

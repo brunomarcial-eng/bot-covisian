@@ -27,7 +27,7 @@ body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-to
 .lista button:hover,.lista button:focus-visible{color:#fff;outline:0}
 .lista button:focus-visible{text-decoration:underline;text-underline-offset:6px;text-decoration-color:var(--brasa)}
 .lista button.pral{font-size:29px}
-.pie{font-size:15px;color:var(--ceniza)}
+.pie{font-size:15px;color:var(--ceniza)} #b-nota{margin-top:10px;max-width:none}
 .velo{background:rgba(4,5,8,.80)} .velo>:last-child{margin-bottom:auto}
 .ajustes{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,300px);gap:14px 22px;align-items:center;font-size:19px}
 .ajustes input[type=range]{width:100%;height:30px;accent-color:var(--brasa)}
