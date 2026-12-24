@@ -1,10 +1,10 @@
 // Entrada unificada: teclado y ratón, mando y pantalla táctil producen las mismas acciones.
 import { limita } from './mates.js';
 
-const TECLAS = { KeyW: 'ade', ArrowUp: 'ade', KeyS: 'atr', ArrowDown: 'atr', KeyA: 'izq', ArrowLeft: 'izq', KeyD: 'der', ArrowRight: 'der', ShiftLeft: 'correr', ShiftRight: 'correr', KeyC: 'agachar', KeyX: 'agachar', Space: 'saltar', KeyE: 'usar', Enter: 'usar', KeyQ: 'esquivar', AltLeft: 'esquivar', Digit1: 'arma1', Digit2: 'arma2', Digit3: 'punal', KeyF: 'punal', KeyV: 'punal', KeyR: 'curar', Escape: 'pausa', KeyP: 'pausa', KeyM: 'sonido', KeyG: 'silbar', Tab: 'cambiar' };
-const BOTONES = ['saltar', 'esquivar', 'usar', 'cambiar', 'curar', 'punal', 'apuntar', 'atacar', 'mapa', 'pausa', 'correr', 'agachar', 'cambiar', 'silbar', 'arma1', 'arma2'];
+const TECLAS = { KeyW: 'ade', ArrowUp: 'ade', KeyS: 'atr', ArrowDown: 'atr', KeyA: 'izq', ArrowLeft: 'izq', KeyD: 'der', ArrowRight: 'der', ShiftLeft: 'correr', ShiftRight: 'correr', KeyC: 'agachar', KeyX: 'agachar', Space: 'saltar', KeyE: 'usar', Enter: 'usar', KeyQ: 'esquivar', AltLeft: 'esquivar', Digit1: 'arma1', Digit2: 'arma2', KeyR: 'curar', Escape: 'pausa', KeyP: 'pausa', KeyM: 'sonido', KeyG: 'silbar', Tab: 'cambiar' };
+const BOTONES = ['saltar', 'esquivar', 'usar', 'cambiar', 'curar', 'cambiar', 'apuntar', 'atacar', 'mapa', 'pausa', 'correr', 'agachar', 'cambiar', 'silbar', 'arma1', 'arma2'];
 
-const RATON = ['atacar', 'cambiar', 'apuntar', 'punal', 'punal']; // izquierdo, rueda, derecho y los dos laterales
+const RATON = ['atacar', 'cambiar', 'apuntar', 'cambiar', 'cambiar']; // izquierdo, rueda, derecho y los dos laterales
 
 export class Entrada {
   constructor(lienzo) {

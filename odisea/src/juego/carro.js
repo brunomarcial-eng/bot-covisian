@@ -26,6 +26,7 @@ function haceRueda() { // gira sobre x
   const c = t.p.length / 3; t.torno(MAD, [[0.030, -0.12], [0.050, -0.115], [0.056, -0.04], [0.068, 0], [0.056, 0.04], [0.050, 0.115], [0.030, 0.12]], { lados: 14, s: 0.95 }); t.torno(BRO, [[0.052, 0.085], [0.058, 0.09], [0.058, 0.108], [0.050, 0.115]], { lados: 14 }); for (let i = c; i < t.p.length / 3; i++) { const [x, z, nx, nz] = [t.p[i * 3], t.p[i * 3 + 2], t.n[i * 3], t.n[i * 3 + 2]]; t.p[i * 3] = z; t.p[i * 3 + 2] = -x; t.n[i * 3] = nz; t.n[i * 3 + 2] = -nx; } return t.geo();
 }
 export const EJE = R, TIRO = 2.34; // del eje al centro de los caballos
+const CUERPO = [[0.55, 1.20], [-0.55, 1.20], [0.55, 0.25], [-0.55, 0.25], [0.55, -0.70], [-0.55, -0.70]], RUEDAS = [[ANCHO, 0, 0.36], [-ANCHO, 0, 0.36], [0, 0.35, 0.55]], _q = { x: 0, y: 0, z: 0 }; // a los lados y hacia delante
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Matrix4(), _x = new THREE.Vector3(1, 0, 0);
 export class Carro {
   constructor(escena, col, { capas = ['castano', 'bayo'], tela = '#7a5a2c' } = {}) {
@@ -36,12 +37,25 @@ export class Carro {
   }
   pon(x, z, g) { this.p.x = x; this.p.z = z; this.g = this.gc = g; this.v = this.w = 0; this.vuelca = 0; this.coloca(0); return this; }
   // p es el centro del tiro de caballos; la caja va detrás, enganchada, y se arrastra en las curvas
-  paso(dt, vObj, gObj, { giro = 1.5, acel = 5 } = {}) {
-    this.t += dt; const dg = difAng(this.g, gObj), w = limita(dg * 3, -giro, giro) * suave(0.2, 2.5, Math.abs(this.v)); this.w += (w - this.w) * Math.min(1, dt * 5); this.v += limita(vObj - this.v, -acel * 1.6 * dt, acel * dt); this.g += this.w * dt; const s = Math.sin(this.g), c = Math.cos(this.g); this.p.x += s * this.v * dt; this.p.z += c * this.v * dt;
-    const ex = this.p.x - Math.sin(this.gc) * TIRO, ez = this.p.z - Math.cos(this.gc) * TIRO; this.gc = Math.atan2(this.p.x - ex, this.p.z - ez); const d = difAng(this.gc, this.g); this.gc += d * Math.min(1, Math.abs(this.v) / TIRO * dt * 1.15 + (Math.abs(d) > 0.75 ? dt * 6 : 0)); this.coloca(dt);
+  paso(dt, vObj, gObj, { giro = 1.5, acel = 5, freno = acel * 1.6 } = {}) {
+    this.t += dt; const dg = difAng(this.g, gObj), w = limita(dg * 3, -giro, giro) * Math.max(vObj > 0.1 ? 0.35 : 0, suave(0.2, 2.5, Math.abs(this.v))); this.w += (w - this.w) * Math.min(1, dt * 5); this.v += limita(vObj - this.v, -freno * dt, acel * dt); this.g += this.w * dt; const s = Math.sin(this.g), c = Math.cos(this.g); this.p.x += s * this.v * dt; this.p.z += c * this.v * dt;
+    const ex = this.p.x - Math.sin(this.gc) * TIRO, ez = this.p.z - Math.cos(this.gc) * TIRO; this.gc = Math.atan2(this.p.x - ex, this.p.z - ez); const d = difAng(this.gc, this.g); this.gc += d * Math.min(1, Math.abs(this.v) / TIRO * dt * 1.15 + (Math.abs(d) > 0.75 ? dt * 6 : 0)); this.solido(dt); this.coloca(dt);
+  }
+  // Los caballos y la caja tienen cuerpo: no entran en tapias, rocas ni troncos. Al rozarlos se apartan y pierden carrera
+  solido(dt) {
+    const { col, p } = this, v = this.v, x0 = p.x, z0 = p.z; let toca = 0; const mete = (x, z, r) => { _q.x = x; _q.z = z; _q.y = col.altura(x, z); col.empuja(_q, r, 1.6, 0.38); _q.x -= x; _q.z -= z; const d = Math.hypot(_q.x, _q.z); if (d > 1e-4) toca = Math.max(toca, d); return d > 1e-4; };
+    for (let it = 0; it < 3; it++) {
+      let hay = false;
+      if (!this.roto) for (const [a, b, r] of RUEDAS) { const s = Math.sin(this.gc), c = Math.cos(this.gc); if (!mete(p.x - s * (TIRO - b) + c * a, p.z - c * (TIRO - b) - s * a, r)) continue; hay = true; const l = _q.x * c - _q.z * s, f = _q.x * s + _q.z * c; this.gc -= limita(l / TIRO, -0.12, 0.12); p.x += s * f + c * l * 0.25; p.z += c * f - s * l * 0.25; }
+      for (const [a, b] of CUERPO) { if (this.corceles[a > 0 ? 0 : 1].fijo) continue; const s = Math.sin(this.g), c = Math.cos(this.g); if (!mete(p.x + c * a + s * b, p.z - s * a + c * b, 0.40)) continue; hay = true; p.x += _q.x; p.z += _q.z; if (v > 0.3) this.g += limita((_q.x * c - _q.z * s) * b * 0.5, -0.06, 0.06); }
+      if (!hay) break;
+    }
+    // solo frena lo que se opone a la marcha: rozar de lado no clava el carro
+    if (toca) { const f = ((p.x - x0) * Math.sin(this.g) + (p.z - z0) * Math.cos(this.g)) * Math.sign(v); if (f < 0) this.v -= Math.sign(v) * Math.min(Math.abs(v), -f / Math.max(dt, 1e-3) * 0.7); }
   }
   get eje() { return { x: this.p.x - Math.sin(this.gc) * TIRO, z: this.p.z - Math.cos(this.gc) * TIRO }; }
-  suelo(x, z) { return this.col.suelo(x, z, this.p.y + 1.2, 0.2, 1.6); }
+  // Se pisa el terreno y, como mucho, un peldaño: jamás lo alto de una tapia
+  suelo(x, z) { return this.col.suelo(x, z, this.col.altura(x, z), 0.05, 0.35); }
   coloca(dt) {
     const s = Math.sin(this.g), c = Math.cos(this.g), y0 = this.suelo(this.p.x, this.p.z); this.p.y = dt ? mezcla(this.p.y, y0, Math.min(1, dt * 12)) : y0;
     for (const k of this.corceles) { if (k.fijo) { k.paso(dt, 0, 0); continue; } const e = k.raiz.userData.s * 0.55, x = this.p.x + c * e, z = this.p.z - s * e, a = this.suelo(x + s * 0.6, z + c * 0.6), b = this.suelo(x - s * 0.6, z - c * 0.6); k.raiz.position.set(x, dt ? mezcla(k.raiz.position.y, (a + b) / 2, Math.min(1, dt * 14)) : (a + b) / 2, z); k.raiz.rotation.set(-Math.atan2(a - b, 1.2), this.g, 0, 'YXZ'); k.paso(dt, this.v, this.w); } if (this.roto) return;

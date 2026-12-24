@@ -4,12 +4,13 @@ import * as THREE from '../../vendor/three.min.js';
 import { Carro, TIRO } from './carro.js';
 import { Guardia, TIPOS } from './guardia.js';
 import { Comandante } from './comandante.js';
-import { limita, mezcla, difAng, acercaAng, acerca } from '../nucleo/mates.js';
+import { limita, mezcla, suave, difAng, acercaAng, acerca } from '../nucleo/mates.js';
 import { ACCIONES } from '../personajes/animacion.js';
 
 export const CAMPO = { x0: -24.5, x1: 26.5, z0: -14.5, z1: 21.8 }; // el llano, entre los olivos y las viñas
-const VUELTA = [[-19, -10], [18, -11], [-20, 15], [20, 15], [0, -12.5], [-21, 3], [22, 3], [0, 19]], SALIDA = [[-22, -13.5], [24, -13.5]];
-const _v = new THREE.Vector3(), NADIE = [], BULTO = [[0.62, 1.22, 0.42], [0, 1.18, 0.44], [-0.66, 1.22, 0.42], [1.25, 1.80, 0.30]];
+const VUELTA = [[-19, -10], [18, -11], [-20, 15], [20, 15], [0, -12.5], [-21, 3], [22, 3], [0, 19]], SALIDA = [[-38, -15.5], [40, -15.5]]; // el camino al pie de la muralla
+const HUELLA = [[0, 1.55], [0.74, 1.45], [-0.74, 1.45], [0.74, 0.3], [-0.74, 0.3], [0.74, -0.8], [-0.74, -0.8]], DUR = 1.5, PASO = 0.1;
+const _s = { t: 0, m: 0 }, _v = new THREE.Vector3(), NADIE = [], BULTO = [[0.62, 1.22, 0.42], [0, 1.18, 0.44], [-0.66, 1.22, 0.42], [1.25, 1.80, 0.30]];
 export const fuera = (x, z) => x < CAMPO.x0 || x > CAMPO.x1 || z < CAMPO.z0 || z > CAMPO.z1;
 const CAPAS = [['castano', 'bayo'], ['negro', 'castano'], ['tordo', 'tordo']];
 let turno = 0;
@@ -56,11 +57,28 @@ export class CarroGuerra {
 
   // ------------------------------------------------------------ conducir
   paso_libre(x, z, g, L) { const s = Math.sin(g), c = Math.cos(g), N = this.J.nav; if (fuera(x + s * L, z + c * L) && !fuera(x, z)) return false; for (const o of [0, 1.15, -1.15]) if (!N.recta(x + c * o, z - s * o, x + c * o + s * L, z - s * o + c * L)) return false; return true; }
-  // Rumbo hacia un punto, abriéndose si hay un muro, el borde del llano u otro carro
+  // ¿Cabe el tiro en este sitio, mirando hacia g? gc: hacia dónde queda la caja que arrastra
+  cabe(x, z, g, gc) {
+    const N = this.J.nav, l = N.lib, s = Math.sin(g), c = Math.cos(g); const solo = this.caido >= 0 ? this.carro.corceles[1 - this.caido].raiz.userData.s * 0.55 : 0; for (const [a0, b] of HUELLA) { const a = solo ? solo + a0 * 0.2 : a0, k = N.i(x + c * a + s * b, z - s * a + c * b); if (k < 0 || !l[k]) return false; } if (this.carro.roto) return true;
+    const S = Math.sin(gc), C = Math.cos(gc), ex = x - S * TIRO, ez = z - C * TIRO; for (const a of [0.8, -0.8]) { const k = N.i(ex + C * a, ez - S * a); if (k < 0 || !l[k]) return false; } return true;
+  }
+  // Prueba una maniobra con el pensamiento: gira hacia g a esta marcha y dice cuántos segundos y metros hay hasta dar con algo
+  sonda(g, v, giro, sal) {
+    const q = this.carro, h = this.estado === 'huye'; let { x, z } = q.p, G = q.g, gc = q.gc, w = q.w, dentro = !this.cabe(x, z, G, gc), ya = fuera(x, z), m = 0; v = Math.max(1.2, v);
+    for (let t = PASO; t <= DUR + 1e-6; t += PASO) { const W = limita(difAng(G, g) * 3, -giro, giro) * Math.max(0.35, suave(0.2, 2.5, v)); w += (W - w) * Math.min(1, PASO * 5); G += w * PASO; x += Math.sin(G) * v * PASO; z += Math.cos(G) * v * PASO; gc += difAng(gc, G) * Math.min(1, v / TIRO * PASO * 1.15); m += v * PASO; const f = fuera(x, z), no = !this.cabe(x, z, G, gc); if (dentro) { if (!no) dentro = false; else if (t > (q.roto ? 1.2 : 0.45)) { sal.t = t - PASO; sal.m = m - v * PASO; return sal; } } else if (no || (f && !ya && !h)) { sal.t = t - PASO; sal.m = m - v * PASO; return sal; } ya &&= f; }
+    sal.t = DUR; sal.m = 99; return sal;
+  }
+  // Avanza sin pasar de la marcha a la que aún se puede frenar
+  // Si se queda clavado contra algo, recula unos pasos y sale por otro lado
+  conduce(dt, v, op = {}) {
+    const C = this.carro; this.tClav = v > 1 && Math.abs(C.v) < 0.7 ? (this.tClav || 0) + dt : 0; if (this.tClav > 0.7) { this.tClav = 0; this.tAtras = 1.3; this.meta = null; if (this.estado === 'huye' && (this.nClav = (this.nClav || 0) + 1) > 2) { this.tAtras = 0; this.pone('quieto'); for (const k of C.corceles) k.susto = 0; return; } } if (this.tAtras > 0) { this.tAtras -= dt; this.tDir = 0; C.paso(dt, -1.9, C.g, { giro: 0.4, acel: 4 }); return; }
+    const { m } = this.sonda(this.gObj, Math.abs(C.v), op.giro ?? 1.5, _s), tope = Math.max(1.3, Math.sqrt(2 * 9 * Math.max(0, m - 0.5))); C.paso(dt, Math.min(v, tope), this.gObj, tope < v ? { ...op, freno: 13 } : op);
+  }
+  // Rumbo hacia un punto: de todas las maniobras posibles, la que más acerca sin dar contra nada
   rumbo(gx, gz, dt) {
-    if ((this.tDir -= dt) > 0) return; this.tDir = 0.09; const p = this.p, a = Math.atan2(gx - p.x, gz - p.z), d = Math.hypot(gx - p.x, gz - p.z), L = Math.min(9, Math.max(3.5, d)); let m = null, mc = 1e9;
-    for (const q of [0, 0.22, -0.22, 0.45, -0.45, 0.75, -0.75, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3]) { const g = a + q; let c = Math.abs(q) * 1.1 + Math.abs(difAng(this.carro.g, g)) * 0.35; if (!this.paso_libre(p.x, p.z, g, L)) c += this.paso_libre(p.x, p.z, g, L * 0.5) ? 2.2 : 6; for (const o of this.J.carros) if (o !== this && !o.quitado) { const dx = o.p.x - p.x, dz = o.p.z - p.z, e = Math.hypot(dx, dz); if (e < 9 && Math.abs(difAng(g, Math.atan2(dx, dz))) < 0.7) c += (9 - e) * 0.6; } if (c < mc) { mc = c; m = g; } }
-    this.gObj = m; this.apuro = mc > 5;
+    if ((this.tDir -= dt) > 0) return; this.tDir = 0.09; const p = this.p, a = Math.atan2(gx - p.x, gz - p.z), v = Math.min(7, Math.max(2.5, Math.abs(this.carro.v))), giro = this.apuro ? 2.4 : 1.55; let m = null, mc = 1e9, mt = 0;
+    for (const q of [0, 0.22, -0.22, 0.45, -0.45, 0.75, -0.75, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, 3.1]) { const g = a + q; let c = Math.abs(q) * 1.1 + Math.abs(difAng(this.carro.g, g)) * 0.35 + (this.gObj !== undefined ? Math.abs(difAng(this.gObj, g)) * 0.3 : 0); const { t } = this.sonda(g, v, giro, _s); if (t < DUR) c += 2.5 + (DUR - t) * 7; for (const o of this.J.carros) if (o !== this && !o.quitado) { const dx = o.p.x - p.x, dz = o.p.z - p.z, e = Math.hypot(dx, dz); if (e < 9 && Math.abs(difAng(g, Math.atan2(dx, dz))) < 0.7) c += (9 - e) * 0.6; } if (c < mc) { mc = c; m = g; mt = t; } }
+    this.gObj = m; this.apuro = mt < DUR * 0.6 || (this.apuro && mt < DUR);
   }
   elige() { // la vuelta más larga que no pase por encima de nadie
     const p = this.p, b = this.blanco() || this.J.jug, l = VUELTA.map(([x, z]) => ({ x, z, d: Math.hypot(x - p.x, z - p.z), e: Math.hypot(x - b.p.x, z - b.p.z), a: Math.abs(difAng(this.carro.g, Math.atan2(x - p.x, z - p.z))) })).filter((q) => q.d > 8).map((q) => ({ ...q, c: q.a * 5 - Math.min(q.e, 24) * 0.8 - Math.min(q.d, 20) * 0.2 + Math.random() * 6 })); l.sort((a, c) => a.c - c.c); return l[0];
@@ -70,7 +88,7 @@ export class CarroGuerra {
     const { J } = this, p = this.p; let m = null, mc = 1e9; const mira = (u, x) => { if (!u.vivo || fuera(u.p.x, u.p.z)) return; const d = Math.hypot(u.p.x - p.x, u.p.z - p.z), c = d * 0.4 + x + (d < 9 ? 14 : 0); if (c < mc) { mc = c; m = u; } }; if (!J.bloqueo) mira(J.jug, J.jug.arma === 'lanza' ? -13 : this.jefe ? -10 : -4); for (const g of J.tropa.l) if (!(g.tMal > 0) && g.estado !== 'guion') mira(g, Math.random() * 6 - (J.tropa.enMuro(g) ? 11 : 0)); return m;
   }
   e_lejos(dt) {
-    if (this.tNo > 1.5) this.busca(dt); else if (!this.meta || Math.hypot(this.meta.x - this.p.x, this.meta.z - this.p.z) < 4.5 || this.tT > 8) { this.meta = this.elige(); this.tT = 0; } this.rumbo(this.meta.x, this.meta.z, dt); this.carro.paso(dt, (this.apuro ? 4 : this.tDuele > 0 ? 5 : 7.4) * this.brio, this.gObj, { giro: this.apuro ? 2.4 : 1.55 });
+    if (this.tNo > 1.5) this.busca(dt); else if (!this.meta || Math.hypot(this.meta.x - this.p.x, this.meta.z - this.p.z) < 4.5 || this.tT > 8) { this.meta = this.elige(); this.tT = 0; } this.rumbo(this.meta.x, this.meta.z, dt); this.conduce(dt, (this.apuro ? 4 : this.tDuele > 0 ? 5 : 7.4) * this.brio, { giro: this.apuro ? 2.4 : 1.55 });
     if ((this.tCarga -= dt) > 0) return; const b = this.blanco(); if (!b) { this.tCarga = 1; return; } const p = this.p, d = Math.hypot(b.p.x - p.x, b.p.z - p.z), a = Math.atan2(b.p.x - p.x, b.p.z - p.z); if (d < 12 || d > 42 || Math.abs(difAng(this.carro.g, a)) > 0.8 || !this.paso_libre(p.x, p.z, a, Math.min(d, 30)) || !this.paso_libre(p.x, p.z, this.carro.g, 5)) { this.tCarga = 0.15; this.tNo += 0.15; return; } this.tNo = 0; this.plan = null;
     if (this.J.carros.some((o) => o !== this && o.estado === 'carga' && o.bl === b)) { this.tCarga = 1; return; } this.pone('carga'); this.bl = b; this.fijo = 0; const s = this.J.son; s.toca('latigo', { x: p.x, y: 1.4, z: p.z, vol: 0.9, ref: 9, max: 90 }); s.toca('relincho', { x: p.x, y: 1.6, z: p.z, vol: 0.9, ref: 10, max: 90 }); for (const k of this.carro.corceles) k.susto = 0.6; if (b === this.J.jug) { const con = b.arma === 'lanza'; this.J.hud.pista(con ? 'planta' : 'carro', con); this.J.hud.aviso(con ? '¡Viene a por ti! ¡Planta la lanza!' : '¡Te embiste un carro!', 1.8); } else if (Math.random() < 0.4) this.J.tropa.dice('carro');
   }
@@ -80,11 +98,11 @@ export class CarroGuerra {
     const q = this.plan; if (!q.ya && Math.hypot(q.x - p.x, q.z - p.z) < 4) q.ya = true; this.meta = q.ya ? { x: q.b.p.x, z: q.b.p.z } : q;
   }
   e_carga(dt) {
-    const p = this.p, b = this.bl, d = Math.hypot(b.p.x - p.x, b.p.z - p.z), C = this.carro; if (!this.fijo) { const v = b.v || { x: 0, z: 0 }, k = Math.min(0.5, d / 12); this.gObj = Math.atan2(b.p.x + v.x * k - p.x, b.p.z + v.z * k - p.z); if (d < (b.planta ? 3.2 : 6.2) || !b.vivo) this.fijo = 0.001; } else this.fijo += dt; C.paso(dt, 10.4 * this.brio, this.gObj, { giro: this.fijo ? 0.25 : 0.95, acel: 5.5 });
+    const p = this.p, b = this.bl, d = Math.hypot(b.p.x - p.x, b.p.z - p.z), C = this.carro; if (!this.fijo) { const v = b.v || { x: 0, z: 0 }, k = Math.min(0.5, d / 12); this.gObj = Math.atan2(b.p.x + v.x * k - p.x, b.p.z + v.z * k - p.z); if (d < (b.planta ? 3.2 : 6.2) || !b.vivo) this.fijo = 0.001; } else this.fijo += dt; this.conduce(dt, 10.4 * this.brio, { giro: this.fijo ? 0.25 : 0.95, acel: 5.5 });
     if (this.fijo > 1.7 || this.tT > 7 || !this.paso_libre(p.x, p.z, C.g, 5)) { this.pone('lejos'); this.meta = null; this.pasadas++; this.tCarga = this.jefe ? 3.4 + Math.random() * 2 : (b.arma === 'lanza' ? 3 : 5.5) + Math.random() * 3.5; for (const k of C.corceles) k.susto = 0; }
   }
   // Sin auriga: caballos desbocados que buscan la salida del llano
-  e_huye(dt) { const s = this.sal ||= SALIDA.map((q) => [q, Math.hypot(q[0] - this.J.jug.p.x, q[1] - this.J.jug.p.z) - Math.hypot(q[0] - this.p.x, q[1] - this.p.z)]).sort((a, b) => b[1] - a[1])[0][0]; this.rumbo(s[0], s[1], dt); const d = Math.hypot(s[0] - this.p.x, s[1] - this.p.z); this.carro.paso(dt, d < 2.5 ? 0 : Math.min(8.5, 2 + d), this.gObj, { giro: 1.6 }); if (d < 2.5 || this.tT > 14) { this.pone('quieto'); for (const k of this.carro.corceles) k.susto = 0; } }
+  e_huye(dt) { const s = this.sal ||= SALIDA.map((q) => [q, Math.hypot(q[0] - this.J.jug.p.x, q[1] - this.J.jug.p.z) - Math.hypot(q[0] - this.p.x, q[1] - this.p.z)]).sort((a, b) => b[1] - a[1])[0][0]; this.rumbo(s[0], s[1], dt); const d = Math.hypot(s[0] - this.p.x, s[1] - this.p.z); this.conduce(dt, d < 2.5 ? 0 : Math.min(this.apuro ? 4 : 8.5, 2 + d), { giro: this.apuro ? 2.4 : 1.55 }); if (d < 2.5 || this.tT > 14) { this.pone('quieto'); for (const k of this.carro.corceles) k.susto = 0; } }
   e_quieto(dt) { this.carro.paso(dt, 0, this.carro.g); if (this.J.guardias.length && this.tT > 5) { const c = this.J.cam.position, d = Math.hypot(c.x - this.p.x, c.z - this.p.z), s = this.J.hud.proyecta(this.p.x, 1, this.p.z); if (d > 30 || !s.d || s.x < -120 || s.x > innerWidth + 120) this.quita(); } }
   e_vuelca(dt) {
     const C = this.carro, u = this.tT; C.vuelca = this.lado * limita(u / 0.62) ** 1.5; C.paso(dt, 0, this.gObj, { giro: 0.8, acel: this.caido >= 0 ? 7 : 4 }); if (u < 1 && Math.random() < dt * 26) { const e = C.eje; this.J.fx.polvo(e.x, this.p.y, e.z, 5, 1.6); }
@@ -97,9 +115,12 @@ export class CarroGuerra {
     if (this.jefe) { this.lado = Math.random() < 0.5 ? 1 : -1; this.pone('vuelca'); J.hud.aviso('¡El carro vuelca!', 2); } else { if (this.lan.vivo && this.lan.montado) this.apea(this.lan); this.pone('huye'); J.hud.aviso('Los caballos huyen con el carro', 1.8); }
   }
 
+  // Dos tiros no caben en el mismo sitio
+  separa() { for (const o of this.J.carros) { if (o === this || o.quitado) continue; const A = [this.p, this.carro.eje], B = [o.p, o.carro.eje]; for (let i = 0; i < (this.carro.roto ? 1 : 2); i++) for (let j = 0; j < (o.carro.roto ? 1 : 2); j++) { const dx = A[i].x - B[j].x, dz = A[i].z - B[j].z, d = Math.hypot(dx, dz); if (d > 1e-3 && d < 2.1) { const q = (2.1 - d) * 0.5; this.p.x += dx / d * q; this.p.z += dz / d * q; this.carro.v *= 0.97; } } } }
+
   // ------------------------------------------------------------ un cuadro
   paso(dt) {
-    if (this.quitado) return; const { J } = this, C = this.carro, p = this.p; this.t += dt; this.tT += dt; if (!this.auriga.vivo && (this.estado === 'lejos' || this.estado === 'carga')) this.sinAuriga(); this['e_' + this.estado](dt); if (this.quitado) return; this.tDuele -= dt; this.gente(dt); if (!this.topa()) this.atropella(dt); C.detalle(J.cam.position);
+    if (this.quitado) return; const { J } = this, C = this.carro, p = this.p; this.t += dt; this.tT += dt; if (!this.auriga.vivo && (this.estado === 'lejos' || this.estado === 'carga')) this.sinAuriga(); this['e_' + this.estado](dt); if (this.quitado) return; this.separa(); this.tDuele -= dt; this.gente(dt); if (!this.topa()) this.atropella(dt); C.detalle(J.cam.position);
     const d = Math.hypot(J.cam.position.x - p.x, J.cam.position.z - p.z), v = Math.abs(C.v); if (v > 2.5 && (this.tCasco -= dt) <= 0) { this.tCasco = v > 5 ? 0.085 + Math.random() * 0.05 : 0.2; if (d < 60) J.son.toca('casco', { x: p.x, y: p.y, z: p.z, vol: limita(v / 9) * 0.9, ref: 6, max: 70, tono: 0.9 + Math.random() * 0.25 }); const e = C.eje; if (d < 45 && Math.random() < 0.5) J.fx.polvo(e.x + (Math.random() - 0.5) * 1.6, p.y, e.z, 2, 0.9); }
     this.vol = limita(v / 8) / (1 + (d / 9) ** 2);
   }

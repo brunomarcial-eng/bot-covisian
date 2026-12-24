@@ -79,10 +79,10 @@ La vida es el casco de la esquina: se vacía de arriba abajo y, cuando queda poc
 | Esquivar | Q | B |
 | Usar | E | X |
 | Atacar (mantener: golpe brutal, o tensar el arco y acercar la vista) | Clic | RT |
-| Bloquear o cubrirse con el escudo; apuntar con el arco; plantar la lanza | Clic derecho | LT |
+| Cubrirse con el escudo, también con el arco en la mano (al soltar, vuelve el arco); plantar la lanza | Clic derecho | LT |
 | Empujón con el escudo | Atacar mientras te cubres | Igual |
-| Alternar espada y arco | Rueda o Tab (1 y 2, directo) | Y |
-| Puñal: golpe rápido sin soltar el arma, o eliminar en silencio | F | RB |
+| Alternar espada y arco | Rueda o Tab (1 y 2, directo) | Y o RB |
+| Puñal: sale solo, con el botón de atacar, por la espalda, desde arriba o ante un vencido | Clic | RT |
 | Beber elixir | R | LB |
 | Silbar a un guardia (canto primero) o dar órdenes (los demás cantos) | G | Cruceta abajo |
 | Pausa | Esc | Start |
