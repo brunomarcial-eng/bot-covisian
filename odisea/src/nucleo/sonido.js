@@ -85,13 +85,20 @@ const FAB5 = {
   balido: () => { const D = R.entre(0.55, 1.05), p0 = R.entre(175, 270), b = buf(D), f1 = new Filtro(), f2 = new Filtro(), f3 = new Filtro(); let a = 0; for (let i = 0; i < b.length; i++) { const t = i / FS, u = t / D, v = Math.sin(t * TAU * 8.5); a += p0 * (1.04 - 0.16 * u) * (1 + 0.035 * v + 0.02 * ru()) / FS; const e = Math.min(1, t / 0.05) * Math.min(1, (1 - u) / 0.3) * (0.68 + 0.32 * v), x = (((a % 1) * 2 - 1) + 0.25 * ru()) * e; b[i] = f1.p(x, 560 + 160 * u, 0.2).b + 0.8 * f2.p(x, 1650, 0.18).b + 0.35 * f3.p(x, 2550, 0.25).b; } return normaliza(b, 0.55); },
   ladrido: () => { const b = buf(0.34), f1 = new Filtro(), f2 = new Filtro(), p0 = R.entre(125, 170); let a = 0; for (let i = 0; i < b.length; i++) { const t = i / FS, e = env(t, 0.012, 0.075); a += p0 * (1.7 - 2.1 * Math.min(0.4, t)) * (1 + 0.06 * ru()) / FS; const x = (((a % 1) * 2 - 1) + ru() * 0.7) * e; b[i] = Math.tanh((f1.p(x, 640 + 500 * Math.exp(-t * 16), 0.25).b + 0.7 * f2.p(x, 1500, 0.3).b) * 2.2); } return normaliza(b, 0.8); },
 };
-const CUANTAS = { rugido: 3, bufon: 3, ronquido: 2, pisoton: 3, derrumbe: 2, caldero: 2, balido: 7, ladrido: 4, gruno: 6, bufido: 3, chillido: 4, hojas: 5, chapoteo: 3, pajaro: 9, casco: 5, relincho: 3, paso_piedra: 5, paso_madera: 4, paso_tierra: 4, silbido: 3, choque: 5, escudo: 3, carne: 3, crujido: 6, grunido: 5, marco: 2 };
+// Los del séptimo
+const FAB7 = {
+  // el lobo que llama: sube, se queda y cae, con un quiebro en la garganta
+  aullido: () => { const D = R.entre(2.3, 3.1), b = buf(D), f1 = new Filtro(), f2 = new Filtro(), p0 = R.entre(300, 350), al = R.entre(1.35, 1.6), q = R.entre(0.10, 0.16); let a = 0, vi = 0; for (let i = 0; i < b.length; i++) { const t = i / FS, u = t / D; vi += TAU * (5.2 + 1.4 * u) / FS; const fr = p0 * (1 + (al - 1) * Math.min(1, Math.pow(u / q, 0.7)) - 0.34 * Math.pow(Math.max(0, (u - 0.62) / 0.38), 1.6)) * (u > q && u < q + 0.03 ? 1.06 : 1) * (1 + 0.010 * Math.sin(vi) * Math.min(1, u * 3)); a += fr / FS; const s = Math.sin(a * TAU) + 0.42 * Math.sin(2 * a * TAU + 0.4) + 0.20 * Math.sin(3 * a * TAU) + 0.08 * Math.sin(4 * a * TAU) + 0.05 * ru(), e = Math.min(1, t / 0.18) * Math.pow(Math.min(1, (1 - u) / 0.35), 1.2); b[i] = (f1.p(s * e, 760, 0.35).b + 0.6 * f2.p(s * e, 1250, 0.4).b + 0.35 * s * e); } return normaliza(b, 0.6); },
+};
+const CUANTAS = { aullido: 4, rugido: 3, bufon: 3, ronquido: 2, pisoton: 3, derrumbe: 2, caldero: 2, balido: 7, ladrido: 4, gruno: 6, bufido: 3, chillido: 4, hojas: 5, chapoteo: 3, pajaro: 9, casco: 5, relincho: 3, paso_piedra: 5, paso_madera: 4, paso_tierra: 4, silbido: 3, choque: 5, escudo: 3, carne: 3, crujido: 6, grunido: 5, marco: 2 };
 
 export class Sonido {
   constructor() { this.b = {}; this.listo = false; this.capas = {}; this.modo = null; this.silencio = false; this.vol = 1; this.ult = {}; }
   // Fabricar las muestras no necesita gesto del usuario; arrancar el audio, sí.
   async fabrica(avisa) { const ks = Object.keys(FAB); let t = performance.now(); for (let i = 0; i < ks.length; i++) { const k = ks[i]; this.b[k] = Array.from({ length: CUANTAS[k] || 1 }, () => FAB[k]()); if (performance.now() - t > 30) { avisa?.(i / ks.length); await new Promise((r) => setTimeout(r)); t = performance.now(); } } }
-  async ciclope() { if (this.b.rugido) return; let t = performance.now(); for (const k in FAB5) { const L = Array.from({ length: CUANTAS[k] || 1 }, () => FAB5[k]()); this.b[k] = this.ctx ? L.map((d) => { const a = this.ctx.createBuffer(1, d.length, FS); a.copyToChannel(d, 0); return a; }) : L; if (performance.now() - t > 30) { await new Promise((r) => setTimeout(r)); t = performance.now(); } } }
+  ciclope() { return this.anade(FAB5); }
+  fieras() { return this.anade(FAB7); }
+  async anade(F) { if (this.b[Object.keys(F)[0]]) return; let t = performance.now(); for (const k in F) { const L = Array.from({ length: CUANTAS[k] || 1 }, () => F[k]()); this.b[k] = this.ctx ? L.map((d) => { const a = this.ctx.createBuffer(1, d.length, FS); a.copyToChannel(d, 0); return a; }) : L; if (performance.now() - t > 30) { await new Promise((r) => setTimeout(r)); t = performance.now(); } } }
   // Con un gesto del jugador. Si el audio falla, se juega en silencio: nunca bloquea la partida.
   arranca() { try { this.monta(); } catch (e) { this.listo = false; console.warn('Sin sonido:', e?.message); } }
   monta() {

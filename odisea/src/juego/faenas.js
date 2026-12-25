@@ -85,6 +85,15 @@ const FAENAS = {
     const J = m.B.J, b = J.jug.bob || 0, w = J.jug.fase * PI, y = -0.178 + 0.010 * b * Math.sin(w * 2) + 0.05 * (f.alza || 0), x = 0.012 * b * Math.sin(w), z = 0.46 + 0.08 * (f.alza || 0), c = [x, y, z], o = uni([0.10 * b * Math.cos(w), 1, 0.06 * b * Math.sin(w * 2)]);
     for (const s of [0, 1]) { const sg = s ? 1 : -1; m.pon(s, [x + sg * 0.128, y - 0.028, z - 0.035], uni([-sg * 0.35, 0.86, 0.35]), [sg, -0.8, -0.2]); m.gesto[s] = 'abarca'; m.dobla[s] = 0.35; } m.prop.cuenco = { c, o, k: 1 };
   },
+  // Leer una huella: los dedos la recorren y la palma mide lo hondo que pisó
+  palpa(m, f, p, t, fin) { const w = m.ojo(f.punto(), 0.56, 0.34), a = suave(0, 0.35, t) * (1 - suave(0, 0.9, fin)), u = t * 2.1, c = [mezcla(0.24, w[0] + 0.045 * Math.sin(u), a), mezcla(-0.42, w[1] + 0.050 + 0.010 * Math.sin(u * 1.7), a), mezcla(0.26, w[2] - 0.03 + 0.035 * Math.cos(u), a)]; m.pon(1, c, uni([-0.80, 0.30, 0.50]), [1, -0.55, -0.25]); m.gesto[1] = 'abierta'; m.dobla[1] = 0.35; m.pon(0, [mezcla(-0.28, w[0] - 0.26, a), mezcla(-0.44, w[1] - 0.02, a), mezcla(0.24, 0.30, a)], uni([0.6, 0.5, 0.5]), [-1, -0.6, -0.2]); m.gesto[0] = 'cerrada'; },
+  // Con el ciervo a la espalda: la izquierda le sujeta las patas contra el pecho y la derecha se apoya en la lanza, que también sirve de tranca. f.barre(): 0..1 del barrido o null
+  carga(m, f, p, t) {
+    const J = m.B.J, ju = J.jug, b = ju.bob || 0, w = ju.fase * PI, e = suave(0, 1, f.en ? f.en() : 1), u = f.barre?.(), pesa = 0.012 * b * Math.abs(Math.cos(w)), L = f.patas ? m.ojo(f.patas(), 0.42, 0.26) : [-0.17, -0.19, 0.34]; m.pon(0, [L[0] + 0.004 * Math.sin(w), mezcla(-0.5, L[1], e) - pesa, L[2]], uni([0.92, 0.30, 0.10]), [-1, -0.75, 0.05]); m.gesto[0] = 'puno';
+    if (u === null || u === undefined) { const q = (ju.fase * 0.5) % 1, s = b > 0.1 ? suave(0.52, 0.80, q) * (1 - suave(0.88, 1, q)) : 0; m.pon(1, [0.27, mezcla(-0.55, -0.19, e) + 0.045 * s - pesa, 0.36 + 0.10 * s - 0.05 * (b > 0.1 ? Math.min(1, q * 1.8) : 0)], uni([-0.06, 1, 0.12 + 0.16 * s]), [1, -0.8, -0.2]); }
+    else { const a = suave(0, 0.26, u), g = suave(0.26, 0.56, u), h = suave(0.72, 1, u), mz = (x, y, z, v) => { const r = x.map((n, i) => mezcla(mezcla(n, y[i], a), z[i], g)); return r.map((n, i) => mezcla(n, v[i], h)); }; m.pon(1, mz([0.27, -0.19, 0.36], [0.36, -0.10, 0.26], [-0.06, -0.16, 0.46], [0.27, -0.19, 0.36]), uni(mz([-0.06, 1, 0.12], [0.85, 0.42, 0.45], [-0.72, -0.05, 0.75], [-0.06, 1, 0.12])), [1, -0.6, -0.3]); }
+    m.gesto[1] = 'puno'; m.prop.lanza = true;
+  },
   // Ahogar una llama con un paño mojado
   sofoca(m, f, p, t, fin) { const c = m.ojo(f.punto(), 0.52, 0.42), u = suave(0, 0.26, t) * (1 - suave(0, 0.9, fin)), ap = suave(0.24, 0.42, t), g = [mezcla(0.26, c[0], u), mezcla(-0.42, c[1] + 0.02 - 0.035 * ap, u), mezcla(0.30, c[2] - 0.02 + 0.02 * ap, u)]; m.pon(1, mas(g, [0.035, -0.035, -0.03]), uni([-0.88, 0.42, -0.05]), [1, -0.7, -0.15]); m.gesto[1] = 'abierta'; m.dobla[1] = 0.80; m.prop.pano = { c: g, o: uni([0.12, 0.35, -1]) }; },
 };

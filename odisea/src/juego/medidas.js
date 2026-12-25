@@ -1,0 +1,34 @@
+// Los indicadores del canto séptimo: de dónde sopla el viento, cuánta carne queda, cuánto hilo le queda a la canción y hasta dónde sube el cambio.
+import { limita, acerca } from '../nucleo/mates.js';
+const CLARO = 'rgba(236,227,208,', VERDE = '#9fd67a', NARANJA = '#ffb04a', ROJO = '#ff5a3a';
+const sombra = (c, b = 6) => { c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = b; };
+const lema = (c, t, x, y, a = 0.8) => { c.font = '400 14px Neo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; sombra(c, 5); c.fillStyle = `${CLARO}${a})`; c.fillText(t, x, y); c.textAlign = 'left'; };
+const FIGURA = {
+  ciervo(c) { c.beginPath(); c.moveTo(0, 11); c.bezierCurveTo(-5, 8, -5, 1, -3, -2); c.lineTo(3, -2); c.bezierCurveTo(5, 1, 5, 8, 0, 11); c.fill(); c.lineWidth = 1.8; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(2 * s, -2); c.bezierCurveTo(3 * s, -8, 9 * s, -7, 8 * s, -14); c.moveTo(5.4 * s, -7); c.lineTo(3.4 * s, -12); c.moveTo(7.6 * s, -9.4); c.lineTo(12 * s, -11); c.stroke(); } },
+  flor(c) { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * 1.047); c.beginPath(); c.ellipse(0, -6, 2.8, 5, 0, 0, 7); c.fill(); c.restore(); } c.fillStyle = '#e8c35a'; c.beginPath(); c.arc(0, 0, 2.4, 0, 7); c.fill(); },
+  tarro(c) { c.beginPath(); c.moveTo(-5, -8); c.lineTo(5, -8); c.lineTo(4, -5); c.bezierCurveTo(9, -2, 8, 9, 4, 10); c.lineTo(-4, 10); c.bezierCurveTo(-8, 9, -9, -2, -4, -5); c.closePath(); c.fill(); },
+  mano(c) { c.beginPath(); c.moveTo(-6, 10); c.lineTo(-6, 0); c.bezierCurveTo(-8, -6, -3, -10, -1, -9); c.lineTo(-0.8, -2); c.lineTo(0.8, -2); c.lineTo(1, -9); c.bezierCurveTo(3, -10, 8, -6, 6, 0); c.lineTo(6, 10); c.closePath(); c.fill(); },
+};
+const S = {}; // valores suavizados entre fotogramas
+const sua = (k, v, q, dt) => (S[k] = acerca(S[k] ?? v, v, q, dt));
+
+export const MEDIDAS = {
+  // Una hoja al viento: la flecha dice hacia dónde va el aire; roja, lleva tu olor al ciervo
+  soplo(H, c, q, X, Y, w, h, dt) {
+    const y = h * (H.J.ent.modo === 'tactil' ? 0.655 : 0.76), v = limita(q.v), co = v > 0.5 ? ROJO : v > 0.12 ? NARANJA : VERDE; c.translate(X, y); sombra(c); c.lineWidth = 2.4; c.strokeStyle = CLARO + '.30)'; c.beginPath(); c.arc(0, 0, 25, 0, 7); c.stroke(); c.rotate(q.a); c.fillStyle = c.strokeStyle = co; c.lineWidth = 2.6;
+    const t = (H.J.t * 0.9) % 1; for (const [x, f] of [[-7, 0.35], [0, 0], [7, 0.6]]) { const u = (t + f) % 1; c.globalAlpha = 0.35 + 0.65 * Math.sin(u * Math.PI); c.beginPath(); c.moveTo(x, 12 - u * 8); c.quadraticCurveTo(x + 2.4, 5 - u * 8, x, -2 - u * 8); c.stroke(); } c.globalAlpha = 1; c.beginPath(); c.moveTo(0, -25); c.lineTo(8, -11); c.lineTo(0, -15); c.lineTo(-8, -11); c.closePath(); c.fill(); c.rotate(-q.a); if (q.dia) lema(c, q.dia, 0, 41, 0.85);
+  },
+  // Una barra con su dibujo: lo que queda de algo
+  barra(H, c, q, X, Y, w, h, dt) {
+    const W = Math.min(210, w * 0.40), y = h * (H.J.ent.modo === 'tactil' ? 0.655 : 0.80) + (q.dy || 0), v = sua('b' + q.fig, limita(q.v), 6, dt), baja = v < 0.34, co = q.color || (baja ? ROJO : v < 0.67 ? NARANJA : '#e8dcc0'), x0 = X - W / 2; sombra(c); c.lineWidth = 9; c.strokeStyle = 'rgba(8,8,10,.6)'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + W, y); c.stroke(); c.shadowBlur = 0; if (v > 0.01) { c.lineWidth = 6; c.strokeStyle = co; c.globalAlpha = baja && !q.color ? 0.7 + 0.3 * Math.sin(H.J.t * 9) : 1; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + W * v, y); c.stroke(); c.globalAlpha = 1; }
+    if (q.tope !== undefined) { c.lineWidth = 2; c.strokeStyle = '#f3ead6'; c.beginPath(); c.moveTo(x0 + W * q.tope, y - 8); c.lineTo(x0 + W * q.tope, y + 8); c.stroke(); } c.save(); c.translate(x0 - 22, y); c.fillStyle = c.strokeStyle = co; sombra(c, 5); FIGURA[q.fig]?.(c); c.restore(); if (q.dia) lema(c, q.dia, X, y + 21);
+  },
+  // El hilo de la canción: mientras canta corre dorado del huso; cuando calla se corta y las hebras cuelgan
+  hilo(H, c, q, X, Y, w, h, dt) {
+    const J = H.J, W = Math.min(300, w * 0.52), y = J.ent.modo === 'tactil' ? 74 : 62, x0 = X - W / 2, on = sua('hilo', q.canta ? 1 : 0, 9, dt), v = limita(q.v), t = J.t; sombra(c);
+    const tem = q.canta && v < 0.22 ? 1 : 0, co = q.canta ? `rgba(${255},${Math.round(206 - 90 * tem * (0.5 + 0.5 * Math.sin(t * 13)))},${Math.round(112 - 60 * tem)},` : 'rgba(255,90,58,'; c.lineWidth = 2.2; c.strokeStyle = CLARO + '.16)'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + W, y); c.stroke();
+    if (q.canta) { const m = W / 2 * v; c.lineWidth = 3.2; c.strokeStyle = co + '.95)'; c.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40 * 2 - 1, x = X + u * m, a = (1 - u * u) * (4.5 + 3.5 * (q.voz ?? 0.5)) * on; const yy = y + a * Math.sin(u * 9 + t * 7) * Math.sin(t * 2.3 + u * 3); i ? c.lineTo(x, yy) : c.moveTo(x, yy); } c.stroke(); }
+    else { c.lineWidth = 3; c.strokeStyle = co + '.9)'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(X + s * W / 2, y); c.lineTo(X + s * 34, y); c.quadraticCurveTo(X + s * 18, y, X + s * 15, y + 15 + 3 * Math.sin(t * 5 + s)); c.stroke(); } }
+    for (const s of [-1, 1]) { c.fillStyle = 'rgba(8,8,10,.65)'; c.beginPath(); c.ellipse(X + s * (W / 2 + 8), y, 6, 12, 0, 0, 7); c.fill(); c.fillStyle = q.canta ? '#e9c46f' : '#8d5a4a'; c.beginPath(); c.ellipse(X + s * (W / 2 + 8), y, 4, 9, 0, 0, 7); c.fill(); } if (q.dia) lema(c, q.dia, X, y + 27, q.canta ? 0.7 : 0.95);
+  },
+};

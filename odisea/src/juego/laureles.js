@@ -11,10 +11,11 @@ export const RETOS = {
   4: [HOMBRES, { t: 'Que nadie de la tripulación pruebe la flor', ok: (c) => !c.sometidos }, { t: 'No olvides nunca el camino a casa', ok: (c) => !c.olvidos }, { t: 'Vuelca los siete pebeteros', ok: (c) => c.pebeteros >= 7, de: 99 }, CAER],
   5: [HOMBRES, { t: 'Que el cíclope no te vea en la ladera', ok: (c) => !c.vistos }, { t: 'Aciértale tres veces en el ojo', ok: (c) => c.ojos >= 3, de: 99 }, { t: 'Hazlo ir a tres calderos', ok: (c) => c.calderos >= 3, de: 99 }, CAER, { t: 'Llénale los tres cuencos sin que te vea', ok: (c) => !c.pillado, de: 22 }, { t: 'A oscuras, que no te oiga ni una vez', ok: (c) => !c.oido, de: 22 }],
   6: [{ t: 'Que no se te escape ningún viento', ok: (c) => !c.escapes }, { t: 'Echa a los tuyos del odre las tres veces', ok: (c) => (c.odre || 0) >= 3, de: 25 }, { t: 'Que nadie se quede en el agua en la tempestad', ok: (c) => !c.ahogados, de: 26 }, { t: 'Llega a la fuente sin que te vea nadie', ok: (c) => !!c.callada, de: 27 }, { t: 'Aplasta a tres gigantes con su propia roca', ok: (c) => c.aplastados >= 3, de: 99 }, { t: 'Recoge a seis náufragos', ok: (c) => c.naufragos >= 6, de: 99 }, { t: 'Sal del puerto con el casco entero', ok: (c) => !c.casco, de: 28 }],
+  7: [{ t: 'Abate al ciervo de una sola lanzada', ok: (c) => c.ciervo === 1 }, { t: 'Llega a la nave sin soltar el ciervo', ok: (c) => !!c.entero }, { t: 'No mates a ninguna fiera en todo el canto', ok: (c) => !c.fieras }, { t: 'Cruza el bosque sin que te rodeen', ok: (c) => !!c.manso, de: 30 }, { t: 'Saca la raíz entera a la primera', ok: (c) => c.raiz === 1, de: 31 }, { t: 'Que el cambio no te pase de las muñecas', ok: (c) => !!c.munecas, de: 32 }, { t: 'Reconoce a los seis sin equivocarte', ok: (c) => c.nombres >= 6 && !c.confunde, de: 33 }],
 };
 // Gloria que hace falta en cada canto para el primer laurel, el segundo y el tercero
-export const GLORIA = { 1: [100, 200, 320], 2: [250, 500, 800], 3: [200, 400, 650], 4: [180, 350, 550], 5: [120, 240, 400], 6: [350, 650, 950] };
-const INICIO = { 1: 0, 2: 4, 3: 9, 4: 14, 5: 19, 6: 24 };
+export const GLORIA = { 1: [100, 200, 320], 2: [250, 500, 800], 3: [200, 400, 650], 4: [180, 350, 550], 5: [120, 240, 400], 6: [350, 650, 950], 7: [250, 480, 720] };
+const INICIO = { 1: 0, 2: 4, 3: 9, 4: 14, 5: 19, 6: 24, 7: 29 };
 export const cuenta = (n, q, c) => ((c.desde ?? 0) <= (q.de ?? INICIO[n]) ? Math.max(0, Math.min(q.n || 1, +q.ok(c) || 0)) : 0);
 export const deGloria = (n, g) => GLORIA[n].filter((x) => (g || 0) >= x).length;
 export const topeDe = (n) => RETOS[n].reduce((s, q) => s + (q.n || 1), 0) + 3;
@@ -36,7 +37,7 @@ export class Laureles {
   de(n) { return this.mem.d.lau?.[n] || null; }
   // Los de un canto. Quien lo terminó antes de que hubiera laureles empieza con dos
   canto(n) { const q = this.de(n); return q ? Math.max(q.p || 0, suma(q.r) + (q.g || 0)) : 0; }
-  get ganados() { return suma([1, 2, 3, 4, 5, 6].map((n) => this.canto(n))); }
+  get ganados() { return suma([1, 2, 3, 4, 5, 6, 7].map((n) => this.canto(n))); }
   grado(id) { return Math.min(TOPE, this.mem.d.don?.l?.[id] || 0); }
   get gastados() { return suma(DONES.map((d) => { const k = this.grado(d.id); return k * (k + 1) / 2; })); }
   get libres() { return Math.max(0, this.ganados - this.gastados); }

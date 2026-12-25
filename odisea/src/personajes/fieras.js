@@ -52,6 +52,11 @@ const FV = { gal: [3.0, 4.2], zanca: 0.55, cabeceo: 0.07, lomo: 0.14, resp: 0.00
 export class Ciervo extends Fiera {
   constructor(tam = 1.12) { super(G.ciervo.g, G.ciervo.h, pelaje('fiera', { man: '#8a5a34', osc: '#3a2415', cla: '#d9c39c', cri: '#cdb592', iri: '#3a1f0c', ojo: G.ciervo.o, mira: [0.80, 0.05, 0.6], pup: 0.5, veta: 0.25 }), 0.95, 1.6); this.rumia = true; this.monta(tam, FV); }
   gesto(n, u, G) { if (n === 'alerta') { const b = suave(0, 0.12, u) * suave(1, 0.85, u); G.cab = -0.28 * b; G.ore = 0; G.gir = 0.5 * b * Math.sin(u * 5); } else if (n === 'brama') { const b = suave(0.05, 0.25, u) * suave(1, 0.8, u); G.cab = -0.55 * b; G.boca = b; G.alz = -0.03 * b; } else super.gesto(n, u, G); }
+  // A hombros de quien lo lleva: el cuerpo curvado alrededor de su nuca, las cuatro patas atadas por delante y el cuello colgando
+  hombros(dt, b = 0, w = 0) {
+    const t = (this.t += dt), h = b * Math.sin(w), v = b * Math.cos(w * 2), R = this.R; this.o.copy(R[0]); this.hueso(0, -0.26, 0, 0); this.hueso(1, 0.52 + 0.02 * v, 0, 0); this.hueso(2, 0.05, 0.50 + 0.05 * h, 0); this.hueso(3, 0.02, 0.42 + 0.07 * h, 0.05); this.hueso(4, 0.05 + 0.04 * v, 0.20 + 0.10 * h, 0.12 + 0.05 * Math.sin(t * 0.9)); this.hueso(5, -0.2, 0.3, 0); this.hueso(6, 0, 0.2 + 0.1 * h, 0);
+    this.patas.forEach((P, n) => { const l = n % 2 ? -1 : 1; this.apoya(P, l * 0.045, 0.185 + (P.tras ? 0.02 : 0), P.tras ? -0.13 : -0.045, 0.9, 0, 0.9); }); this.hueso(23, 0.08); for (const i of [24, 25]) this.hueso(i, 0.3, 0, (i === 24 ? -1 : 1) * 0.6);
+  }
   cola(t, mov, os) { this.hueso(5, -0.5 * mov, 0.2 * Math.sin(t * 6) * suave(0.7, 0.95, Math.sin(t * 0.7)) * (os + 0.3), 0); this.hueso(6, -0.3 * mov, 0, 0); }
   orejas(i, a, tic, co) { this.hueso(i, 0.1 * tic, a * (0.35 * co + tic * 0.6), a * (tic * 0.5 - 0.35 * co - 0.6 * this.ore)); }
 }

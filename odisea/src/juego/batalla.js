@@ -8,12 +8,13 @@ import { Fiera } from './jabali.js';
 import { Perro } from './rebano.js';
 import { Lestrigon, Antifates, Muchacha } from './lestrigon.js';
 import { Eolida } from './eolidas.js';
+import { Bravo, Venado } from './manada.js';
 import { retiraCuerpos } from './guerra.js';
 import { mezcla, suave } from '../nucleo/mates.js';
 import { NIVEL } from '../mundo/ismaro.js';
 import { L2, popa } from '../mundo/nave.js';
 
-const QUIENES = { eufemo: Comandante, leteo: Leteo, hechizado: Hechizado, jabali: Fiera, macho: Fiera, mastin: Perro, lestrigon: Lestrigon, antifates: Antifates, muchacha: Muchacha, eolidaE: Eolida, eolidaL: Eolida }, _v = new THREE.Vector3();
+const QUIENES = { eufemo: Comandante, leteo: Leteo, hechizado: Hechizado, jabali: Fiera, macho: Fiera, mastin: Perro, lestrigon: Lestrigon, antifates: Antifates, muchacha: Muchacha, eolidaE: Eolida, eolidaL: Eolida, lobo: Bravo, leon: Bravo, ciervo: Venado }, _v = new THREE.Vector3();
 export class Batalla {
   y(x, z) { return this.J.M.altura(x, z); }
   cielo(mom) { const { J } = this, { M } = J, n = mom === 'noche'; J.noche = n; M.uHorno.value = n ? 1 : 0; M.cielo.pon(mom); if (mom === 'tarde') M.cielo.exposicion *= 1.28; M.cielo.radioSombra(J.cal.radioSombra); }

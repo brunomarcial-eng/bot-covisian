@@ -24,6 +24,11 @@ const PARP = Array.from({ length: 11 }, (_, i) => [0.11 * Math.pow(1 - i / 10, 1
 export class Vientos extends Batalla {
   constructor(J, guion) { super(); this.J = J; this.g = guion; this.mundo = J.M; this.agua = 0; this.fase = 0; this.paso_ = 0; this.t = 0; this.isla = 0; this.naves = []; this.res = []; this.gente = []; this.cosas = []; this.et = null; this.porte = this.accion = null; this.pol = null; this.tFle = 0; this.dichos = new Set(); this.guino = 0; }
   get activa() { return this.fase >= 24; }
+  // Lo que cambia de un canto a otro
+  get titulos() { return TITULO; }
+  get etapas() { return ETAPAS; }
+  get ultima() { return 28; }
+  escena(f) { return ESCENA[f]; }
   get solo() { return this.et ? this.et.solo !== false : true; }
   suelo(x, z) { const { nav } = this.J, k = nav.cerca(x, z, null, 3); return k >= 0 ? nav.h[k] : this.y(x, z); }
   // De noche, en el mar, solo alumbran la luna y el candil
@@ -39,17 +44,17 @@ export class Vientos extends Batalla {
 
   prepara(f) {
     const { J } = this, { M } = J, T = J.tropa, ju = J.jug, h = J.hitoDe(f), p = h?.p || 0; this.g.fase = f; this.t = 0; this.paso_ = p; this.g.usables = []; J.jefe = null; this.tFle = 0; this.tTx = 0; this.dichos = new Set(); void M;
-    this.limpia(); this.decora(f, h); if (h?.cine) { this.cinema(ESCENA[h.cine], h.cine); return; } T.vacia(); T.bronce = 1.2; J.ordenes.limpia(); const v = J.arma0; ju.nuevo(); if (v) ju.arma = v; ju.escudo = true; ju.vino = 4; ju.flechas = 18; J.repone(h); T.tope = J.cal.rango < 1 ? 3 : 4;
-    const e = this.et = new ETAPAS[f](this, h, p), [x, z, g] = e.donde(h, p); const en = h?.en; ju.coloca(en ? en[0] : x, this.suelo(en ? en[0] : x, en ? en[1] : z), en ? en[1] : z, h?.g ?? g); this.isla = J.nav.isla(ju.p.x, ju.p.z);
+    this.limpia(); this.decora(f, h); if (h?.cine) { this.cinema(this.escena(h.cine), h.cine); return; } T.vacia(); T.bronce = 1.2; J.ordenes.limpia(); const v = J.arma0; ju.nuevo(); if (v) ju.arma = v; ju.escudo = true; ju.vino = 4; ju.flechas = 18; J.repone(h); T.tope = J.cal.rango < 1 ? 3 : 4;
+    const e = this.et = new this.etapas[f](this, h, p), [x, z, g] = e.donde(h, p); const en = h?.en; ju.coloca(en ? en[0] : x, this.suelo(en ? en[0] : x, en ? en[1] : z), en ? en[1] : z, h?.g ?? g); this.isla = J.nav.isla(ju.p.x, ju.p.z);
     if (!h) J.punto(f); this.ambiente(); e.ini(h, p); if (J.cine.activa) return; this.interactua(); this.texto(); J.son.estado('sigilo');
   }
   ambiente() { const { J } = this; J.ambiente(); J.son.bucle('grillos', 0); J.son.bucle('selva', 0); J.son.bucle('multitud', 0); }
   oleaje(p) { return this.et?.oleaje?.(p) ?? (p.x < -750 ? 0.72 : p.x > 750 ? limita(0.55 - p.y * 0.024, 0.16, 0.6) : limita(0.05 + (p.z - 26) * 0.013, 0.04, 0.6)); }
   // Una misión acaba en su escena, y la escena deja al jugador en la siguiente
-  acaba(f = this.fase + 1) { if (this.acabada === this.et || !this.J.jug.vivo) return; this.acabada = this.et; this.cinema(ESCENA[f], f); }
+  acaba(f = this.fase + 1) { if (this.acabada === this.et || !this.J.jug.vivo) return; this.acabada = this.et; this.cinema(this.escena(f), f); }
   cinema(c, f) {
-    const { J } = this; J.ent.enJuego = false; this.g.usables = []; this.porte = this.accion = null; J.usando = false; J.hud.objetivo('', ''); if (J.jug.modo === 'guion') J.jug.modo = 'pie'; J.punto(Math.min(f, 28), { p: 0, cine: f }); const e = this.et; this.et = null; e?.fin(); this.guino = 0; document.body.classList.remove('bogando');
-    J.cine.empieza(c(J, this), () => { J.guion.borra(); if (f > 28) { J.punto(-1); J.victoria(); return; } J.punto(f); this.prepara(f); J.hud.rotulo(...TITULO[f], 3.8); J.entraJuego(); });
+    const { J } = this; J.ent.enJuego = false; this.g.usables = []; this.porte = this.accion = null; J.usando = false; J.hud.objetivo('', ''); if (J.jug.modo === 'guion') J.jug.modo = 'pie'; J.punto(Math.min(f, this.ultima), { p: 0, cine: f }); const e = this.et; this.et = null; e?.fin(); this.guino = 0; document.body.classList.remove('bogando');
+    J.cine.empieza(c(J, this), () => { J.guion.borra(); if (f > this.ultima) { J.punto(-1); J.victoria(); return; } J.punto(f); this.prepara(f); J.hud.rotulo(...this.titulos[f], 3.8); J.entraJuego(); });
   }
   fig(m, o) { const f = new Figurante(this.J, m, { y: o.padre ? o.y : this.suelo(o.x, o.z), ...o }); this.gente.push(f); return f; }
   deja(arma, x, y, z, e, k = 1) { const f = new Figurante(this.J, 'griego', { x, y, z }), m = cuelga(f.per, arma, 1); f.per.malla.visible = false; f.per.malla.castShadow = false; m.userData.suelta = true; m.matrix.compose(new THREE.Vector3(), new THREE.Quaternion().setFromEuler(new THREE.Euler(...e, 'YXZ')), new THREE.Vector3(k, k, k)); m.matrixWorldNeedsUpdate = true; f.cosa = m; this.cosas.push(f); return f; }
