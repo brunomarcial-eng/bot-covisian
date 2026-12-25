@@ -42,7 +42,7 @@ export class Fiera extends Andante {
   // Le da vueltas al trote hasta que tiene sitio y turno
   m_mide(dt) {
     const { J, k } = this, b = this.bl; this.cu.cabQ = 0.25; if (!b || !b.vivo) { this.frena(dt); this.cu.giraQ = 0; return; } const { d, a } = this.haciaBl(); this.cu.giraQ = limita(difAng(this.g, a), -0.9, 0.9); if (d < 2.0 * this.tam && this.cdC <= 0 && Math.abs(difAng(this.g, a)) < 1.0 && this.visto > 0) { this.pon('cornada'); this.dio = false; this.cu.lado = difAng(this.g, a) > 0 ? 1 : -1; this.cu.haz('cornada'); this.suena('gruno', 1, 1.2); return; }
-    if (d > 16 || !(this.visto > 0)) { this.miraA = false; this.anda(b.p.x, b.p.z, k.corre, dt, 5, b.p.y); return; }
+    if (d > 16 || !(this.visto > 0)) { this.miraA = false; this.anda(b.p.x, b.p.z, k.corre, dt, this.visto > 0 ? 5 : 1, b.p.y); return; } /* si no lo ve, sigue hasta dar con él */
     if (this.cd <= 0 && d > 3.6 && this.turno(b) && Math.abs(b.p.y - this.p.y) < 1.4) { this.pon('escarba'); this.cu.lado = this.lado; this.cu.haz('escarba'); this.suena('bufido', 1); if (b === J.jug) J.hud.pista('jabali'); return; }
     if (!this.meta || this.tM > 2.2 || Math.hypot(this.meta[0] - this.p.x, this.meta[1] - this.p.z) < 1) { this.tM = 0; if (Math.random() < 0.25) this.lado *= -1; const r = 7 + Math.random() * 2.5, g = a + Math.PI + this.lado * (0.7 + Math.random() * 0.5), n = J.nav.cerca(b.p.x + Math.sin(g) * r, b.p.z + Math.cos(g) * r, this.p.y, 5); this.meta = n >= 0 ? J.nav.xz(n) : [this.op.x, this.op.z]; this.ruta = null; }
     this.anda(this.meta[0], this.meta[1], d < 4 ? k.corre : 2.9, dt, 0.8, this.p.y);

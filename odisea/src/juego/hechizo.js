@@ -5,12 +5,13 @@ import { Caceria } from './caceria.js';
 import { Embrujo } from './embrujo.js';
 import { Moly } from './moly.js';
 import { Copa } from './copa.js';
+import { Pocilgas } from './pocilgas.js';
 import { Cancion } from '../nucleo/canto.js';
 import { cerco } from '../mundo/eea.js';
 import { limita } from '../nucleo/mates.js';
 
 const TITULO = { 29: ['El gran ciervo', 'Canto séptimo'], 30: ['Mientras ella canta', 'El bosque de las fieras'], 31: ['La flor de los dioses', 'Raíz negra, flor blanca'], 32: ['La copa de oro', 'La casa de Circe'], 33: ['Los que eran hombres', 'Las pocilgas'] };
-const ETAPAS = { 29: Caceria, 30: Embrujo, 31: Moly, 32: Copa }, CIELO = { 29: 'eea', 30: 'hechizo', 31: 'hechizo', 32: 'hechizo', 33: 'eea' }, ULTIMA = 33;
+const ETAPAS = { 29: Caceria, 30: Embrujo, 31: Moly, 32: Copa, 33: Pocilgas }, CIELO = { 29: 'eea', 30: 'hechizo', 31: 'hechizo', 32: 'hechizo', 33: 'eea' }, ULTIMA = 33;
 const ESCENA = {};
 const provisional = () => [{ dur: 0.1, paso() { } }];
 
