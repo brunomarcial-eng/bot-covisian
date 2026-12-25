@@ -42,6 +42,13 @@ export const EOLIDAS = {
 export const PIRATAS = {
   batalla: ['¡El saco! ¡Coged el saco!', '¡Al agua con ellos!', '¡Van cargados de oro!', '¡Cortadles el paso!', '¡A bordo, a bordo!'], baja: ['¡Han matado a uno!', '¡No los soltéis!'], reta: ['¡Tú, el de la capa! ¿Qué llevas ahí?', '¡Ese es el que manda!'],
 };
+// Las sombras no hablan: solo la que ha bebido
+export const SOMBRAS = {
+  batalla: ['¡Caliente! ¡Está caliente!', '¡Más! ¡Dame más!', '¡Tengo manos! ¡Tengo manos!', '¡Aparta! ¡Esa sangre es mía!', '¿Cuánto llevo muerto?'], baja: ['No… otra vez no…'], reta: ['¡Tú aún respiras! ¡Dámelo!', '¡Hueles a sol!'],
+};
+export const CIMERIOS = {
+  batalla: ['¡Apagad eso!', '¡El fuego! ¡Quitádselo!', '¡El carnero! ¡Traed el carnero!', '¡A oscuras no ven!', '¡Vienen de donde quema!'], baja: ['¡Nos ha quemado los ojos!', '¡No miréis la luz!'], reta: ['¡Tú, el del fuego!', '¡Tráelo a la niebla!'],
+};
 export const HECHIZADOS = {
   batalla: ['¿Ítaca? No conozco ese nombre.', '¡No me quitéis la flor!', '¿Quién eres tú?', 'Aquí no duele nada.', '¡Dejadme en paz!', 'Prueba una. Solo una.'],
   reta: ['¿Por qué me llamas así?', 'Yo no tengo rey.', '¡No quiero remar más!'], baja: ['Qué ruido hacéis.', 'Todo da igual.'],

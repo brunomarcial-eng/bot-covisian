@@ -11,9 +11,9 @@ const SALIDA = `#include <opaque_fragment>
     float v=smoothstep(-.07,.07,uVida*2.35-.12-al-(hu-.5)*.34), bor=v*(1.-v)*4.;
     gl_FragColor=vec4(mix(som,gl_FragColor.rgb,v)+vec3(1.25,.055,.02)*bor*step(.001,uVida)*step(uVida,.995),mix(a,1.,v)*mix(1.,abre,step(.001,uHerida))); if(gl_FragColor.a<.012) discard; }`;
 
-function vela(m, u) { // envuelve el material de siempre: misma malla, misma luz, otra salida
+function vela(m, u, extra = '') { // envuelve el material de siempre: misma malla, misma luz, otra salida
   const antes = m.onBeforeCompile, k = m.customProgramCacheKey(); m.transparent = true; m.alphaToCoverage = false; m.depthWrite = true;
-  m.onBeforeCompile = (s, r) => { antes(s, r); Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uVida,uPres,uHerida,uPie; uniform vec3 uTono;').replace('#include <opaque_fragment>', SALIDA); }; m.customProgramCacheKey = () => k + 'sombra'; return m;
+  m.onBeforeCompile = (s, r) => { antes(s, r); Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uVida,uPres,uHerida,uPie; uniform vec3 uTono;').replace('#include <opaque_fragment>', SALIDA); if (extra) s.fragmentShader = s.fragmentShader.replace('void main() {', extra + '\nvoid main() {'); }; m.customProgramCacheKey = () => k + 'sombra'; return m;
 }
 const HUECO = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
 // per: lo que devuelve creaPersonaje (con sus armas ya colgadas)
@@ -22,5 +22,11 @@ export function ensombrece(per, { tono = [0.10, 0.22, 0.20], vida = 0, presencia
   const hechos = new Map(); for (const o of l) { let m = hechos.get(o.material); if (!m) { m = o.material === per.mat ? per.mat : o.material.clone(); if (m !== per.mat) { m.onBeforeCompile = o.material.onBeforeCompile; m.customProgramCacheKey = o.material.customProgramCacheKey; } hechos.set(o.material, vela(m, u)); } o.material = m; o.renderOrder = 4; o.castShadow = false; }
   // la profundidad va por delante, así no se ven los miembros de detrás a través del cuerpo
   const h = new THREE.SkinnedMesh(per.malla.geometry, HUECO); h.bindMode = 'detached'; h.bind(per.esq.esqueleto, new THREE.Matrix4()); h.boundingSphere = per.malla.boundingSphere; h.computeBoundingSphere = () => {}; h.renderOrder = 3; per.raiz.add(h); const pon = per.pon; per.pon = (n) => { pon(n); h.geometry = per.malla.geometry; };
-  return { u, hueco: h, pon({ vida: v, presencia: p, herida: q, pie: y } = {}) { if (v !== undefined) { u.uVida.value = v; per.malla.castShadow = v > 0.6; } if (p !== undefined) { u.uPres.value = p; per.raiz.visible = p > 0.01; } if (q !== undefined) u.uHerida.value = q; if (y !== undefined) u.uPie.value = y; h.visible = u.uPres.value > 0.5 && u.uHerida.value < 0.05; } };
+  return { u, hueco: h, pon({ vida: v, presencia: p, herida: q, pie: y } = {}) { if (v !== undefined) { u.uVida.value = v; per.malla.castShadow = v > 0.6; } if (p !== undefined) { u.uPres.value = p; per.raiz.visible = p > 0.01; } if (q !== undefined) u.uHerida.value = q; if (y !== undefined) u.uPie.value = y; h.visible = u.uPres.value > 0.5 && u.uHerida.value < 0.05; }, quita() { for (const m of hechos.values()) if (m !== per.mat) m.dispose(); } };
+}
+// Lo mismo para un animal (Bestia): su material trae el ruido con otro nombre
+export function ensombreceBestia(cu, { tono = [0.10, 0.22, 0.20], presencia = 1 } = {}) {
+  const u = { uVida: { value: 0 }, uPres: { value: presencia }, uHerida: { value: 0 }, uPie: { value: 0 }, uTono: { value: new THREE.Color(...tono) } }; vela(cu.mat, u, 'float n3(vec3 p){ return texture(uRuido,p/12.).a; }'); cu.raiz.traverse((o) => { if (o.isMesh) { o.renderOrder = 4; o.castShadow = false; } });
+  const h = new THREE.SkinnedMesh(cu.malla.geometry, HUECO); h.bindMode = 'detached'; h.bind(cu.esqueleto, new THREE.Matrix4()); h.boundingSphere = cu.malla.boundingSphere; h.computeBoundingSphere = () => {}; h.renderOrder = 3; cu.raiz.add(h); const det = cu.detalle; cu.detalle = (d) => { det.call(cu, d); h.geometry = cu.malla.geometry; };
+  return { u, hueco: h, pon({ presencia: p, herida: q, pie: y } = {}) { if (p !== undefined) { u.uPres.value = p; cu.raiz.visible = p > 0.01; } if (q !== undefined) u.uHerida.value = q; if (y !== undefined) u.uPie.value = y; h.visible = u.uPres.value > 0.5 && u.uHerida.value < 0.05; }, quita() {} };
 }

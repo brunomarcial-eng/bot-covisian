@@ -4,7 +4,7 @@ import { creaPersonaje } from '../personajes/modelo.js';
 import { cuelga, sigueManos, GIRO_ESCUDO } from '../personajes/armas.js';
 import { Animador } from '../personajes/animacion.js';
 import { iluminaPersonaje } from './guardia.js';
-const PAPELES = { circe: 'dama', doncella: 'dama', ninfa: 'dama', hermes: 'sereno', eolo: 'sereno', heraldo: 'sereno' };
+const PAPELES = { circe: 'dama', doncella: 'dama', ninfa: 'dama', hermes: 'sereno', eolo: 'sereno', heraldo: 'sereno', anticlea: 'dama', tiresias: 'sereno', agamenon: 'sereno' };
 export class Figurante {
   constructor(J, modelo, op) {
     this.J = J; const per = this.per = creaPersonaje(modelo, { detalle: op.detalle ?? J.cal.detalle, sombra: op.sombra ?? true }); this.ani = new Animador(per); this.p = { x: op.x, y: op.y, z: op.z }; this.g = op.g || 0; this.vx = 0; this.vz = 0; this.padre = op.padre || J.M.escena; this.fijo = !!op.padre; const a = op.armas || '';

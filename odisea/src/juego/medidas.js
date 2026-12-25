@@ -9,6 +9,8 @@ export const FIGURA = {
   flor(c) { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * 1.047); c.beginPath(); c.ellipse(0, -6, 2.8, 5, 0, 0, 7); c.fill(); c.restore(); } c.fillStyle = '#e8c35a'; c.beginPath(); c.arc(0, 0, 2.4, 0, 7); c.fill(); },
   tarro(c) { c.beginPath(); c.moveTo(-5, -8); c.lineTo(5, -8); c.lineTo(4, -5); c.bezierCurveTo(9, -2, 8, 9, 4, 10); c.lineTo(-4, 10); c.bezierCurveTo(-8, 9, -9, -2, -4, -5); c.closePath(); c.fill(); },
   ojo(c) { c.lineWidth = 2; c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(0, -11, 11, 0); c.quadraticCurveTo(0, 11, -11, 0); c.stroke(); c.beginPath(); c.arc(0, 0, 3.6, 0, 7); c.fill(); },
+  tea(c) { c.beginPath(); c.moveTo(0, -15); c.bezierCurveTo(7, -7, 7, -2, 4, 2); c.bezierCurveTo(3, 4, -3, 4, -4, 2); c.bezierCurveTo(-7, -2, -4, -6, 0, -15); c.fill(); c.fillRect(-3, 4, 6, 2.4); c.fillRect(-1.6, 6, 3.2, 9); },
+  copa(c) { c.beginPath(); c.moveTo(-8, -9); c.lineTo(8, -9); c.bezierCurveTo(8, 0, 4, 3, 1.4, 4); c.lineTo(1.4, 9); c.lineTo(5, 11); c.lineTo(-5, 11); c.lineTo(-1.4, 9); c.lineTo(-1.4, 4); c.bezierCurveTo(-4, 3, -8, 0, -8, -9); c.fill(); },
   mano(c) { c.beginPath(); c.moveTo(-6, 10); c.lineTo(-6, 0); c.bezierCurveTo(-8, -6, -3, -10, -1, -9); c.lineTo(-0.8, -2); c.lineTo(0.8, -2); c.lineTo(1, -9); c.bezierCurveTo(3, -10, 8, -6, 6, 0); c.lineTo(6, 10); c.closePath(); c.fill(); },
 };
 const S = {}; // valores suavizados entre fotogramas
@@ -41,6 +43,10 @@ export const MEDIDAS = {
   barra(H, c, q, X, Y, w, h, dt) {
     const W = Math.min(210, w * 0.40), y = h * (H.J.ent.modo === 'tactil' ? 0.655 : 0.80) + (q.dy || 0), v = sua('b' + q.fig, limita(q.v), 6, dt), baja = v < 0.34, co = q.color || (baja ? ROJO : v < 0.67 ? NARANJA : '#e8dcc0'), x0 = X - W / 2; sombra(c); c.lineWidth = 9; c.strokeStyle = 'rgba(8,8,10,.6)'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + W, y); c.stroke(); c.shadowBlur = 0; if (v > 0.01) { c.lineWidth = 6; c.strokeStyle = co; c.globalAlpha = baja && !q.color ? 0.7 + 0.3 * Math.sin(H.J.t * 9) : 1; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + W * v, y); c.stroke(); c.globalAlpha = 1; }
     if (q.tope !== undefined) { c.lineWidth = 2; c.strokeStyle = '#f3ead6'; c.beginPath(); c.moveTo(x0 + W * q.tope, y - 8); c.lineTo(x0 + W * q.tope, y + 8); c.stroke(); } c.save(); c.translate(x0 - 22, y); c.fillStyle = c.strokeStyle = co; sombra(c, 5); FIGURA[q.fig]?.(c); c.restore(); if (q.dia) lema(c, q.dia, X, y + 21);
+  },
+  // Las copas de sangre que quedan en el hoyo
+  copas(H, c, q, X, Y, w, h) {
+    const t = H.J.ent.modo === 'tactil', y = t ? 60 : 64, p = 34, x0 = X - (q.de - 1) * p / 2; for (let i = 0; i < q.de; i++) { const on = i < q.n; c.save(); c.translate(x0 + i * p, y); sombra(c); c.fillStyle = on ? '#c8321f' : 'rgba(236,227,208,.22)'; if (q.pide && on && i === q.n - 1) c.globalAlpha = 0.65 + 0.35 * Math.sin(H.J.t * 6); FIGURA.copa(c); c.restore(); } if (q.dia) lema(c, q.dia, X, y + 25);
   },
   // El hilo de la canción: mientras canta corre dorado del huso; cuando calla se corta y las hebras cuelgan
   hilo(H, c, q, X, Y, w, h, dt) {

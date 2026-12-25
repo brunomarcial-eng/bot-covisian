@@ -32,7 +32,7 @@ export class Cuadrupedo extends Bestia {
   cae(lado) { this.muerto = true; this.tCae = 0; this.lado = lado || 1; this.accion = null; this.cabQ = 0; this.giraQ = 0; }
 }
 // ---------------------------------------------------------------- carnero
-const LANAS = [['#e6d9bd', '#7a6244'], ['#d8c6a2', '#6a5138'], ['#efe6d2', '#8a7354'], ['#6d5a48', '#2c221b']];
+const LANAS = [['#e6d9bd', '#7a6244'], ['#d8c6a2', '#6a5138'], ['#efe6d2', '#8a7354'], ['#6d5a48', '#2c221b'], ['#2b2624', '#0e0c0c']];
 const PINTA_C = `vec4 g=r4(q*6.),h=r4(q*26.),c=r4(vec3(q.x*52.,q.y*46.,q.z*52.)+h.xyz*1.3);
  if(mt<.5){ float ri=c.w*.55+h.w*.45; bas=mix(uSuc,uLan,clamp(vCol.g*.72+.28+(g.w-.5)*.35,0.,1.))*min(ma,1.3)*(.62+.62*ri); float ba=smoothstep(.62,.30,q.y)*smoothstep(.40,.80,h.w*.5+g.w*.5); bas=mix(bas,vec3(.115,.082,.052),ba*.55); gr=c.xyz*50.*.00085+h.xyz*26.*.0014; rug=.93; }
  else if(mt<1.5){ bas=mix(vec3(.20,.135,.080),vec3(.42,.33,.215),vCol.g)*min(ma,1.3)*(.62+.6*h.w); gr=h.xyz*26.*.0012+c.xyz*50.*.0003; rug=.48; }
