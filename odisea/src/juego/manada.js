@@ -18,6 +18,7 @@ const VOZ = { lobo: { bufido: ['ladrido', 0.72], gruno: ['gruno', 1.05], chillid
 export class Bravo extends Perro {
   constructor(J, op) { super(J, op); this.per.nombre = op.tipo; this.manso = 0; this.hech = 0; if (op.manso) { this.modo = 'manso'; this.manso = this.hech = 1; this.espera = Math.random() * 3; } }
   crea(tam, capa) { return new (this.tipo === 'leon' ? CLeon : CLobo)(tam, capa); }
+  get enPaz() { return this.modo === 'manso' || this.modo === 'escucha'; }
   get leon() { return this.tipo === 'leon'; }
   cabeza() { return this.leon ? this.punto(4, 0, 0.76, 0.66) : this.punto(4, 0, 0.80, 0.60); }
   ojos() { return this.p.y + 0.80 * this.tam; }
@@ -45,7 +46,7 @@ export class Bravo extends Perro {
   m_escucha(dt) {
     const { J, p, cu } = this, ju = J.jug, dx = ju.p.x - p.x, dz = ju.p.z - p.z, d = hyp(dx, dz), a = Math.atan2(dx, dz); cu.echQ = 0; cu.manso = 0; cu.oreQ = 1; cu.cabQ = -0.15 + 0.35 * Math.sin(this.t * 1.7); cu.giraQ = limita(difAng(this.g, a), -0.8, 0.8); if (!cu.accion && Math.random() < dt * 0.35) { cu.haz('grune'); this.suena('gruno', 0.7); }
     const ve = this.op.nota?.(this, d) || 0; this.nota = limita(this.nota + (ve > 0 ? ve * dt : -0.5 * dt), 0, 1); if (this.nota >= 1) { this.despierta(); this.suena('bufido', 1); return; }
-    if (d < 12 && d > 2.6 && this.tM > 1.2) { this.anda(ju.p.x, ju.p.z, 0.75, dt, 2.4, ju.p.y); } else { this.frena(dt); if (d < 4) this.g = acercaAng(this.g, a, 1.4, dt); }
+    if (d < 12 && d > 2.6 && this.tM > 1.2 && !this.op.oculto?.()) { this.anda(ju.p.x, ju.p.z, 0.75, dt, 2.4, ju.p.y); } else { this.frena(dt); if (d < 4) this.g = acercaAng(this.g, a, 1.4, dt); }
   }
   m_mide(dt) {
     const { J, k } = this, b = this.bl, q = this.op.presa?.(this); this.cu.echQ = 0; this.cu.cabQ = 0.35; if (this.rabia > 0) this.rabia -= dt; if (q) { this.pon('come'); return; } if (!b || !b.vivo) { this.frena(dt); this.cu.giraQ = 0; return; } const { d, a } = this.haciaBl(), des = difAng(this.g, a); this.cu.giraQ = limita(des, -0.9, 0.9);

@@ -2,11 +2,13 @@
 // Cada misión es una pieza aparte; aquí va lo que comparten, sobre lo que ya sabe el canto sexto.
 import { Vientos } from './vientos.js';
 import { Caceria } from './caceria.js';
+import { Embrujo } from './embrujo.js';
+import { Cancion } from '../nucleo/canto.js';
 import { cerco } from '../mundo/eea.js';
 import { limita } from '../nucleo/mates.js';
 
 const TITULO = { 29: ['El gran ciervo', 'Canto séptimo'], 30: ['Mientras ella canta', 'El bosque de las fieras'], 31: ['La flor de los dioses', 'Raíz negra, flor blanca'], 32: ['La copa de oro', 'La casa de Circe'], 33: ['Los que eran hombres', 'Las pocilgas'] };
-const ETAPAS = { 29: Caceria }, CIELO = { 29: 'eea', 30: 'hechizo', 31: 'hechizo', 32: 'hechizo', 33: 'eea' }, ULTIMA = 33;
+const ETAPAS = { 29: Caceria, 30: Embrujo }, CIELO = { 29: 'eea', 30: 'hechizo', 31: 'hechizo', 32: 'hechizo', 33: 'eea' }, ULTIMA = 33;
 const ESCENA = {};
 
 export class Hechizo extends Vientos {
@@ -15,8 +17,12 @@ export class Hechizo extends Vientos {
   suelo(x, z) { return super.suelo(x, z); }
   sitio() { }
   alta() { }
+  // La canción de Circe, que sale de su telar. fuerza: cuánto llega
+  cancion(si, fuerza = 1) { const { J } = this, s = J.son; if (!s.listo) { this.porCantar = si ? fuerza : 0; return; } if (!this.voz7) { if (!si) return; const t = this.mundo.casa.telar; this.voz7 = new Cancion(s.ctx, s.fRes, s.rev, { x: t.x, y: 9, z: t.z, ref: 17, cae: 0.5 }); } this.voz7.fuerza(0.62 * fuerza); this.voz7.canta(si); }
+  callada() { this.porCantar = 0; this.voz7?.quita(); this.voz7 = null; }
+  paso(dt) { if (this.porCantar && this.J.son.listo) { const f = this.porCantar; this.porCantar = 0; this.cancion(true, f); } this.voz7?.paso(); super.paso(dt); }
   sale() { cerco.f = null; this.J.lastre = 0; super.sale(); }
-  limpia() { cerco.f = null; this.J.lastre = 0; super.limpia(); document.body.classList.remove('despierta'); }
+  limpia() { this.callada(); cerco.f = null; this.J.lastre = 0; super.limpia(); document.body.classList.remove('despierta'); }
   // La isla como tiene que estar al empezar la misión f, también para las escenas
   decora(f, h = null) {
     const { J } = this, M = this.mundo, { casa, corral, T } = M; this.fase = f; this.entra(CIELO[f] || 'eea'); this.isla = 0; J.cuerno = false; void h; casa.abre(f > 31 ? 0 : 0); corral.cancela.pon(0); corral.puertas.forEach((q) => q.pon(0)); casa.braseros.forEach((b) => J.horno.enciende(b.luz, true)); if (T.zonas.fogata) J.horno.enciende(T.zonas.fogata.luz, true); if (T.zonas.fogata2) J.horno.enciende(T.zonas.fogata2.luz, f > 29); M.propia.g.velas.visible = false; M.propia.g.remos.visible = false;

@@ -25,7 +25,7 @@ export const MEDIDAS = {
   },
   // El hilo de la canción: mientras canta corre dorado del huso; cuando calla se corta y las hebras cuelgan
   hilo(H, c, q, X, Y, w, h, dt) {
-    const J = H.J, W = Math.min(300, w * 0.52), y = J.ent.modo === 'tactil' ? 74 : 62, x0 = X - W / 2, on = sua('hilo', q.canta ? 1 : 0, 9, dt), v = limita(q.v), t = J.t; sombra(c);
+    const J = H.J, W = Math.min(300, w * 0.34), y = J.ent.modo === 'tactil' ? 74 : 62, x0 = X - W / 2, on = sua('hilo', q.canta ? 1 : 0, 9, dt), v = limita(q.v), t = J.t; sombra(c);
     const tem = q.canta && v < 0.22 ? 1 : 0, co = q.canta ? `rgba(${255},${Math.round(206 - 90 * tem * (0.5 + 0.5 * Math.sin(t * 13)))},${Math.round(112 - 60 * tem)},` : 'rgba(255,90,58,'; c.lineWidth = 2.2; c.strokeStyle = CLARO + '.16)'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + W, y); c.stroke();
     if (q.canta) { const m = W / 2 * v; c.lineWidth = 3.2; c.strokeStyle = co + '.95)'; c.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40 * 2 - 1, x = X + u * m, a = (1 - u * u) * (4.5 + 3.5 * (q.voz ?? 0.5)) * on; const yy = y + a * Math.sin(u * 9 + t * 7) * Math.sin(t * 2.3 + u * 3); i ? c.lineTo(x, yy) : c.moveTo(x, yy); } c.stroke(); }
     else { c.lineWidth = 3; c.strokeStyle = co + '.9)'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(X + s * W / 2, y); c.lineTo(X + s * 34, y); c.quadraticCurveTo(X + s * 18, y, X + s * 15, y + 15 + 3 * Math.sin(t * 5 + s)); c.stroke(); } }
