@@ -1,4 +1,4 @@
-# Seis cabezas inventadas de rasgos mediterráneos sobre la base MHR, en la postura y con los huesos del juego.
+# Ocho cabezas inventadas de rasgos mediterráneos sobre la base MHR, en la postura y con los huesos del juego.
 from comun import *
 import json
 d=np.load(S+'mhr/l0.npz'); N=[str(n) for n in d['N']]; V0=d['V']; T0=d['T']; W0=d['W']; F=d['F']; uv=d['uv']; ui=d['ui']
@@ -11,7 +11,9 @@ CARAS=dict(
  c=dict(f={24:-1.4,20:-.9,21:1.5,22:.6,26:.3},edad=1.0,puente=.7,ceja=.35,menton=.1,pomulo=.7,labio=-.25),            # Epeo y los mayores
  d=dict(f={24:-.7,20:-.9,21:-.9,22:.5,25:-.8},edad=.0,puente=.25,ceja=.2,menton=.25,pomulo=.25,labio=.45),            # Neoptólemo, joven
  e=dict(f={24:-1.3,20:-.3,22:1.4,26:-.8,23:.8},edad=.4,puente=.75,ceja=.5,menton=.2,pomulo=.45,labio=.1),              # soldado de nariz larga
- f=dict(f={24:-.9,20:-.4,22:-.5,26:-.9,23:-.9,27:.6},edad=.25,puente=.1,ceja=.45,menton=.45,pomulo=.3,labio=.25))      # soldado de cara ancha
+ f=dict(f={24:-.9,20:-.4,22:-.5,26:-.9,23:-.9,27:.6},edad=.25,puente=.1,ceja=.45,menton=.45,pomulo=.3,labio=.25),      # soldado de cara ancha
+ g=dict(f={20:-1.0,21:-2.4,22:1.0,26:-1.0,25:-.6},edad=0,puente=.8,ceja=-.5,menton=0,pomulo=.8,labio=1.1,parp=.18,fina=1.3,baja=.25), # Circe
+ h=dict(f={20:-1.1,21:-1.1,25:-.9,26:-.9},edad=0,puente=.6,ceja=.2,menton=.4,pomulo=.45,labio=.55,parp=.08,fina=.8,baja=.2))      # Hermes, muchacho
 kr=(V0[:,1]>141.5)&(np.abs(V0[:,0])<17.5); T=T0[kr[T0].all(1)]; UI=ui[kr[T0].all(1)]
 us,inv=np.unique(T,return_inverse=True); T=inv.reshape(-1,3); Vb=V0[us]; W=W0[us]; Fb=F[:,us]; iz=np.argmin
 _kd=cKDTree(Vb); ESPEJO=_kd.query(Vb*[-1,1,1])[1] # vértice simétrico

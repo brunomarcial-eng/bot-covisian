@@ -140,7 +140,7 @@ const PATRON = /* glsl */`
   vec4 p=r4(q*430.), c=c4(q*330.); float fi=vPiel.x+vPiel.y>.002?.35:1.; gr+=(p.xyz*(430.*.000075)+c.xyz*(330.*.000085))*fi; bas*=.90+.13*c.w; rug+=(p.w-.5)*.10;
   vec4 v=r4(vec3(q.x*20.,q.y*13.,q.z*24.)+m.xyz*.10); float ve=smoothstep(.055,.0,abs(v.w-.5))*miembro; gr+=v.xyz*sign(.5-v.w)*ve*.045; bas*=mix(vec3(1.),vec3(.80,.88,.92),ve*.9);
   #endif
-  float suc=smoothstep(.50,.80,b.w*.55+m.w*.35+g.w*.12+.20*(1.-smoothstep(.05,.45,q.y))+.05*miembro); bas=mix(bas,POLVO*(.7+.6*g.w),suc*.55); rug+=.20*suc+(m.w-.5)*.10-.13*smoothstep(.55,.35,b.w); espec*=.85+.4*g.w-.4*suc; }
+  float suc=smoothstep(.50,.80,b.w*.55+m.w*.35+g.w*.12+.20*(1.-smoothstep(.05,.45,q.y))+.05*miembro)*step(0.,uSangre); bas=mix(bas,POLVO*(.7+.6*g.w),suc*.55); rug+=.20*suc+(m.w-.5)*.10-.13*smoothstep(.55,.35,b.w); espec*=.85+.4*g.w-.4*suc; }
  else if(mt==1&&vPiel.x+vPiel.y>.002){ // mechón: hebras a lo largo, brillo sobre la hebra y borde deshilachado
   float X=vPiel.x*32., id=floor(X), u=clamp((X-id-.04)/.92,0.,1.), v=vPiel.y, lej=clamp(1.7-fwidth(u)*9.,0.,1.); vec4 h=r4(vec3(u*6.+id*3.1,v*1.1+id*1.7,id*.37)), h2=r4(vec3(u*21.+id*5.3,v*2.2,id*.71)); float H=mix(.5,h.w*.55+h2.w*.45,mix(.35,1.,lej));
   hh=(h.x*6.*.0010+h2.x*21.*.00055)*vec2(dFdx(u),dFdy(u))*medio*lej; gHebra=normalize(vOjo+vec3(1e-5));
@@ -161,7 +161,7 @@ const PATRON = /* glsl */`
    if(mt==3&&uZig>.5&&q.z<.06){ // zeira: bandas de zigzags, rombos y escalones tejidas en el manto
      float aZ=atan(q.x,-q.z+.02)*3.6,vY=q.y/.165,fi=floor(vY),fy=fract(vY),fx=fract(aZ*mix(2.,3.,mod(fi,2.)))-.5,fz=clamp(1.7-pie*110.,0.,1.); float d3=mod(fi,3.)<.5?step(abs(abs(fx)*1.2-fy*1.0+.25),.11)+step(abs(abs(fx)*1.2-fy*1.0-.05),.05):mod(fi,3.)<1.5?step(abs(fx)*1.5+abs(fy-.5),.36)-step(abs(fx)*1.5+abs(fy-.5),.17):step(abs(fy-.25-.5*step(0.,fx)),.10)+step(abs(fx),.035)*step(.25,fy)*step(fy,.75); d3=clamp(d3,0.,1.); float li=step(fy,.045)+step(.955,fy); vec3 cA=vec3(.60,.49,.29),cB=vec3(.30,.060,.028); bas=mix(bas,(mod(fi,2.)<.5?cA:cB)*(.62+.6*g.w),mix(.34,d3,fz)*.92*smoothstep(.85,.45,g.w*.5+hilo*.5)); bas=mix(bas,cA*(.6+.6*g.w),li*.85*fz); }
    else if(mt==3&&q.y<.47&&q.z<.03) br=max(smoothstep(.006,.004,abs(q.y-.400)),smoothstep(.0035,.002,abs(q.y-.424))); }
-  bas=mix(bas,vec3(.70,.54,.29)*(.62+.6*g.w),br*.88*gas); float cui=vOjo.x>.9?0.:1., suc=cui*smoothstep(.52,.80,w.w*.44+g.w*.20+a.w*.10+.34*(1.-smoothstep(.36,.95,q.y))); bas=mix(bas,POLVO*(.75+.6*g.w),suc*.62); rug+=.05*suc; }
+  bas=mix(bas,vec3(.70,.54,.29)*(.62+.6*g.w),br*.88*gas); float cui=vOjo.x>.9||uSangre<0.?0.:1., suc=cui*smoothstep(.52,.80,w.w*.44+g.w*.20+a.w*.10+.34*(1.-smoothstep(.36,.95,q.y))); bas=mix(bas,POLVO*(.75+.6*g.w),suc*.62); rug+=.05*suc; }
 
  #ifdef LANA
  else if(mt==4&&vOjo.x>.002&&vOjo.x<.1){ // vellón: hebras rizadas alrededor de cada vedija, grasa y paja en los huecos
@@ -293,7 +293,7 @@ export const EMBLEMA = { odiseo: [0], diomedes: [3], neoptolemo: [2], menelao: [
 let turno = 0, turnoE = 0;
 export function creaPersonaje(nombre, { detalle = true, sombra = true, Esq = Esqueleto } = {}) {
   const v0 = VESTUARIO[nombre], par = v0.otro ? turno++ : 0, v = par % 2 ? VESTUARIO[v0.otro] : v0, g = geometria(v.piezas), e = new Esq(); e.conCapa = v.piezas.includes('capa');
-  const mat = materialPersonaje({ paleta: v.paleta, detalle, lana: !!v.lana }), malla = new THREE.SkinnedMesh(g[0], mat); // material propio: cada uno recibe su luz
+  const mat = materialPersonaje({ paleta: v.paleta, detalle, lana: !!v.lana, manchas: v.limpio ? -1 : 0 }), malla = new THREE.SkinnedMesh(g[0], mat); // material propio: cada uno recibe su luz
   if (v0.otro) { const k = 0.86 + 0.28 * ((turno * 0.618) % 1); mat.userData.u.uPal.value[0].multiplyScalar(k); mat.userData.u.uPal.value[2].multiplyScalar(1.7 - k * 0.7); } // nadie es idéntico a otro
   const L = EMBLEMA[nombre] || TROYA; mat.userData.u.uEsc.value = L[turnoE++ % L.length];
   mat.userData.u.uZig.value = v.zeira || 0; malla.castShadow = sombra; // la sombra se dibuja con la malla ligera: no se nota y cuesta la mitad
