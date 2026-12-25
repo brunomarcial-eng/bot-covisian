@@ -27,8 +27,8 @@ function pared(C, nu, nv, f, op = {}) {
     { cara: op.cara || 1, uv: (u, v, p) => [(op.ejeZ ? p[2] : p[0]) / ESCALA.roca, p[1] / ESCALA.roca], tinte: (u, v, p) => { const m = suave(0.55, 1, v) * (0.4 + 0.6 * (n3(p[0] * 0.4, 3, p[2] * 0.4) * 0.5 + 0.5)), hu = op.humeda ? 1 - 0.45 * suave(ARROYO + 2.2, ARROYO, p[1]) : 1, k = (0.86 + 0.22 * n3(p[0] * 0.2, p[1] * 0.6, p[2] * 0.2)) * hu; return [t0[0] * k * mezcla(1, 0.66, m), t0[1] * k * mezcla(1, 0.84, m), t0[2] * k * mezcla(1, 0.46, m)]; } });
 }
 // Agua dulce: refleja el cielo como el mar, pero quieta, verde y transparente en la orilla. Comparte su luz.
-function aguaDulce(uMar, y, x0, x1, z0, z1, paso, dentro, op = {}) {
-  const nx = Math.ceil((x1 - x0) / paso), nz = Math.ceil((z1 - z0) / paso), P = [], D = [], I = [], id = new Map(), v = (i, j) => { const k = j * 4096 + i; let q = id.get(k); if (q === undefined) { const x = x0 + i * paso, z = z0 + j * paso; q = D.length; id.set(k, q); P.push(x, y, z); D.push(y - altura(x, z)); } return q; };
+export function aguaDulce(uMar, y, x0, x1, z0, z1, paso, dentro, op = {}) {
+  const nx = Math.ceil((x1 - x0) / paso), nz = Math.ceil((z1 - z0) / paso), P = [], D = [], I = [], id = new Map(), v = (i, j) => { const k = j * 4096 + i; let q = id.get(k); if (q === undefined) { const x = x0 + i * paso, z = z0 + j * paso; q = D.length; id.set(k, q); P.push(x, y, z); D.push(y - (op.altura || altura)(x, z)); } return q; };
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * paso, z = z0 + (j + 0.5) * paso; if (!dentro(x, z)) continue; const a = v(i, j), b = v(i + 1, j), c = v(i, j + 1), d = v(i + 1, j + 1); I.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aProf', new THREE.Float32BufferAttribute(D, 1)); g.setIndex(I); g.computeBoundingSphere();
   const u = conNiebla({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTiempo: uGlobal.uTiempo, uAstro: uMar.uAstro, uAstroC: uMar.uAstroC, uHor: uMar.uHor, uCen: uMar.uCen, uFlu: { value: new THREE.Vector2(...(op.corre || [0, 0])) }, uRiz: { value: op.riza ?? 0.35 } });
@@ -49,7 +49,7 @@ function aguaDulce(uMar, y, x0, x1, z0, z1, paso, dentro, op = {}) {
       #include <fog_fragment>
     }` }); const q = new THREE.Mesh(g, m); q.renderOrder = 1; q.name = 'agua'; return q;
 }
-function cascada(uMar, x, z, y0, y1, w) {
+export function cascada(uMar, x, z, y0, y1, w) {
   const g = new THREE.PlaneGeometry(w, y1 - y0, 6, 12); g.rotateY(-Math.PI / 2); const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const t = 0.5 - P.getY(i) / (y1 - y0), a = P.getZ(i) / w * 2; P.setX(i, -0.9 * Math.pow(Math.max(0, t), 0.6) + 0.25 * a * a); }
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTiempo: uGlobal.uTiempo, uHor: uMar.uHor, uAstroC: uMar.uAstroC }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vUv; uniform float uTiempo; uniform vec3 uHor,uAstroC; float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     void main(){ float t=1.-vUv.y; vec2 p=vec2(vUv.x*11.,sqrt(t)*5.-uTiempo*1.7); float a=n(p)*.55+n(p*vec2(2.3,1.6)+7.)*.45; float b=smoothstep(.0,.2,vUv.x+(n(vec2(3.,p.y))-.5)*.2)*smoothstep(1.,.8,vUv.x+(n(vec2(9.,p.y))-.5)*.2); float k=smoothstep(.28,.72,a)*b; k=max(k,b*smoothstep(.82,1.,t)*.9); gl_FragColor=vec4((uHor*.75+uAstroC*.10)*(.55+.7*a),k*.85); }` })); m.position.set(x, (y0 + y1) / 2, z); m.renderOrder = 2; m.name = 'cascada'; return m;

@@ -102,7 +102,25 @@ const DEFS5 = {
    float H(vec2 u){float ces=.5+.5*sin(u.x*6.2832*24.)*sin(u.y*6.2832*14.); return .62+.10*fbm(u,8.,4)+.05*fbm(u,40.,3)+.05*ces-.30*poro(u);}
    vec4 A(vec2 u){vec3 c=mix(vec3(.42,.36,.27),vec3(.60,.53,.41),fbm(u,5.,5)); c*=.80+.40*fbm(u+.3,22.,4); c=mix(c,vec3(.33,.21,.10),S(.54,.76,fbm(u+.6,6.,4))*.55); c=mix(c,vec3(.66,.63,.55),S(.58,.74,fbm(u+.15,9.,4))*.45); c*=1.-.50*poro(u); return vec4(c,.72+.16*fbm(u,12.,3));}` },
 };
-export const ESCALA = Object.fromEntries(Object.entries({ ...DEFS, ...DEFS3, ...DEFS4, ...DEFS5 }).map(([k, d]) => [k, d.esc]));
+// La casa de Circe: piedra labrada y pulida, estuco fino, mármol veteado y plata
+const DEFS6 = {
+  canteria: { esc: 3.6, fuerza: 3.0, glsl: `
+   vec4 blo(vec2 u){ float F=6.; float y=u.y*F, fi=floor(y); float x=u.x*3.+.5*mod(fi,2.); float ci=floor(x); vec2 f=vec2(fract(x),fract(y)); vec2 b=vec2(min(f.x,1.-f.x)*2.,min(f.y,1.-f.y)); float d=min(b.x,b.y); return vec4(S(.008,.030,d),mod(ci,3.)+fi*7.,d,fi);}
+   float H(vec2 u){vec4 b=blo(u); return b.x*(.60+.05*h1(vec2(b.y,1.),97.))+.08*fbm(u,10.,5)-.05*S(.68,.80,fbm(u+.6,34.,3));}
+   vec4 A(vec2 u){vec4 b=blo(u); float id=h1(vec2(b.y,2.),97.); vec3 c=mix(vec3(.46,.42,.345),vec3(.56,.52,.44),id); c=mix(c,vec3(.50,.42,.36),S(.55,.85,h1(vec2(b.y,8.),97.))*.6); float ve=abs(fbm(u+.2*id,5.,6)-.5); c*=.90+.22*fbm(u,16.,5); c*=1.-.20*(1.-S(.0,.035,ve)); c*=mix(.50,1.,b.x); return vec4(c,.60+.14*fbm(u,9.,3));}` },
+  estuco: { esc: 3.0, fuerza: 1.3, glsl: `
+   float raya(vec2 u){return 1.-S(.0,.010,abs(fbm(u+.4,3.,6)-.5));}
+   float H(vec2 u){return .62+.16*fbm(u,5.,4)+.05*fbm(u,42.,3)-.10*raya(u)*S(.50,.62,fbm(u,2.,3));}
+   vec4 A(vec2 u){vec3 c=mix(vec3(.50,.455,.375),vec3(.60,.555,.465),fbm(u,4.,5)); c*=.90+.22*fbm(u+.3,20.,4); c=mix(c,vec3(.40,.33,.25),S(.60,.82,fbm(u+.7,3.,5))*.35); c*=1.-.30*raya(u)*S(.50,.62,fbm(u,2.,3)); return vec4(c,.66+.14*fbm(u,8.,3));}` },
+  marmol: { esc: 2.4, fuerza: 0.5, glsl: `
+   float ven(vec2 u){float w=fbm(u+.21,3.,6); return 1.-S(.0,.030,abs(fbm(u+vec2(w*.35,w*.2),3.,6)-.5));}
+   float H(vec2 u){return .60+.05*fbm(u,6.,4)+.02*fbm(u,50.,2);}
+   vec4 A(vec2 u){vec3 c=mix(vec3(.54,.52,.47),vec3(.64,.62,.57),fbm(u,5.,5)); c=mix(c,vec3(.33,.315,.30),ven(u)*.60); c=mix(c,vec3(.46,.42,.35),S(.55,.8,fbm(u+.5,4.,4))*.35); return vec4(c,.26+.24*fbm(u+.1,7.,4));}` },
+  plata: { esc: 1.0, fuerza: 1.2, glsl: `
+   float H(vec2 u){return .5+.26*fbm(u,7.,2)+.04*fbm(u,50.,2);}
+   vec4 A(vec2 u){float p=S(.50,.84,fbm(u,4.,6)); vec3 c=mix(vec3(.64,.66,.70),vec3(.20,.20,.22),p*.7); return vec4(c*(.86+.28*fbm(u,40.,3)),mix(.26,.52,p));}` },
+};
+export const ESCALA = Object.fromEntries(Object.entries({ ...DEFS, ...DEFS3, ...DEFS4, ...DEFS5, ...DEFS6 }).map(([k, d]) => [k, d.esc]));
 
 const YA = {}; // las de campo sirven a varios cantos: se pintan una vez
 export function pintaTexturas(renderer, tam, campo = false) {
@@ -111,8 +129,8 @@ export function pintaTexturas(renderer, tam, campo = false) {
   const vs = 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}';
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), sal = {}, antes = renderer.getRenderTarget(), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
   let sem = campo === 'isla' ? 31 : campo ? 11 : 1;
-  for (const [k, d] of Object.entries(campo === 'isla' ? DEFS4 : campo === 'queso' ? DEFS5 : campo ? DEFS3 : DEFS)) {
-    const T = k === 'bronce' || k === 'tela' ? tam / 2 : tam;
+  for (const [k, d] of Object.entries(campo === 'isla' ? DEFS4 : campo === 'queso' ? DEFS5 : campo === 'palacio' ? DEFS6 : campo ? DEFS3 : DEFS)) {
+    const T = k === 'bronce' || k === 'tela' || k === 'plata' ? tam / 2 : tam;
     const hacer = (main, srgb) => {
       const rt = new THREE.WebGLRenderTarget(T, T, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso, depthBuffer: false });
       q.material = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: COMUN + d.glsl + main, uniforms: { uSem: { value: sem * 3.7 }, uPx: { value: 1 / T } }, depthTest: false, depthWrite: false });
