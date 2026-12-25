@@ -167,7 +167,7 @@ export class Jugador {
   conLanza(dt, E) {
     const { J } = this; if (this.bloquea && this.suelo) { if (!this.planta) { J.son.toca('cuerpo', { vol: 0.35, tono: 1.5 }); J.fx.polvo(this.p.x, this.p.y, this.p.z, 4, 0.5); } this.planta = true; this.tPla += dt; this.alza = 0; return; }
     if (this.alza > 0) { this.tAlza += dt; this.alza = Math.min(1, this.alza + dt / 0.42); if (!E.mantiene('atacar')) { const t = this.tAlza; this.alza = 0; this.ataca(t > 0.20 ? 'lanzazo' : 'pica'); } return; }
-    if (this.tPide > 0 && this.res > 4 && !this.esq) { this.tPide = 0; this.alza = 1e-3; this.tAlza = 0; }
+    if ((this.tPide > 0 || E.mantiene('atacar')) && this.res > 4 && !this.esq) { this.tPide = 0; this.alza = 1e-3; this.tAlza = 0; }
   }
   arroja() {
     const { J } = this, p = this.p, vel = 27, o = { x: p.x, y: this.ojos() + 0.02, z: p.z }; let s = Math.sin(this.g) * Math.cos(this.cab), y = Math.sin(this.cab) + 0.012, k = Math.cos(this.g) * Math.cos(this.cab); const m = J.adelanto(o, vel, 9.8, [s, y, k], { tactil: 0.17, mando: 0.13 }[J.ent.modo] || 0.085); if (m) [s, y, k] = m.d;

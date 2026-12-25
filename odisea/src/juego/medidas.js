@@ -8,6 +8,7 @@ export const FIGURA = {
   ciervo(c) { c.beginPath(); c.moveTo(0, 11); c.bezierCurveTo(-5, 8, -5, 1, -3, -2); c.lineTo(3, -2); c.bezierCurveTo(5, 1, 5, 8, 0, 11); c.fill(); c.lineWidth = 1.8; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(2 * s, -2); c.bezierCurveTo(3 * s, -8, 9 * s, -7, 8 * s, -14); c.moveTo(5.4 * s, -7); c.lineTo(3.4 * s, -12); c.moveTo(7.6 * s, -9.4); c.lineTo(12 * s, -11); c.stroke(); } },
   flor(c) { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * 1.047); c.beginPath(); c.ellipse(0, -6, 2.8, 5, 0, 0, 7); c.fill(); c.restore(); } c.fillStyle = '#e8c35a'; c.beginPath(); c.arc(0, 0, 2.4, 0, 7); c.fill(); },
   tarro(c) { c.beginPath(); c.moveTo(-5, -8); c.lineTo(5, -8); c.lineTo(4, -5); c.bezierCurveTo(9, -2, 8, 9, 4, 10); c.lineTo(-4, 10); c.bezierCurveTo(-8, 9, -9, -2, -4, -5); c.closePath(); c.fill(); },
+  ojo(c) { c.lineWidth = 2; c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(0, -11, 11, 0); c.quadraticCurveTo(0, 11, -11, 0); c.stroke(); c.beginPath(); c.arc(0, 0, 3.6, 0, 7); c.fill(); },
   mano(c) { c.beginPath(); c.moveTo(-6, 10); c.lineTo(-6, 0); c.bezierCurveTo(-8, -6, -3, -10, -1, -9); c.lineTo(-0.8, -2); c.lineTo(0.8, -2); c.lineTo(1, -9); c.bezierCurveTo(3, -10, 8, -6, 6, 0); c.lineTo(6, 10); c.closePath(); c.fill(); },
 };
 const S = {}; // valores suavizados entre fotogramas
@@ -16,7 +17,7 @@ const sua = (k, v, q, dt) => (S[k] = acerca(S[k] ?? v, v, q, dt));
 export const MEDIDAS = {
   // El rey y los cuatro del acantilado: en claro, los que tiran; tachados, los que han caído; en hueco, a los que ya no les llega
   gigantes(H, c, q, X, Y, w, h) {
-    const t = H.J.ent.modo === 'tactil', y = t ? 52 : 64, p = 30, x0 = X - (q.l.length - 1) * p / 2; sombra(c); q.l.forEach((e, i) => {
+    const t = H.J.ent.modo === 'tactil', y = t ? 60 : 64, p = 30, x0 = X - (q.l.length - 1) * p / 2; sombra(c); q.l.forEach((e, i) => {
       c.save(); c.translate(x0 + i * p, y); if (!i) c.scale(1.22, 1.22); c.globalAlpha = e === 1 ? 1 : e === 2 ? 0.45 : 0.30; c.fillStyle = c.strokeStyle = e === 1 ? (i ? '#f0dcb8' : ROJO) : '#cfc6b4'; c.lineWidth = 1.6; const d = () => (e === 2 ? c.stroke() : c.fill());
       c.beginPath(); c.arc(0, -8.4, 3.5, 0, 7); d(); c.beginPath(); c.moveTo(-7, -3.4); c.quadraticCurveTo(0, -6, 7, -3.4); c.lineTo(5.2, 4); c.lineTo(4, 12); c.lineTo(0.9, 12); c.lineTo(0, 6); c.lineTo(-0.9, 12); c.lineTo(-4, 12); c.lineTo(-5.2, 4); c.closePath(); d(); if (!i) { c.beginPath(); c.moveTo(-3.8, -11.4); c.lineTo(-4.4, -16); c.lineTo(-1.8, -13.6); c.lineTo(0, -16.8); c.lineTo(1.8, -13.6); c.lineTo(4.4, -16); c.lineTo(3.8, -11.4); c.closePath(); d(); }
       if (e === 0) { c.globalAlpha = 0.85; c.strokeStyle = ROJO; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-8, 10); c.lineTo(8, -12); c.stroke(); } c.restore();
@@ -27,6 +28,14 @@ export const MEDIDAS = {
   soplo(H, c, q, X, Y, w, h, dt) {
     const y = h * (H.J.ent.modo === 'tactil' ? 0.655 : 0.76), v = limita(q.v), co = v > 0.5 ? ROJO : v > 0.12 ? NARANJA : VERDE; c.translate(X, y); sombra(c); c.lineWidth = 2.4; c.strokeStyle = CLARO + '.30)'; c.beginPath(); c.arc(0, 0, 25, 0, 7); c.stroke(); c.rotate(q.a); c.fillStyle = c.strokeStyle = co; c.lineWidth = 2.6;
     const t = (H.J.t * 0.9) % 1; for (const [x, f] of [[-7, 0.35], [0, 0], [7, 0.6]]) { const u = (t + f) % 1; c.globalAlpha = 0.35 + 0.65 * Math.sin(u * Math.PI); c.beginPath(); c.moveTo(x, 12 - u * 8); c.quadraticCurveTo(x + 2.4, 5 - u * 8, x, -2 - u * 8); c.stroke(); } c.globalAlpha = 1; c.beginPath(); c.moveTo(0, -25); c.lineTo(8, -11); c.lineTo(0, -15); c.lineTo(-8, -11); c.closePath(); c.fill(); c.rotate(-q.a); if (q.dia) lema(c, q.dia, 0, 41, 0.85);
+  },
+  // La vela y el viento: el soplo se mueve a un lado y a otro, y la vela tiene que ir con él
+  vela(H, c, q, X, Y, w, h) {
+    const t = H.J.t, W = Math.min(300, w * 0.52), y = h * (H.J.ent.modo === 'tactil' ? 0.655 : 0.76), x0 = X - W / 2, d = q.ideal - q.v, ok = Math.abs(d) < q.an, vx = x0 + W * limita(q.ideal), m = x0 + W * limita(q.v), co = ok ? VERDE : NARANJA; sombra(c); c.lineWidth = 3; c.strokeStyle = CLARO + '.28)'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + W, y); c.stroke();
+    c.lineWidth = 9; c.strokeStyle = ok ? 'rgba(159,214,122,.85)' : CLARO + '.45)'; c.beginPath(); c.moveTo(x0 + W * limita(q.ideal - q.an), y); c.lineTo(x0 + W * limita(q.ideal + q.an), y); c.stroke();
+    c.strokeStyle = CLARO + '.95)'; c.lineWidth = 2.6; for (const [k, a, b] of [[-7, 15, 0], [0, 21, 0.33], [7, 13, 0.66]]) { const u = (t * 0.8 + b) % 1; c.globalAlpha = 0.35 + 0.65 * Math.sin(u * Math.PI); c.beginPath(); c.moveTo(vx - a, y + 21 + k); c.quadraticCurveTo(vx, y + 17 + k + 3 * Math.sin(t * 5 + k), vx + a, y + 21 + k); c.stroke(); } c.globalAlpha = 1;
+    c.fillStyle = ok ? '#f3ead6' : co; c.beginPath(); c.moveTo(m, y - 38); c.quadraticCurveTo(m + (ok ? 21 : 6), y - 24, m + 2, y - 9); c.lineTo(m - 3, y - 9); c.lineTo(m - 3, y - 38); c.closePath(); c.fill(); c.fillRect(m - 5, y - 41, 2.4, 47);
+    if (!ok) for (let i = 0; i < 3; i++) { const s = Math.sign(d), x = m + s * (24 + i * 15), k = Math.max(0, Math.sin(t * 9 - i * 1.1)); c.globalAlpha = 0.25 + 0.75 * k; c.strokeStyle = NARANJA; c.lineWidth = 4.5; c.beginPath(); c.moveTo(x - s * 5, y - 32); c.lineTo(x + s * 4, y - 23); c.lineTo(x - s * 5, y - 14); c.stroke(); } c.globalAlpha = 1; if (q.dia) lema(c, q.dia, X, y + 46, 0.85);
   },
   // Una barra con su dibujo: lo que queda de algo
   barra(H, c, q, X, Y, w, h, dt) {

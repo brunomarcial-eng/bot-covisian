@@ -62,11 +62,11 @@ El humo del loto hace olvidar: si lo respiras mucho rato, el mundo pierde el col
 
 ## Canto sexto: El odre de los vientos (unos 15 minutos)
 
-1. **La isla de bronce.** Tres asaltos a tres toques con los hijos de Eolo, entre remolinos que empujan al borde. Después, mete uno a uno los tres vientos en el odre: oye de dónde viene cada uno, ponle la boca de cara y aguanta el tirón. Se ata con el cordón de plata y se baja a la nave.
-2. **Nueve días.** La escota no la suelta nadie más que Odiseo: tensa y afloja para que la vela no flamee. Si oyes crujir la madera a tu espalda, vuélvete: los tuyos quieren abrir el odre. La sexta noche hay abordaje pirata; corta los cabos de los garfios o no pararán de subir. El noveno día se ven las hogueras de Ítaca, y a Odiseo se le cierran los ojos.
-3. **Los vientos sueltos.** Corta la jarcia que arrastra la nave, saca a los hombres del agua con la soga, pon la proa contra las olas y vuelve a meter el último viento. Con el Bóreas se cubre uno; con el Noto, al suelo; con el Euro, agárrate.
+1. **La isla de bronce.** Tres asaltos a tres toques con los hijos de Eolo, entre remolinos que empujan al borde. Al que vences se le suelta su viento: corre al odre, ponle la boca de cara y aguanta el tirón antes de que te lleve. Con los tres dentro, se ata con el cordón de plata y se baja a la nave.
+2. **Nueve días.** El viento cambia de lado y la vela tiene que ir con él: izquierda y derecha. Si oyes crujir la madera a tu espalda, vuélvete: los tuyos quieren abrir el odre, y cada nudo que salves será una ola menos en la tempestad. La sexta noche hay abordaje pirata; corta los cabos de los garfios o no pararán de subir. El noveno día se ven las hogueras de Ítaca, y a Odiseo se le cierran los ojos.
+3. **Los vientos sueltos.** Corta la jarcia que arrastra la nave, saca a los hombres del agua con la soga, pon la proa contra las olas y vuelve a meter el último viento. Cuando llega una racha, agáchate hasta que pase. Habrá cuatro olas, o menos si salvaste los nudos del odre.
 4. **El puerto cerrado.** Amarra fuera, sube al otero y cruza un prado de gigantes hasta la fuente. A un lestrigón se le derriba por las piernas, y de rodillas ya se le llega a la cabeza. Sigue a la muchacha sin que te vea y suelta al heraldo en la casa de Antífates.
-5. **Como peces.** Corre por el filo mientras pescan naves abajo. Al que levanta una roca, una flecha en el brazo, y se le cae encima. Salta a la nave, corta la amarra, boga al compás y recoge a los que puedas.
+5. **Como peces.** Cuatro gigantes y su rey pescan naves desde el acantilado, y tú eliges: huir por el filo o derribarlos con las cuatro lanzas clavadas en el camino, una para cada uno, cuando tienen la roca en alto. Los que dejes en pie te tirarán rocas en el mar. Allí los hombres reman solos y tú apartas la nave de los aros con izquierda y derecha. Se puede ganar siempre: quien huye lo paga en hombres, y quien lucha, en intentos, porque el acantilado no guarda la partida hasta la nave.
 
 ## Canto séptimo: La casa de Circe (unos 15 minutos)
 
