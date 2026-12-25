@@ -95,5 +95,5 @@ void mezcla;
 export class Cerdo extends Fiera {
   constructor(J, op) { super(J, { tipo: 'cerdo', calma: true, ...op }); this.per.nombre = 'cerdo'; }
   crea(tam, capa) { return new CCerdo(tam, capa, true); }
-  despierta() { } turno() { return false; } recibe() { this.op.alPegar?.(this); } // ni la espada ni las flechas les hacen nada: alguno es de los suyos
+  despierta() { } turno() { return false; } recibe(d, x, z, op = {}) { const p = this.p; if (!op.de && !op.flecha) this.J.son.toca('pellejo', { x: p.x, y: p.y + 0.5, z: p.z, vol: 0.5, tono: 1.15 }); this.op.alPegar?.(this); } // ni la espada ni las flechas les hacen nada: alguno es de los suyos
 }

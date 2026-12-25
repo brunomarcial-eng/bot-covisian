@@ -36,12 +36,12 @@ export class Perro extends Fiera {
   }
   topa(q, s, c) {
     const { J, k } = this, mio = q === J.jug, r = q.hiere(k.dano * (mio ? J.dif.dano : 0.8), this.p, 'golpe', this); if (r === 'esquiva') { if (mio && q.tInv > 0) { this.dados.delete(q); if (!this.contada) { this.contada = true; J.cuenta.esquivas++; J.luego(1, () => { this.contada = false; }); } } return false; }
-    if (r === 'parada' || r === 'bloqueo') { J.son.toca('cuerpo', { x: q.p.x, y: q.p.y + 0.9, z: q.p.z, vol: 1, tono: 1.1 }); this.vx = -s * 3; this.vz = -c * 3; this.aturde(r === 'parada' ? 2.6 : 1.5); if (mio) J.hud.pista('remata'); return true; } // rebota en el escudo
+    if (r === 'parada' || r === 'bloqueo') { J.son.toca('bulto', { x: q.p.x, y: q.p.y + 0.9, z: q.p.z, vol: 1, tono: 1.1 }); this.vx = -s * 3; this.vz = -c * 3; this.aturde(r === 'parada' ? 2.6 : 1.5); if (mio) J.hud.pista('remata'); return true; } // rebota en el escudo
     J.son.toca('carne', { x: q.p.x, y: q.p.y + 0.9, z: q.p.z, vol: 1 }); if (mio) { q.tiembla(0.07); q.v.x += s * 2.6; q.v.z += c * 2.6; } else { q.vx += s * 2.5; q.vz += c * 2.5; } this.vx *= 0.2; this.vz *= 0.2; this.cd = 1.8 + Math.random() * 1.6; this.pon('derrapa'); return true;
   }
   m_cornada(dt) { const b = this.bl; if (b && this.tM < 0.22) this.g = acercaAng(this.g, this.haciaBl().a, 8, dt); const f = this.tM > 0.16 && this.tM < 0.34 ? 3 : 0; this.vx = acerca(this.vx, Math.sin(this.g) * f, 14, dt); this.vz = acerca(this.vz, Math.cos(this.g) * f, 14, dt); if (!this.dio && this.tM > 0.27) { this.dio = true; if (b && b.vivo) { const { d, a } = this.haciaBl(); if (d < 1.7 && Math.abs(difAng(this.g, a)) < 0.9 && Math.abs(b.p.y - this.p.y) < 1.1) { const r = b.hiere(this.k.dano * 0.7 * (b === this.J.jug ? this.J.dif.dano : 0.7), this.p, 'golpe', this); if (r === 'parada') { this.aturde(1.8); return; } } } } if (this.tM > 0.62) { this.cdC = 1.4 + Math.random(); this.meta = null; this.pon('mide'); } }
   aturde(s) { this.pon('aturdido'); this.dAt = s; this.vendido = s - 0.1; this.cu.accion = null; this.cu.haz('herido', 0.8); this.suena('chillido', 0.9); }
-  choca() { this.aturde(1.2); this.J.son.toca('cuerpo', { x: this.p.x, y: this.p.y + 0.5, z: this.p.z, vol: 0.8, tono: 1.1 }); }
+  choca() { this.aturde(1.2); this.J.son.toca('bulto', { x: this.p.x, y: this.p.y + 0.5, z: this.p.z, vol: 0.8, tono: 1.1 }); }
   preso() { super.preso(); this.cu.accion = null; this.cu.haz('herido', 0.4); }
 }
 

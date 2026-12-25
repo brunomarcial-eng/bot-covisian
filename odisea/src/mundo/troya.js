@@ -46,7 +46,7 @@ export function levantaTroya(C, horno) {
   function casaTorre(s) { C.caja('sillar', s * 37, -0.5, -3, 8, 12, 10, { r: 0.06, amp: 0.05, sub: 1.6, mundo: true }); almenas(s * 37, -3, 8.2, 10.2, 11.5); }
   // escombros del dintel derribado para meter el caballo
   for (const s of [1, -1]) for (let i = 0; i < 16; i++) { const e = R.entre(0.25, 0.85), q = i < 10; C.caja('sillar', s * R.entre(3.9, 6.6), q ? -0.08 : -0.6, q ? -8.1 - R() * 1.6 : 3.2 + R() * 3, e * 1.3, e * 0.75, e, { giro: R() * 6.28, r: 0.09, amp: 0.03, sub: 0.5, col: e > 0.5 }); }
-  C.viga('madera', [-5.2, 0.18, -8.6], [-10.6, 0.30, -10.6], 0.24, { tinte: OSCURA }); C.col.caja(-7.9, -9.6, 3, 0.25, 0, 0.45, 0.35, { vista: false });
+  C.viga('madera', [-5.2, 0.18, -8.6], [-10.6, 0.30, -10.6], 0.24, { tinte: OSCURA }); C.col.caja(-7.9, -9.6, 3, 0.25, 0, 0.45, 0.35, { vista: false, son: 'madera' });
   // quicialeras y marco
   for (const s of [1, -1]) C.caja('madera', s * 3.52, 0, -2.1, 0.34, 8.7, 0.55, { r: 0.03, veta: 0, tinte: PEZ, sub: 1.2, col: false });
   // escalera de piedra a la muralla (este) y otra derruida (oeste)
@@ -119,7 +119,7 @@ export function levantaTroya(C, horno) {
   carro(7.0, -10.9, 0.0, true); pajar(7.0, -13.3, 1.15, 1.1); T.salto = { x: 7.0, z: -10.9, r: 1.9 };
   mesa(-11.4, -21.8, 0.1); banco(-11.3, -22.8, 0.1); anfora(-11.0, -21.7, 0.45, 0.77); anfora(-14.4, -23.7, 1.1); anfora(-13.8, -24.3, 0.95); tinaja(-14.7, -11.2, 1); cajon(-14.6, -15.2, 1.2, 1.1, 1.2, 0.1); cajon(-14.7, -16.5, 1.0, 0.9, 1.0, -0.1);
   // armero con lanzas y escudos
-  C.viga('madera', [11.5, 0, -14.2], [11.5, 1.5, -14.2], 0.06, { tinte: OSCURA }); C.viga('madera', [11.5, 0, -17.4], [11.5, 1.5, -17.4], 0.06, { tinte: OSCURA }); C.viga('madera', [11.5, 1.35, -17.6], [11.5, 1.35, -14.0], 0.05, { tinte: OSCURA }); C.col.caja(11.6, -15.8, 0.35, 1.8, 0, 1.5, 0, { vista: false });
+  C.viga('madera', [11.5, 0, -14.2], [11.5, 1.5, -14.2], 0.06, { tinte: OSCURA }); C.viga('madera', [11.5, 0, -17.4], [11.5, 1.5, -17.4], 0.06, { tinte: OSCURA }); C.viga('madera', [11.5, 1.35, -17.6], [11.5, 1.35, -14.0], 0.05, { tinte: OSCURA }); C.col.caja(11.6, -15.8, 0.35, 1.8, 0, 1.5, 0, { vista: false, son: 'madera' });
   for (let i = 0; i < 6; i++) { const z = -17 + i * 0.5; C.viga('madera', [11.0, 0, z], [11.58, 2.3, z + R.entre(-0.06, 0.06)], 0.018, { lados: 5 }); C.torno('bronce', 11.58, 2.28, z, [[0.0, 0.0], [0.03, 0.02], [0.035, 0.10], [0, 0.32]], { lados: 4 }); }
   // ------------------------------------------------------------ adarve y torre de la señal
   tea(10.35, 9.0, -5.6, LADO.e, { fuerza: 2.8, radio: 11 }); A.brasAdarve = brasero(29.6, -3.4, { y: 7, fuerza: 3.6, radio: 13 }); anfora(12.2, -2.2, 0.9, 7); cajon(24.4, -2.2, 0.9, 0.8, 0.9, 0.2, 7); cajon(25.4, -2.3, 0.8, 0.7, 0.8, -0.2, 7);
@@ -141,6 +141,6 @@ export function hojasPuerta(Cons, col) {
     for (let i = 0; i < 6; i++) C.caja('madera', -s * (i + 0.5) * w / 6, 0.12, 0, w / 6 - 0.015, h - (i % 2) * 0.05, 0.22, { r: 0.02, veta: 0, tinte: [0.62 + (i % 3) * 0.08, 0.58 + (i % 3) * 0.08, 0.55 + (i % 3) * 0.08], col: false, base: true });
     for (const y of [0.9, 2.7, 4.5, 6.3, 7.9]) { C.caja('madera', -s * w / 2, y, -0.17, w - 0.1, 0.30, 0.14, { r: 0.02, veta: 0, tinte: OSCURA, col: false, base: true }); C.caja('bronce', -s * w / 2, y + 0.03, 0.13, w - 0.04, 0.24, 0.05, { r: 0.012, col: false, base: true }); for (let i = 0; i < 9; i++) for (const c of [0.17, -0.26]) C.torno('bronce', -s * (i + 0.5) * w / 9, y + 0.15, c, [[0.055, 0], [0.045, 0.03], [0, 0.045]], { lados: 8, matriz: new THREE.Matrix4().makeRotationX(c > 0 ? Math.PI / 2 : -Math.PI / 2) }); }
     C.viga('madera', [-s * 0.35, 1.0, -0.20], [-s * (w - 0.3), 6.2, -0.20], 0.11, { tinte: OSCURA });
-    return { s, geos: C.termina(), col: col.caja(s * 3.5 - s * w / 2, -2.1, w / 2, 0.2, 0, h) };
+    return { s, geos: C.termina(), col: col.caja(s * 3.5 - s * w / 2, -2.1, w / 2, 0.2, 0, h, 0, { son: 'madera' }) };
   });
 }

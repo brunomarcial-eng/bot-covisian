@@ -67,12 +67,12 @@ export function construyeCaballo(C) {
     tablazon(sec, { tablas: 11, tramos: 10, hueco: 0.012, largo: 4.6, exp: 2.6, vertical: true, grueso: 0.05 });
     for (const y of [3.3, 1.7]) C.torno('bronce', s * 1.12, y, z + (y > 3 ? k : -0.04), [[y > 3 ? 0.36 : 0.29, 0], [y > 3 ? 0.375 : 0.305, 0.05], [y > 3 ? 0.36 : 0.29, 0.13]], { lados: 16 });
     C.caja('bronce', s * 1.12, P0, z - 0.06, 0.74, 0.26, 0.82, { r: 0.10, talud: 0.1, col: false, sub: 1 }); C.viga('madera', [s * 1.35, P0, z + 1.0], [s * 1.12, 3.0, z + 0.15], 0.075, { tinte: OSC });
-    C.col.caja(s * 1.12, z, 0.34, 0.38, P0, 5.2);
+    C.col.caja(s * 1.12, z, 0.34, 0.38, P0, 5.2, 0, { son: 'madera' });
   };
   for (const s of [-1, 1]) { pata(s, -2.35, true); pata(s, 2.35, false); }
   for (const s of [-1, 1]) { C.caja('madera', s * 1.55, 0.78, 0, 0.42, 0.46, 9.4, { r: 0.04, veta: 2, amp: 0.02, tinte: OSC, base: true, col: false }); C.caja('madera', s * 0.72, 0.80, 0, 0.30, 0.40, 9.0, { r: 0.04, veta: 2, tinte: OSC, base: true, col: false }); }
   for (let i = 0; i < 32; i++) { const z = -4.35 + i * 0.281, v = R.entre(0.6, 1.05); C.caja('madera', R.entre(-0.04, 0.04), 1.17, z, 3.7, 0.07, 0.262, { r: 0.01, veta: 0, tinte: [v, v * 0.95, v * 0.9], base: true, col: false, sub: 1 }); }
-  C.col.caja(0, 0, 1.86, 4.7, 0, 1.24);
+  C.col.caja(0, 0, 1.86, 4.7, 0, 1.24, 0, { son: 'madera' });
   for (const z of [-3.5, -1.15, 1.15, 3.5]) { C.viga('madera', [-2.35, 0.66, z], [2.35, 0.66, z], 0.12, { tinte: PEZ }); for (const s of [-1, 1]) { const M = new THREE.Matrix4().makeRotationZ(Math.PI / 2), r = 0.66; C.torno('madera', s * 2.08, r, z, [[0, -0.20], [0.17, -0.20], [0.17, -0.12], [r - 0.03, -0.12], [r, -0.09], [r, 0.09], [r - 0.03, 0.12], [0.17, 0.12], [0.17, 0.20], [0, 0.20]], { lados: 24, matriz: M, tinte: [0.7, 0.64, 0.6] }); C.caja('madera', s * 2.21, r, z, 0.05, 0.10, r * 1.5, { base: true, col: false, tinte: PEZ, sub: 1 }); } }
   // maromas de arrastre abandonadas
   for (const s of [-1, 1]) { const p = []; for (let i = 0; i < 9; i++) p.push([s * (1.2 + Math.sin(i * 1.3 + s) * 0.7), i ? 0.05 : 0.85, -4.6 - i * 1.1]); C.cuerda('paja', p, 0.05, { tinte: CUERDA, tramos: 60 }); }
@@ -83,8 +83,8 @@ export function construyeCaballo(C) {
 
 // Colisiones del vientre (solo cuando el jugador está dentro)
 export function colisionesVientre(col, x, z) {
-  const Y = SUELO_VIENTRE, h = TRAMPILLA.w / 2, l = [], pon = (a, b, c, d, y0, y1) => l.push(col.caja(x + a, z + b, c, d, y0, y1, 0, { vista: false }));
+  const Y = SUELO_VIENTRE, h = TRAMPILLA.w / 2, l = [], pon = (a, b, c, d, y0, y1) => l.push(col.caja(x + a, z + b, c, d, y0, y1, 0, { vista: false, son: 'madera' }));
   pon(0, -(h + 1.25), 1.2, 1.25, Y - 0.1, Y); pon(0, h + 1.25, 1.2, 1.25, Y - 0.1, Y); pon(-(h + 0.4), 0, 0.4, h, Y - 0.1, Y); pon(h + 0.4, 0, 0.4, h, Y - 0.1, Y);
   for (const s of [-1, 1]) { pon(s * 1.15, 0, 0.36, 3, Y - 0.1, Y + 2.6); pon(0, s * 2.75, 1.4, 0.3, Y - 0.1, Y + 2.6); }
-  const tapa = col.caja(x, z, h, h, Y - 0.1, Y, 0, { vista: false }); return { cajas: l, tapa };
+  const tapa = col.caja(x, z, h, h, Y - 0.1, Y, 0, { vista: false, son: 'madera' }); return { cajas: l, tapa };
 }

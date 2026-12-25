@@ -30,7 +30,7 @@ export function piezas(C, horno, T, R) {
     C.caja('madera', x, 0.62, z, 1.7, 0.10, 2.7, { giro, veta: 2, r: 0.015, base: true, col: false });
     for (const s of [-1, 1]) { const q = P(s * 0.86, 0); C.caja('madera', q[0], 0.68, q[1], 0.07, 0.48, 2.7, { giro, veta: 2, r: 0.01, col: false }); const r = P(s * 1.02, 0.1); rueda(r[0], 0.58, r[1], 0.58, giro); const t = P(s * 0.62, 1.3), u = P(s * 0.5, 3.0); C.viga('madera', [t[0], 0.62, t[1]], [u[0], 0.30, u[1]], 0.05, { tinte: OSCURA }); }
     const fr = P(0, -1.33); C.caja('madera', fr[0], 0.68, fr[1], 1.7, 0.48, 0.07, { giro, veta: 0, r: 0.01, col: false });
-    C.col.caja(x, z, 0.95, 1.4, 0, paja ? 0.9 : 1.1, giro, { vista: false });
+    C.col.caja(x, z, 0.95, 1.4, 0, paja ? 0.9 : 1.1, giro, { vista: false, son: 'madera' });
     if (paja) { C.caja('paja', x, 0.70, z, 1.66, 1.0, 2.6, { giro, r: 0.42, sub: 0.35, amp: 0.13, base: false, col: false }); C.col.caja(x, z, 0.8, 1.25, 0.8, 1.55, giro, { paso: false }); }
   };
   const pajar = (x, z, r, h) => { C.torno('paja', x, 0, z, [[r * 1.12, 0], [r * 1.05, h * 0.25], [r * 0.85, h * 0.6], [r * 0.5, h * 0.9], [0, h]], { lados: 16 }); C.col.caja(x, z, r * 0.75, r * 0.75, 0, h * 0.8, 0.4); };
@@ -42,15 +42,15 @@ export function piezas(C, horno, T, R) {
   const brasero = (x, z, op = {}) => {
     const y = op.y || 0, h = 1.02; C.torno('bronce', x, y + h - 0.12, z, [[0, 0], [0.14, 0.01], [0.27, 0.10], [0.33, 0.22], [0.355, 0.23], [0.34, 0.25], [0.30, 0.22], [0.0, 0.16]], { lados: 16 });
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; C.viga('bronce', [x + Math.cos(a) * 0.32, y, z + Math.sin(a) * 0.32], [x + Math.cos(a) * 0.17, y + h - 0.08, z + Math.sin(a) * 0.17], 0.022, { lados: 6 }); }
-    C.col.caja(x, z, 0.24, 0.24, y, y + h, 0, { vista: false }); return antorcha(x, y + h + 0.24, z, { tam: 0.72, fuerza: 4.6, radio: 15, tipo: 'brasero', ...op });
+    C.col.caja(x, z, 0.24, 0.24, y, y + h, 0, { vista: false, son: 'madera' }); return antorcha(x, y + h + 0.24, z, { tam: 0.72, fuerza: 4.6, radio: 15, tipo: 'brasero', ...op });
   };
   const tea = (x, y, z, giro, op = {}) => { const S = Math.sin(giro), K = Math.cos(giro); C.viga('bronce', [x, y - 0.28, z], [x + 0.20 * S, y - 0.22, z + 0.20 * K], 0.018, { lados: 6 }); C.viga('madera', [x + 0.12 * S, y - 0.55, z + 0.12 * K], [x + 0.24 * S, y, z + 0.24 * K], 0.022, { r2: 0.035, tinte: PEZ, lados: 6 }); return antorcha(x + 0.26 * S, y + 0.10, z + 0.26 * K, { tam: 0.46, ...op }); };
-  const hoguera = (x, z, op = {}) => { for (let i = 0; i < 11; i++) { const a = i / 11 * 6.28; C.caja('sillar', x + Math.cos(a) * 0.72, -0.05, z + Math.sin(a) * 0.72, 0.34, R.entre(0.2, 0.32), 0.28, { giro: -a + 1.57, r: 0.07, col: false, sub: 1 }); } for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + 0.2; C.viga('madera', [x + Math.cos(a) * 0.55, 0.05, z + Math.sin(a) * 0.55], [x - Math.cos(a) * 0.08, 0.50, z - Math.sin(a) * 0.08], 0.055, { tinte: PEZ }); } C.col.caja(x, z, 0.6, 0.6, 0, 0.4, 0, { vista: false }); return antorcha(x, 0.55, z, { tam: 1.15, fuerza: 7.5, radio: 19, tipo: 'hoguera', ...op }); };
+  const hoguera = (x, z, op = {}) => { for (let i = 0; i < 11; i++) { const a = i / 11 * 6.28; C.caja('sillar', x + Math.cos(a) * 0.72, -0.05, z + Math.sin(a) * 0.72, 0.34, R.entre(0.2, 0.32), 0.28, { giro: -a + 1.57, r: 0.07, col: false, sub: 1 }); } for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + 0.2; C.viga('madera', [x + Math.cos(a) * 0.55, 0.05, z + Math.sin(a) * 0.55], [x - Math.cos(a) * 0.08, 0.50, z - Math.sin(a) * 0.08], 0.055, { tinte: PEZ }); } C.col.caja(x, z, 0.6, 0.6, 0, 0.4, 0, { vista: false, son: 'madera' }); return antorcha(x, 0.55, z, { tam: 1.15, fuerza: 7.5, radio: 19, tipo: 'hoguera', ...op }); };
   const columna = (x, z, h, y = 0) => { C.caja('sillar', x, y, z, 0.86, 0.22, 0.86, { r: 0.04, sub: 1 }); C.torno('adobe', x, y + 0.22, z, [[0.255, 0], [0.265, 0.02], [0.36, h - 0.62], [0.37, h - 0.58], [0.50, h - 0.44], [0.52, h - 0.36], [0.46, h - 0.28]], { lados: 18, tinte: [0.62, 0.20, 0.13], radio: 0.33, alto: h }); C.caja('adobe', x, y + h - 0.08, z, 1.06, 0.20, 1.06, { r: 0.03, tinte: [0.16, 0.16, 0.18], sub: 1.2, col: false, base: true }); };
   const toldo = (x, z, giro, w, prof, y, tin) => { // tela tensada con caída
     const K = Math.cos(giro), S = Math.sin(giro), nu = 9, nv = 6, P = (u, v) => { const a = (u - 0.5) * w, b = v * prof, c = y - v * 0.62 - 0.20 * Math.sin(v * Math.PI) * (0.6 + 0.4 * Math.sin(u * 9.4)) + 0.05 * Math.sin(u * 17); return [x + a * K + b * S, c, z - a * S + b * K]; };
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const u0 = i / nu, u1 = (i + 1) / nu, v0 = j / nv, v1 = (j + 1) / nv, e = [w / 2.4, prof / 2.4]; C.cuad('tela', [P(u0, v0), P(u0, v1), P(u1, v1), P(u1, v0)], [[u0 * e[0], v0 * e[1]], [u0 * e[0], v1 * e[1]], [u1 * e[0], v1 * e[1]], [u1 * e[0], v0 * e[1]]], { tinte: tin }); }
-    for (const s of [-0.5, 0.5]) { const q = [x + s * w * 0.98 * K + prof * S, z - s * w * 0.98 * S + prof * K]; C.viga('madera', [q[0], 0, q[1]], [q[0], y - 0.55, q[1]], 0.05, { tinte: OSCURA }); C.col.caja(q[0], q[1], 0.06, 0.06, 0, y - 0.6, 0, { vista: false }); }
+    for (const s of [-0.5, 0.5]) { const q = [x + s * w * 0.98 * K + prof * S, z - s * w * 0.98 * S + prof * K]; C.viga('madera', [q[0], 0, q[1]], [q[0], y - 0.55, q[1]], 0.05, { tinte: OSCURA }); C.col.caja(q[0], q[1], 0.06, 0.06, 0, y - 0.6, 0, { vista: false, son: 'madera' }); }
   };
 
   // ------------------------------------------------------------ casas

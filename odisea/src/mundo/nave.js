@@ -38,4 +38,4 @@ export function seco(nivel) {
 // Punto del casco a popa a media anchura x y altura y (en el espacio de la nave)
 export function popa(x, y) { let m = null, mejor = 1e9; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 30; j++) { const p = P(-0.995 + 0.30 * i / 60, 0.5 + 0.5 * j / 30), d = (Math.abs(p[0] - Math.abs(x)) + Math.abs(p[1] - y)) + 0.02 * p[2]; if (d < mejor) { mejor = d; m = p; } } return [Math.sign(x) * m[0], m[1], m[2]]; }
 // Cajas de colisión siguiendo el casco (z0: posición de la nave, mirando a +z)
-export function cascoCol(col, x, y, z) { const l = []; for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9 * 2 - 1; l.push(col.caja(x, z + t * L2, Math.max(0.16, an(t) - 0.06), L2 / 9 + 0.02, y - 1, y + borda(t) - 0.05, 0, { vista: true, nave: true })); } return l; }
+export function cascoCol(col, x, y, z) { const l = []; for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9 * 2 - 1; l.push(col.caja(x, z + t * L2, Math.max(0.16, an(t) - 0.06), L2 / 9 + 0.02, y - 1, y + borda(t) - 0.05, 0, { vista: true, nave: true, son: 'madera' })); } return l; }
