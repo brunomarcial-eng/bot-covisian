@@ -200,6 +200,9 @@ void RE_Direct_Piel(const in IncidentLight directLight,const in vec3 geometryPos
 #define RE_Direct RE_Direct_Piel
 `;
 
+// La hierba moly tiene sus colores, la lleve quien la lleve
+let MOLY = null;
+export const matMoly = () => (MOLY ||= materialPersonaje({ paleta: { 1: '#0b0908', 4: '#4f7a2a', 7: '#f4f1e6', 9: '#e6c04e' }, detalle: true, manchas: -1 }));
 export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0, lana = false } = {}) {
   const pal = COL.map((c, i) => new THREE.Color(paleta[i] || c)); { const p = pal[0], l = p.r * 0.2126 + p.g * 0.7152 + p.b * 0.0722; p.lerp(new THREE.Color(l, l, l), 0.30).multiplyScalar(1.12); } // tez morena, no anaranjada
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1 });

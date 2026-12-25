@@ -3,13 +3,15 @@
 import { Vientos } from './vientos.js';
 import { Caceria } from './caceria.js';
 import { Embrujo } from './embrujo.js';
+import { Moly } from './moly.js';
 import { Cancion } from '../nucleo/canto.js';
 import { cerco } from '../mundo/eea.js';
 import { limita } from '../nucleo/mates.js';
 
 const TITULO = { 29: ['El gran ciervo', 'Canto séptimo'], 30: ['Mientras ella canta', 'El bosque de las fieras'], 31: ['La flor de los dioses', 'Raíz negra, flor blanca'], 32: ['La copa de oro', 'La casa de Circe'], 33: ['Los que eran hombres', 'Las pocilgas'] };
-const ETAPAS = { 29: Caceria, 30: Embrujo }, CIELO = { 29: 'eea', 30: 'hechizo', 31: 'hechizo', 32: 'hechizo', 33: 'eea' }, ULTIMA = 33;
+const ETAPAS = { 29: Caceria, 30: Embrujo, 31: Moly }, CIELO = { 29: 'eea', 30: 'hechizo', 31: 'hechizo', 32: 'hechizo', 33: 'eea' }, ULTIMA = 33;
 const ESCENA = {};
+const provisional = () => [{ dur: 0.1, paso() { } }];
 
 export class Hechizo extends Vientos {
   get activa() { return this.fase >= 29; }
@@ -25,11 +27,11 @@ export class Hechizo extends Vientos {
   limpia() { this.callada(); cerco.f = null; this.J.lastre = 0; super.limpia(); document.body.classList.remove('despierta'); }
   // La isla como tiene que estar al empezar la misión f, también para las escenas
   decora(f, h = null) {
-    const { J } = this, M = this.mundo, { casa, corral, T } = M; this.fase = f; this.entra(CIELO[f] || 'eea'); this.isla = 0; J.cuerno = false; void h; casa.abre(f > 31 ? 0 : 0); corral.cancela.pon(0); corral.puertas.forEach((q) => q.pon(0)); casa.braseros.forEach((b) => J.horno.enciende(b.luz, true)); if (T.zonas.fogata) J.horno.enciende(T.zonas.fogata.luz, true); if (T.zonas.fogata2) J.horno.enciende(T.zonas.fogata2.luz, f > 29); M.propia.g.velas.visible = false; M.propia.g.remos.visible = false;
+    const { J } = this, M = this.mundo, { casa, corral, T } = M; this.fase = f; this.entra(CIELO[f] || 'eea'); this.isla = 0; J.cuerno = false; void h; casa.abre(f > 31 ? 0 : 0); corral.cancela.pon(0); corral.puertas.forEach((q) => q.pon(0)); casa.braseros.forEach((b) => J.horno.enciende(b.luz, true)); if (T.zonas.fogata) J.horno.enciende(T.zonas.fogata.luz, true); if (T.zonas.fogata2) J.horno.enciende(T.zonas.fogata2.luz, f > 29); M.propia.g.velas.visible = false; M.propia.g.remos.visible = false; M.rodal.g.visible = false;
   }
   ambiente() { const { J } = this; J.ambiente(); J.son.bucle('grillos', 0); J.son.bucle('selva', 0.35); J.son.bucle('multitud', 0); }
   oleaje(p) { return this.et?.oleaje?.(p) ?? limita(0.06 + (p.z - 6) * 0.012, 0.02, 0.6); }
   get etapas() { return ETAPAS; }
-  escena(f) { return ESCENA[f]; }
+  escena(f) { return ESCENA[f] || provisional; }
   get ultima() { return ULTIMA; }
 }

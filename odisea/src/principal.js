@@ -17,6 +17,7 @@ import { cargaCiclope } from './personajes/ciclope.js';
 import { cargaRebano } from './personajes/rebano.js';
 import { cargaSiervos } from './personajes/siervo.js';
 import { cargaRopas } from './personajes/ropas.js';
+import { cargaRopas7 } from './personajes/ropas7.js';
 import { cargaCorceles } from './personajes/corcel.js';
 import { Entrada } from './nucleo/entrada.js';
 import { Sonido } from './nucleo/sonido.js';
@@ -83,7 +84,7 @@ class Juego {
     M.navs = { puerto: new Nav(M.col, -14, 42, -80, 64, 0.5, M.bases), eolia: new Nav(M.col, XE - 26, XE + 26, -22, 34, 0.5, M.bases), mar: new Nav(M.col, XM - 4, XM + 4, -12, 12, 0.4, M.bases) }; for (const q of Object.values(M.navs)) q.construye(); M.nav = M.navs.eolia; avisa(0.98, 'Afinando el rugido'); await this.son.ciclope(); M.raiz.visible = false; this.mundos[6] = M;
   }
   async levantaCirce(avisa) {
-    await Promise.all([cargaFieras(), cargaJabalies(), cargaSiervos()]); const M = await creaCirce(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -47, 43, -121, 55, 0.5, M.bases); avisa(0.94, 'Contando a los hombres'); await new Promise((r) => setTimeout(r));
+    await Promise.all([cargaFieras(), cargaJabalies(), cargaSiervos(), cargaRopas(), cargaRopas7()]); const M = await creaCirce(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -47, 43, -121, 55, 0.5, M.bases); avisa(0.94, 'Contando a los hombres'); await new Promise((r) => setTimeout(r));
     M.casa.abre(1); M.corral.cancela.pon(1); nav.construye(); M.casa.abre(0); M.corral.cancela.pon(0); M.nav = nav; avisa(0.98, 'Escuchando a los lobos'); await this.son.ciclope(); await this.son.fieras(); M.raiz.visible = false; this.mundos[7] = M;
   }
   usaMundo(n) { const M = this.mundos[n]; if (this.M === M) return; this.guion.borra(); this.guion.guerra.sale(); const V = this.M; V.raiz.visible = false; V.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.M = M; M.raiz.visible = true; this.col = M.col; this.horno = M.horno; this.nav = M.nav; this.cielo.mar = M.mar; uMundo.uCueva.value.set(...(M.cueva || [0, 0, 0, 0])); M.fuego.pon(M.llamas); if (this.cielo.actual) this.cielo.aplica(this.cielo.actual); }

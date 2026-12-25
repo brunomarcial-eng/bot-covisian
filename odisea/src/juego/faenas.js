@@ -24,7 +24,7 @@ export class Mano {
 }
 
 // Ritmo del vaivén al cortar: lo comparten la mano y la soga
-export const MACHETE = 0.70, FILO = 0.53, TALA = 1.05, RASCA = 2.5, CUBO = 1.15, VAIVEN = 11.5, vaiven = (t) => Math.sin(t * VAIVEN);
+export const MACHETE = 0.70, FILO = 0.53, TALA = 1.05, RASCA = 2.5, CUBO = 1.15, ESCARBA = 0.62, GOLPE = 0.42, VAIVEN = 11.5, vaiven = (t) => Math.sin(t * VAIVEN);
 // Por dónde pasa la mano y hacia dónde apunta la hoja: arriba, al dar y abajo. De derecha a izquierda, del revés, y en reposo
 const SIEGA = [[[[0.28, 0.10, 0.33], [0.46, 0.86, -0.22]], [[0.09, -0.05, 0.47], [0.02, 0.28, 0.96]], [[-0.15, -0.22, 0.35], [-0.88, -0.26, 0.42]]], [[[-0.07, 0.00, 0.41], [-0.70, 0.70, 0.12]], [[0.06, -0.06, 0.47], [0.02, 0.24, 0.97]], [[0.33, -0.22, 0.33], [0.86, -0.28, 0.42]]], [[0.24, -0.20, 0.34], [0.10, 0.78, 0.55]]];
 const FAENAS = {
@@ -94,6 +94,23 @@ const FAENAS = {
     else { const a = suave(0, 0.26, u), g = suave(0.26, 0.56, u), h = suave(0.72, 1, u), mz = (x, y, z, v) => { const r = x.map((n, i) => mezcla(mezcla(n, y[i], a), z[i], g)); return r.map((n, i) => mezcla(n, v[i], h)); }; m.pon(1, mz([0.27, -0.19, 0.36], [0.36, -0.10, 0.26], [-0.06, -0.16, 0.46], [0.27, -0.19, 0.36]), uni(mz([-0.06, 1, 0.12], [0.85, 0.42, 0.45], [-0.72, -0.05, 0.75], [-0.06, 1, 0.12])), [1, -0.6, -0.3]); }
     m.gesto[1] = 'puno'; m.prop.lanza = true;
   },
+  // Escarbar con el puñal: la punta entra, hace palanca y la izquierda aparta la tierra
+  escarba(m, f, p, t, fin) {
+    const c = m.ojo(f.punto(), 0.54, 0.32), u = (t / ESCARBA) % 1, sube = suave(0, 0.30, u) * (1 - suave(0.34, 0.46, u)), hin = suave(0.36, 0.48, u) * (1 - suave(0.74, 1, u)), pal = suave(0.50, 0.74, u) * (1 - suave(0.80, 1, u)), sale = suave(0, 0.8, fin), en = suave(0, 0.30, t);
+    const D = uni([-0.18 + 0.10 * pal, -0.80 + 0.34 * pal, 0.56 + 0.10 * pal]), L = 0.215 - 0.060 * hin, g = mas(mas(c, D, -L), [0.025 + 0.02 * pal, 0.055 * sube + 0.02 - 0.14 * sale - 0.20 * (1 - en), -0.02 * pal - 0.05 * sale]); m.pon(1, g, D, [1, -0.5, -0.35]); m.gesto[1] = 'puno'; m.prop.punal = true;
+    const v = suave(0.66, 0.92, u) * (1 - suave(0.94, 1, u)), q = [c[0] - 0.095 - 0.085 * v, c[1] + 0.045 - 0.012 * (1 - v) - 0.16 * sale - 0.2 * (1 - en), c[2] - 0.045 - 0.03 * v]; m.pon(0, q, uni([0.78, 0.34, 0.42]), [-1, -0.65, -0.2]); m.gesto[0] = 'cerrada'; m.dobla[0] = 0.55 + 0.25 * v;
+  },
+  // Sacar una raíz de cuajo sin soltarla: la izquierda no abre el puño; la derecha ayuda, y si hace falta empuña la espada y siega lo que se viene encima.
+  // f.punto(): el cuello de la raíz · f.ten(): cuánto se tira · f.arma(): 0 las dos manos en la raíz, 1 la espada en alto · f.tajo(): 0..1 o null · f.lado(): 1 derecha, -1 izquierda · f.fuera(): la raíz ya está en la mano
+  arranca(m, f, p, t) {
+    const c = m.ojo(f.punto(), 0.54, 0.30), q = f.ten(), a = f.arma(), w = f.fuera(), tem = q * q * 0.0055, vi = [tem * Math.sin(t * 41), tem * Math.sin(t * 33 + 1), 0], alza = suave(0, 1, w), L = mas([mezcla(c[0] - 0.006, -0.035, alza), mezcla(c[1] + 0.010, -0.115, alza), mezcla(c[2] - 0.015, 0.40, alza)], vi);
+    const eI = uni([mezcla(0.10, 0.20, alza), 1, mezcla(-0.12, -0.10, alza)]); m.pon(0, L, eI, [-1, -0.75, -0.1]); m.gesto[0] = 'puno'; if (w > 0.02 || f.enMano?.()) m.prop.moly = { c: mas(L, eI, 0.012), o: eI, k: 1.15 };
+    const J = [c[0] + 0.012, c[1] - 0.062, c[2] - 0.010], G = [0.27, -0.155, 0.36], b = suave(0, 1, a), baja = Math.sin(b * PI) * 0.30 + 0.45 * alza, u = f.tajo(), s = f.lado(); let g = J.map((v, i) => mezcla(v, G[i], b)), D = [mezcla(0.06, -0.10, b), mezcla(1, 0.80, b), mezcla(-0.10, 0.58, b)];
+    if (u !== null && u !== undefined) { const A = s > 0 ? [0.12, 0.02, 0.36] : [0.33, 0.06, 0.32], B = s > 0 ? [0.40, -0.10, 0.38] : [-0.02, -0.10, 0.46], dA = s > 0 ? [-0.55, 0.80, 0.30] : [0.55, 0.80, 0.05], dB = s > 0 ? [0.86, 0.25, 0.50] : [-0.86, 0.20, 0.50], e = suave(0, 0.30, u), k = suave(0.28, 0.58, u), z = suave(0.70, 1, u), mz = (x, y, v, o) => x.map((n, i) => mezcla(mezcla(mezcla(n, y[i], e), v[i], k), o[i], z)); g = mz(G, A, B, G); g[2] += 0.07 * Math.sin(k * PI); D = mz([-0.10, 0.80, 0.58], dA, dB, [-0.10, 0.80, 0.58]); D[2] += 0.7 * Math.sin(k * PI); m.prop.estela = u > 0.28 && u < 0.60; }
+    g[1] -= baja; m.pon(1, b < 0.3 ? mas(g, vi) : g, uni(D), [1, -0.55, -0.35]); m.gesto[1] = 'puno'; m.prop.espada = b > 0.5 && alza < 0.5;
+  },
+  // Llamar a una puerta con los nudillos, tres veces
+  llama(m, f, p, t, fin) { const c = m.ojo(f.punto(), 0.56, 0.36), en = suave(0, 0.25, t) * (1 - suave(0, 0.9, fin)), u = (Math.max(0, t - 0.25) / GOLPE) % 1, k = u < 0.55 ? 1 - suave(0, 0.55, u) : suave(0.55, 0.72, u), g = [mezcla(0.24, c[0] + 0.02, en), mezcla(-0.44, c[1], en), mezcla(0.28, c[2] - 0.075 - 0.13 * (1 - k), en)]; m.pon(1, g, uni([-0.25, 0.92, -0.22]), [1, -0.7, -0.25]); m.gesto[1] = 'puno'; },
   // Ahogar una llama con un paño mojado
   sofoca(m, f, p, t, fin) { const c = m.ojo(f.punto(), 0.52, 0.42), u = suave(0, 0.26, t) * (1 - suave(0, 0.9, fin)), ap = suave(0.24, 0.42, t), g = [mezcla(0.26, c[0], u), mezcla(-0.42, c[1] + 0.02 - 0.035 * ap, u), mezcla(0.30, c[2] - 0.02 + 0.02 * ap, u)]; m.pon(1, mas(g, [0.035, -0.035, -0.03]), uni([-0.88, 0.42, -0.05]), [1, -0.7, -0.15]); m.gesto[1] = 'abierta'; m.dobla[1] = 0.80; m.prop.pano = { c: g, o: uni([0.12, 0.35, -1]) }; },
 };

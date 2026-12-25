@@ -64,7 +64,7 @@ export class Jugador {
     if (this.modo === 'cuerda') return this.pasoCuerda(dt, E);
     if (this.modo === 'remate') return this.pasoRemate(dt);
     if (this.modo === 'cogido') return this.pasoCogido(dt, E);
-    if (this.modo === 'guion') { this.ojo = acerca(this.ojo, OJO, 6, dt); this.ladeo = acerca(this.ladeo, 0, 6, dt); return; }
+    if (this.modo === 'guion') { this.ojo = acerca(this.ojo, OJO - (J.enFaena?.f.agacha?.() || 0), 6, dt); this.ladeo = acerca(this.ladeo, 0, 6, dt); return; }
     // ---------------------------------------------------------------- a pie
     const fa = J.uso?.faena; let mx = manda && !fa ? E.mx : 0, my = manda && !fa ? E.my : 0; const emp = Math.hypot(mx, my);
     if (manda && !fa && !J.enFaena?.f.ocupa) this.armas(dt, E); this.lean = acerca(this.lean || 0, J.enFaena?.f?.avance ? J.enFaena.f.avance() : 0, 12, dt);
