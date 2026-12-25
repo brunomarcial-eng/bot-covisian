@@ -3,26 +3,28 @@
 import * as THREE from '../../vendor/three.min.js';
 import { MALLA, HUESOS, BIN } from '../datos/jabali.js';
 import { Bestia, despliega, materialBestia, FASE, acota, suave, mezcla, TAU } from './bestia.js';
-let geos = null;
+let geos = null, geosC = null, HC = null, OC = null;
 export async function cargaJabalies() { geos ||= await despliega(MALLA, BIN, 0.55, 1.05); }
+export async function cargaCerdos() { if (geosC) return; const d = await import('../datos/cerdo.js'); HC = d.HUESOS; OC = d.OJO; geosC = await despliega(d.MALLA, d.BIN, 0.5, 1.0); } // malla propia: tools/cerdo.mjs
 const CAPAS = [['#5a4632', '#1c1510', '#a08560'], ['#4a3b2f', '#15110e', '#8d7a62'], ['#6b4f34', '#231811', '#b0905f'], ['#3d3630', '#120f0d', '#8b8378']];
 const PINTA = `vec4 g=r4(q*5.),p=r4(vec3(q.x*260.,q.y*170.,q.z*62.)),h=r4(q*30.);
  if(mt<.5){ vec3 c=mix(uOsc*1.1,uMan,vCol.g); bas=mix(c*min(ma,1.25),uPun,clamp((ma-1.)*.80+(p.w-.60)*.34,0.,.60)*mix(.35,1.,vCol.g)); bas*=(.70+.48*g.w)*(.80+.36*p.w); gr=p.xyz*vec3(260.,170.,62.)*.00020+h.xyz*30.*.0010; rug=.66; float ba=smoothstep(.55,.06,q.y)*smoothstep(.35,.85,h.w*.6+g.w*.5); bas=mix(bas,vec3(.150,.112,.072),ba*.6); }
  else if(mt<1.5){ bas=vec3(.050,.040,.034)*(.6+.8*p.w); gr=h.xyz*30.*.0008; rug=.42; }
  else if(mt<2.5){ bas=mix(vec3(.090,.058,.050),vec3(.36,.115,.095),smoothstep(.15,.6,vCol.g))*min(ma,1.3)*(.7+.5*h.w); gr=h.xyz*30.*.0011+r4(q*110.).xyz*110.*.00022; rug=mix(.34,.22,vCol.g); }
  else if(mt<3.5){ bas=mix(vec3(.62,.52,.35),vec3(.33,.22,.11),clamp((1.02-ma)*3.2,0.,1.))*(.72+.5*p.w); gr=h.xyz*30.*.0005; rug=.30; }
- else { bas=vec3(.050,.020,.008); rug=.04; }`;
-// Los cerdos de Circe: el mismo cuerpo sin colmillos ni cerdas oscuras, piel rosada con manchas de barro
-const LECHON = `if(mt>2.5&&mt<3.5) discard; vec4 g=r4(q*4.),h=r4(q*30.),p=r4(vec3(q.x*260.,q.y*170.,q.z*62.)),m=r4(vRest*2.3+uSem);
- if(mt<.5){ bas=mix(uMan,uPun,clamp((g.w-.35)*1.3,0.,1.))*(.80+.30*h.w)*(.90+.18*p.w); bas=mix(bas,uOsc,smoothstep(uManc,uManc+.05,m.w)); float ba=smoothstep(.62,.12,q.y)*smoothstep(.30,.62,h.w*.5+g.w*.6); bas=mix(bas,vec3(.115,.080,.050),ba*.85); gr=p.xyz*vec3(260.,170.,62.)*.00010+h.xyz*30.*.0011; rug=mix(.58,.80,ba); }
- else if(mt<1.5){ bas=vec3(.070,.055,.046)*(.6+.8*p.w); gr=h.xyz*30.*.0008; rug=.42; }
- else if(mt<2.5){ bas=mix(vec3(.46,.235,.20),vec3(.50,.17,.15),smoothstep(.15,.6,vCol.g))*mix(1.,min(ma,1.3),.45)*(.7+.5*h.w); gr=h.xyz*30.*.0011; rug=mix(.34,.22,vCol.g); }
- else { bas=vec3(.050,.026,.014); rug=.04; }
+ else { float r=length(q-vec3(.0845,.7469,.6689)-vec3(.0137,.0011,.0172)); bas=mix(vec3(.46,.17,.030),vec3(.008,.006,.005),smoothstep(.0112,.0092,r)); bas=mix(bas,vec3(.012,.008,.006),smoothstep(.0185,.0215,r)); rug=.04; }`;
+// Los cerdos de Circe: piel sonrosada con lunares y barro en las patas; vCol.g dice cuánto sonrosa (jeta, orejas por dentro, párpados)
+const LECHON = `vec4 g=r4(q*4.),h=r4(q*30.),p=r4(vec3(q.x*220.,q.y*150.,q.z*70.)),m=r4(vRest*2.1+uSem); float cara=smoothstep(.62,.72,q.z);
+ if(mt<.5){ bas=mix(uMan,uPun,clamp((g.w-.35)*1.3,0.,1.))*(.84+.24*h.w)*(.93+.12*p.w)*mix(1.,min(ma,1.2),.6); float lu=smoothstep(uManc,uManc+.035,m.w-.30*cara); bas=mix(bas,uOsc*(.8+.4*p.w),lu); bas=mix(bas,bas*vec3(1.06,.66,.62),vCol.g*(1.-.7*lu)); float ba=max(smoothstep(.56,.10,q.y)*smoothstep(.30,.56,h.w*.5+g.w*.6),smoothstep(.70,.76,g.w*.6+m.x*.12+h.w*.22)*.7*(1.-cara)); bas=mix(bas,vec3(.120,.084,.054),ba*.85); gr=p.xyz*vec3(220.,150.,70.)*.00007+h.xyz*30.*.0009; rug=mix(.52,.80,ba); }
+ else if(mt<1.5){ bas=mix(vec3(.60,.27,.235),vec3(.46,.15,.135),smoothstep(.15,.6,vCol.g))*min(ma,1.3)*(.75+.4*h.w); gr=h.xyz*30.*.0011; rug=mix(.30,.22,vCol.g); }
+ else if(mt<2.5){ bas=vec3(.085,.066,.054)*(.6+.8*p.w); gr=h.xyz*30.*.0008; rug=.42; }
+ else { float r=length(q-uOjo.xyz-uMira*uOjo.w*.95); bas=mix(vec3(.70,.62,.55),uIri,smoothstep(uOjo.w*1.02,uOjo.w*.90,r)); bas=mix(bas,vec3(.010,.007,.006),smoothstep(uOjo.w*.52,uOjo.w*.42,r)); rug=.05; }
  if(uDes>.001){ float d=mix(.12,.92,uDes)-r4(vRest*4.6+uSem*1.7).w; if(d>0.) discard; float b=smoothstep(-.11,-.01,d); bas=mix(bas,vec3(1.75,1.30,.62),b*.9); }`; // uDes: el hechizo que se deshace a jirones
-const PIARA = [['#c48d78', '#5b4338', '#dcae97', 0.9], ['#c99a84', '#3a2c27', '#e0b8a2', 0.56], ['#b57d68', '#4a342b', '#d0a18b', 0.66], ['#8c6a58', '#2f2521', '#a98570', 0.60]];
+const PIARA = [['#b9775e', '#4b3931', '#d39b82', 0.9, '#6b4a26'], ['#bd836a', '#2f2624', '#d8a68e', 0.60, '#7a5a34'], ['#a96c54', '#4a342b', '#c58d75', 0.68, '#5a3c20'], ['#8d6049', '#352823', '#a97b64', 0.64, '#8a6a3c']];
 export class Jabali extends Bestia {
   constructor(tam = 1, capa = 0, cerdo = false) {
-    const [a, b, c, d] = cerdo ? PIARA[capa % PIARA.length] : CAPAS[capa % CAPAS.length]; super(geos, HUESOS, cerdo ? materialBestia('cerdo', { uMan: { value: new THREE.Color(a) }, uOsc: { value: new THREE.Color(b) }, uPun: { value: new THREE.Color(c) }, uManc: { value: d }, uSem: { value: capa * 3.7 }, uDes: { value: 0 } }, 'uniform vec3 uMan,uOsc,uPun; uniform float uManc,uSem,uDes;', LECHON) : materialBestia('jabali', { uMan: { value: new THREE.Color(a) }, uOsc: { value: new THREE.Color(b) }, uPun: { value: new THREE.Color(c) } }, 'uniform vec3 uMan,uOsc,uPun;', PINTA), 0.55, 1.35);
+    const c = (v) => ({ value: new THREE.Color(v) }), P = cerdo ? PIARA[capa % PIARA.length] : CAPAS[capa % CAPAS.length], u = { uMan: c(P[0]), uOsc: c(P[1]), uPun: c(P[2]) }; if (cerdo) Object.assign(u, { uManc: { value: P[3] }, uIri: c(P[4]), uSem: { value: capa * 3.7 }, uDes: { value: 0 }, uOjo: { value: new THREE.Vector4(...OC) }, uMira: { value: new THREE.Vector3(0.78, 0.05, 0.62).normalize() } });
+    super(cerdo ? geosC : geos, cerdo ? HC : HUESOS, cerdo ? materialBestia('cerdo', u, 'uniform vec3 uMan,uOsc,uPun,uIri,uMira; uniform vec4 uOjo; uniform float uManc,uSem,uDes;', LECHON) : materialBestia('jabali', u, 'uniform vec3 uMan,uOsc,uPun;', PINTA), 0.55, 1.35);
     this.tam = tam; this.raiz.scale.setScalar(tam); this.bocaQ = this.boca = 0; this.cabQ = this.cab = 0; this.giraQ = this.gira = 0; this.oreQ = this.ore = 0; this.accion = null; this.ta = 0; this.caido = 0; this.tCae = 99; this.cojo = 0; this.lado = 1; this.paso(0, 0);
   }
   haz(n, vel = 1) { this.accion = n; this.ta = 0; this.vel = vel; }

@@ -13,7 +13,7 @@ import { XE, XM } from './mundo/telepilo.js';
 import { Imagen, CALIDADES } from './graficos/imagen.js';
 import { uMundo } from './graficos/materiales.js';
 import { cargaPiezas, uGlobal } from './personajes/modelo.js';
-import { cargaJabalies } from './personajes/jabali.js';
+import { cargaJabalies, cargaCerdos } from './personajes/jabali.js';
 import { cargaCiclope } from './personajes/ciclope.js';
 import { cargaRebano } from './personajes/rebano.js';
 import { cargaSiervos } from './personajes/siervo.js';
@@ -86,7 +86,7 @@ class Juego {
     M.navs = { puerto: new Nav(M.col, -14, 42, -80, 64, 0.5, M.bases), eolia: new Nav(M.col, XE - 26, XE + 26, -22, 34, 0.5, M.bases), mar: new Nav(M.col, XM - 4, XM + 4, -12, 12, 0.4, M.bases) }; for (const q of Object.values(M.navs)) q.construye(); M.nav = M.navs.eolia; avisa(0.98, 'Afinando el rugido'); await this.son.ciclope(); M.raiz.visible = false; this.mundos[6] = M;
   }
   async levantaCirce(avisa) {
-    await Promise.all([cargaFieras(), cargaJabalies(), cargaRebano(true), cargaSiervos(), cargaRopas(), cargaRopas7()]); const M = await creaCirce(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -47, 43, -121, 55, 0.5, M.bases); avisa(0.94, 'Contando a los hombres'); await new Promise((r) => setTimeout(r));
+    await Promise.all([cargaFieras(), cargaJabalies(), cargaCerdos(), cargaRebano(true), cargaSiervos(), cargaRopas(), cargaRopas7()]); const M = await creaCirce(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -47, 43, -121, 55, 0.5, M.bases); avisa(0.94, 'Contando a los hombres'); await new Promise((r) => setTimeout(r));
     M.casa.abre(1); M.corral.cancela.pon(1); nav.construye(); M.casa.abre(0); M.corral.cancela.pon(0); M.nav = nav; avisa(0.98, 'Escuchando a los lobos'); await this.son.ciclope(); await this.son.fieras(); M.raiz.visible = false; this.mundos[7] = M;
   }
   async levantaHades(avisa) {

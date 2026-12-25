@@ -51,7 +51,7 @@ const PINTA_M = `vec4 g=r4(q*5.),h=r4(q*30.),p=r4(vec3(q.x*300.,q.y*190.,q.z*90.
  else if(mt<1.5){ float me=vCol.g; bas=mix(vec3(.105,.052,.026)*(.6+.8*h.w),vec3(.52,.31,.10),me); met=me; rug=mix(.62,.34,me); gr=h.xyz*30.*mix(.0016,.0005,me); }
  else if(mt<2.5){ bas=mix(vec3(.030,.024,.022),vec3(.40,.105,.090),smoothstep(.15,.6,vCol.g))*min(ma,1.3)*(.7+.5*h.w); gr=h.xyz*30.*.0008; rug=mix(.30,.18,vCol.g); }
  else if(mt<3.5){ bas=mix(vec3(.70,.62,.46),vec3(.34,.24,.13),clamp((1.02-ma)*3.,0.,1.))*(.75+.4*p.w); rug=.26; }
- else { bas=mix(vec3(.30,.13,.025),vec3(.008,.006,.005),smoothstep(.0105,.0085,length(vec2(q.x-uOjo.x,0.)+vec2(0.,length(q-uOjo.xyz-uMira*.012)))) ); rug=.05; }`;
+ else { bas=mix(vec3(.30,.13,.025),vec3(.008,.006,.005),smoothstep(.0085,.0068,length(q-uOjo.xyz-uMira*.0150)) ); rug=.05; }`;
 const FM = { gal: [2.9, 4.0], zanca: 0.42, cabeceo: 0.11, lomo: 0.24, resp: 0.0040, fr: 4.2, echa: 0.30, tumba: 0.125, baja: 0.75, hombro: 0.55, cadera: 0.60, muerde: 0.62, dura: { muerde: 0.72, salta: 1.0, ladra: 0.42, grune: 1.3, herido: 0.45 } };
 export class Mastin extends Cuadrupedo {
   constructor(tam = 1.15, capa = 0) { const [a, b] = CAPAS[capa % CAPAS.length]; super(gM, HM, materialBestia('mastin', { uMan: { value: new THREE.Color(a) }, uOsc: { value: new THREE.Color(b) }, uOjo: { value: new THREE.Vector3(0.0455, 0.8030, 0.5980) }, uMira: { value: new THREE.Vector3(0.45, 0.1, 0.88).normalize() } }, 'uniform vec3 uMan,uOsc,uOjo,uMira;', PINTA_M), 0.5, 1.15); this.monta(tam, FM); }

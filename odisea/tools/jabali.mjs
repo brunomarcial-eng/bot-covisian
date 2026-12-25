@@ -2,17 +2,18 @@
 // Uso: node tools/jabali.mjs   → src/datos/jabali.js
 import { clamp, mix, smooth, smin, smax, elipsoide, capsula, fbm, ruido, gradiente } from './sdf.mjs';
 import { curva, seg, esculpe } from './bestia.mjs';
+import { sistema } from './cuadrupedo.mjs';
 const hyp = Math.hypot, S0 = 0.423, C0 = 0.906, OY = 0.765, OZ = 0.545;
 // ---------------------------------------------------------------- forma; la cabeza mira a +z y el suelo está en y=0
 const plano = (k, f) => (x, y, z) => f(x / k, y, z) * k;
-const tronco = [elipsoide([0, 0.655, 0.12], [0.200, 0.270, 0.35]), elipsoide([0, 0.780, 0.19], [0.128, 0.185, 0.28]), elipsoide([0, 0.640, -0.17], [0.194, 0.236, 0.38]), elipsoide([0, 0.672, -0.40], [0.165, 0.190, 0.235])];
+const tronco = [elipsoide([0, 0.655, 0.12], [0.176, 0.258, 0.35]), elipsoide([0, 0.780, 0.19], [0.114, 0.180, 0.28]), elipsoide([0, 0.640, -0.17], [0.160, 0.206, 0.38]), elipsoide([0, 0.672, -0.40], [0.150, 0.178, 0.235])];
 const cuello = plano(0.84, capsula([0, 0.735, 0.32], [0, 0.735, 0.56], 0.212, 0.158));
 const masas = [[elipsoide([0.132, 0.610, 0.200], [0.074, 0.175, 0.125]), 0.05], [elipsoide([0.128, 0.500, 0.150], [0.056, 0.085, 0.085]), 0.05], [elipsoide([0.104, 0.600, -0.410], [0.086, 0.185, 0.150]), 0.06], [elipsoide([0.090, 0.690, 0.480], [0.080, 0.120, 0.120]), 0.06]];
 // La cabeza se esculpe en su propio sistema: u baja de la nuca a la jeta, v sale por la frente y x es el lado
-const U = (y, z) => (z - OZ) * C0 - (y - OY) * S0, W = (y, z) => (y - OY) * C0 + (z - OZ) * S0, YZ = (u, v) => [OY - S0 * u + C0 * v, OZ + C0 * u + S0 * v];
+const { U, W, YZ } = sistema(OY, OZ, Math.asin(S0), [0.150, 1.42]);
 const FRENTE = curva([[-0.10, 0.070], [-0.03, 0.088], [0.04, 0.089], [0.10, 0.085], [0.17, 0.077], [0.25, 0.069], [0.34, 0.060], [0.43, 0.053], [0.50, 0.050]]), QUIJ = curva([[-0.10, -0.110], [-0.03, -0.150], [0.04, -0.160], [0.10, -0.152], [0.17, -0.136], [0.25, -0.116], [0.34, -0.094], [0.42, -0.073], [0.48, -0.050]]), ANCHA = curva([[-0.10, 0.100], [-0.03, 0.120], [0.04, 0.120], [0.10, 0.105], [0.17, 0.090], [0.25, 0.077], [0.34, 0.067], [0.43, 0.057], [0.50, 0.052]]);
 const elip = (cx, cu, cv, rx, ru, rv, g = 0) => { const c = Math.cos(g), s = Math.sin(g); return (x, u, v) => { const du = u - cu, dv = v - cv, a = (x - cx) / rx, b = (du * c + dv * s) / ru, e = (-du * s + dv * c) / rv, k = Math.sqrt(a * a + b * b + e * e), k1 = Math.sqrt((a / rx) ** 2 + (b / ru) ** 2 + (e / rv) ** 2); return k1 < 1e-9 ? -Math.min(rx, ru, rv) : k * (k - 1) / k1; }; };
-const OJ = [0.0845, 0.120, 0.036], RO = 0.0170, abre = (u, v) => { const a = (u - OJ[1]) * 0.95 - (v - OJ[2]) * 0.31, b = (u - OJ[1]) * 0.31 + (v - OJ[2]) * 0.95, t = clamp(a / 0.0195, -1, 1); return Math.abs(b) - 0.0125 * Math.pow(1 - t * t, 0.72); };
+const OJ = [0.0845, 0.120, 0.036], RO = 0.0215, abre = (u, v) => { const a = (u - OJ[1]) * 0.95 - (v - OJ[2]) * 0.31, b = (u - OJ[1]) * 0.31 + (v - OJ[2]) * 0.95, t = clamp(a / 0.0250, -1, 1); return Math.abs(b) - 0.0165 * Math.pow(1 - t * t, 0.72); };
 const boca = (u) => mix(-0.082, -0.030, smooth(0.12, 0.47, u)) + 0.007 * Math.exp(-(((u - 0.352) / 0.035) ** 2)); // el labio se levanta sobre el colmillo
 const carrillo = elip(0.076, 0.045, -0.060, 0.052, 0.085, 0.080), arco = elip(0.072, 0.075, 0.020, 0.030, 0.070, 0.022, -0.15), orbita = elip(0.070, 0.108, 0.047, 0.026, 0.038, 0.026), naso = elip(0.024, 0.27, 0.036, 0.018, 0.13, 0.014), surco = elip(0.064, 0.270, 0.006, 0.014, 0.090, 0.015), bulto = elip(0.045, 0.352, -0.020, 0.018, 0.034, 0.024), cuenca = elip(0.090, 0.165, 0.022, 0.016, 0.030, 0.016);
 const jeta = (x, u, v) => { const r = Math.pow(Math.pow(Math.abs(x) / 0.0535, 2.4) + Math.pow(Math.abs(v - 0.004) / 0.0470, 2.4), 1 / 2.4); return smax((r - 1) * 0.044, Math.abs(u - 0.507) - 0.0125, 0.012); }, ollar = elip(0.0195, 0.5210, 0.0060, 0.0100, 0.0150, 0.0130, 0.2);
@@ -23,7 +24,7 @@ const entera = (x, u, v) => {
 };
 const corte = (u, v) => Math.max(v - boca(u), 0.122 - u); // negativo: lo que se lleva la mandíbula
 const cabeza = (x, y, z) => { const u = U(y, z), v = W(y, z); if (u < -0.34 || v < -0.36 || v > 0.3) return 0.12; let d = entera(x, u, v); d = smax(d, -(corte(u, v) - 0.0015), 0.005); d = smin(d, jeta(x, u, v), 0.010); d = smax(d, -ollar(x, u, v), 0.004);
-  { const e = hyp(x - OJ[0], u - OJ[1], v - OJ[2]), l = abre(u, v), par = smin(d, e - 0.0198, 0.009); d = smax(par, -Math.max(l, 0.068 - x), 0.0022); d -= 0.0012 * Math.exp(-(((l - 0.0062) / 0.002) ** 2)) * smooth(0.028, 0.018, hyp(u - OJ[1], v - OJ[2])) * smooth(0.055, 0.065, x); } return d; };
+  { const e = hyp(x - OJ[0], u - OJ[1], v - OJ[2]), l = abre(u, v), par = smin(d, e - 0.0245, 0.010); d = smax(par, -Math.max(l, 0.062 - x), 0.0022); d -= 0.0012 * Math.exp(-(((l - 0.0062) / 0.002) ** 2)) * smooth(0.034, 0.023, hyp(u - OJ[1], v - OJ[2])) * smooth(0.055, 0.065, x); } return d; };
 const mandibula = (x, y, z) => { x = Math.abs(x); const u = U(y, z), v = W(y, z); if (u < 0.0 || u > 0.55 || v < -0.25 || v > 0.05) return 0.08; const m = 0.0060 * smooth(0.135, 0.105, u); let d = entera(x + 0.001, u, v) + 0.0015 + m; d = smax(d, v - boca(u) + 0.0018, 0.005); d = smax(smax(d, u - 0.462, 0.016), 0.060 - u, 0.012); d = smax(d, -elip(0, 0.30, boca(0.30) + 0.012, 0.022, 0.15, 0.024)(x, u, v), 0.008); return d; }; // con el hueco de la lengua
 const lengua = (x, y, z) => { const u = U(y, z), v = W(y, z), t = clamp((u - 0.14) / 0.27, 0, 1), c = boca(u) - 0.010 + 0.004 * Math.sin(t * 3); return smax(hyp(x * 0.55, v - c, Math.max(0, 0.14 - u, u - 0.41)) - mix(0.0125, 0.0100, t), -hyp(x, v - c - 0.013) + 0.003, 0.003); };
 const cano = (P, r, dx = 0.008) => { const c = P.slice(1).map((q, i) => { const a = [P[i][0] + dx, ...YZ(P[i][1], P[i][2])], b = [q[0] + dx, ...YZ(q[1], q[2])]; return capsula(a, b, r[i], r[i + 1]); }); return (x, y, z) => { let d = 1e9; for (const f of c) d = smin(d, f(x, y, z), 0.004); return d; }; };

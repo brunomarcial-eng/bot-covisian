@@ -4,7 +4,7 @@ import { appendFileSync } from 'node:fs';
 import { clamp, mix, smooth, smin, smax, elipsoide, capsula, fbm } from './sdf.mjs';
 import { curva, esculpe } from './bestia.mjs';
 import { hyp, sistema, elip, perfil, pata, huesos, repartePesos, siembra, dados } from './cuadrupedo.mjs';
-const { U, W, YZ } = sistema(1.330, 0.590, 0.50);
+const { U, W, YZ } = sistema(1.330, 0.590, 0.50, [0.100, 1.24]);
 const DEL = [[0.092, 0.800, 0.270], [0.104, 0.640, 0.190], [0.092, 0.375, 0.235], [0.092, 0.110, 0.222], [0.092, 0.022, 0.262]], TRAS = [[0.088, 0.800, -0.400], [0.108, 0.610, -0.290], [0.092, 0.395, -0.510], [0.092, 0.112, -0.470], [0.092, 0.022, -0.428]];
 const tronco = [elipsoide([0, 0.770, 0.150], [0.140, 0.205, 0.290]), elipsoide([0, 0.800, -0.120], [0.130, 0.170, 0.320]), elipsoide([0, 0.835, -0.370], [0.122, 0.140, 0.200]), elipsoide([0, 0.890, 0.200], [0.098, 0.120, 0.200])], cuello = capsula([0, 0.900, 0.300], [0, 1.235, 0.520], 0.135, 0.076), papada = capsula([0, 0.790, 0.400], [0, 1.120, 0.545], 0.082, 0.056);
 const masas = [[elipsoide([0.094, 0.780, 0.245], [0.056, 0.140, 0.100]), 0.05], [elipsoide([0.092, 0.755, -0.385], [0.066, 0.165, 0.125]), 0.06], [elipsoide([0.050, 1.010, 0.390], [0.070, 0.120, 0.090]), 0.05]];

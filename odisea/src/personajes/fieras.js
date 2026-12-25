@@ -13,13 +13,13 @@ const PINTA = `vec4 g=r4(q*5.),h=r4(q*30.),p=r4(vec3(q.x*300.,q.y*190.,q.z*90.))
  else if(mt<1.5){ vec4 m=r4(vec3(q.x*90.,q.y*22.,q.z*60.)); bas=mix(uCri*.45,uCri,vCol.g)*min(ma,1.35)*(.55+.75*m.w)*(.8+.35*p.w); gr=m.xyz*vec3(90.,22.,60.)*.00042; rug=.58; }
  else if(mt<2.5){ bas=mix(vec3(.030,.024,.022),vec3(.40,.105,.090),smoothstep(.15,.6,vCol.g))*min(ma,1.3)*(.7+.5*h.w); gr=h.xyz*30.*.0008; rug=mix(.30,.18,vCol.g); }
  else if(mt<3.5){ bas=mix(vec3(.70,.62,.46),vec3(.34,.24,.13),clamp((1.02-ma)*3.,0.,1.))*(.75+.4*p.w); rug=.26; }
- else { float r=length(vec2(q.x-uOjo.x,0.)+vec2(0.,length(q-uOjo.xyz-uMira*uOjo.w*.9))); bas=mix(uIri,vec3(.008,.006,.005),smoothstep(uOjo.w*uPup*1.15,uOjo.w*uPup*.85,r)); bas=mix(bas,vec3(.012,.008,.006),smoothstep(uOjo.w*.86,uOjo.w*.98,r)); gr=vec3(0.); rug=.05; bas+=uIri*uHechizo*smoothstep(uOjo.w*.9,uOjo.w*.5,r)*3.; }`;
+ else { float r=length(q-uOjo.xyz-uMira*uOjo.w*.95); bas=mix(uIri,vec3(.008,.006,.005),smoothstep(uOjo.w*uPup*1.15,uOjo.w*uPup*.85,r)); bas=mix(bas,vec3(.012,.008,.006),smoothstep(uOjo.w*.90,uOjo.w*1.02,r)); gr=vec3(0.); rug=.05; bas+=uIri*uHechizo*smoothstep(uOjo.w*.9,uOjo.w*.5,r)*3.; }`;
 const DECL = 'uniform vec3 uMan,uOsc,uCla,uCri,uIri,uMira; uniform vec4 uOjo; uniform float uPup,uVeta,uHechizo;';
 const C = (c) => ({ value: new THREE.Color(c) });
 const pelaje = (n, { man, osc, cla, cri = '#3a2412', iri, ojo, mira, pup = 0.45, veta = 0.5 }) => materialBestia(n, { uMan: C(man), uOsc: C(osc), uCla: C(cla), uCri: C(cri), uIri: C(iri), uOjo: { value: new THREE.Vector4(...ojo) }, uMira: { value: new THREE.Vector3(...mira).normalize() }, uPup: { value: pup }, uVeta: { value: veta }, uHechizo: { value: 0 } }, DECL, PINTA);
 
 // ---------------------------------------------------------------- lobo
-const LOBOS = [{ man: '#7a6a55', osc: '#26201b', cla: '#c9b998' }, { man: '#6b6660', osc: '#1d1b1b', cla: '#bdb6a8' }, { man: '#8d7350', osc: '#33241a', cla: '#d6c39c' }, { man: '#4d4742', osc: '#12100f', cla: '#8f8576' }];
+const LOBOS = [{ man: '#7a6a55', osc: '#26201b', cla: '#b8a684' }, { man: '#66605a', osc: '#1d1b1b', cla: '#a9a295' }, { man: '#86694a', osc: '#33241a', cla: '#bfa983' }, { man: '#4d4742', osc: '#12100f', cla: '#857b6d' }];
 const FL = { gal: [2.9, 4.0], zanca: 0.44, cabeceo: 0.10, lomo: 0.26, resp: 0.0040, fr: 3.8, echa: 0.33, tumba: 0.115, baja: 0.85, hombro: 0.55, cadera: 0.60, muerde: 0.60, dura: { muerde: 0.66, salta: 0.95, grune: 1.3, aulla: 2.6, sacude: 0.9, frota: 2.4, herido: 0.45 } };
 class Fiera extends Cuadrupedo {
   gesto(n, u, G) {
@@ -37,7 +37,7 @@ class Fiera extends Cuadrupedo {
   orejas(i, a, tic, co, w) { this.hueso(i, -0.25 * co + 0.12 * Math.sin(w + 1) * co - 0.75 * this.ore, a * tic * 0.4, a * (-0.10 * co - 0.35 * this.ore)); }
 }
 export class Lobo extends Fiera {
-  constructor(tam = 1.12, capa = 0) { super(G.lobo.g, G.lobo.h, pelaje('fiera', { ...LOBOS[capa % LOBOS.length], iri: '#e0a02c', ojo: G.lobo.o, mira: [0.52, 0.10, 0.85] }), 0.5, 1.15); this.monta(tam, FL); }
+  constructor(tam = 1.12, capa = 0) { super(G.lobo.g, G.lobo.h, pelaje('fiera', { ...LOBOS[capa % LOBOS.length], iri: '#c4872a', ojo: G.lobo.o, mira: [0.62, 0.05, 0.78], pup: 0.38 }), 0.5, 1.15); this.monta(tam, FL); }
   cola(t, mov, os, kg, w) { const m = this.manso || 0; this.hueso(5, -0.50 * mov * kg - 0.15 * mov + 0.10 * Math.sin(w) * kg - (this.accion ? 0.35 : 0) + 0.15 * this.ore, 0.10 * Math.sin(t * 2.2) * os + 0.35 * m * Math.sin(t * 8), 0); this.hueso(6, -0.25 * mov + 0.15 * Math.sin(w - 1) * kg, 0.14 * Math.sin(t * 2.2 - 1) + 0.35 * m * Math.sin(t * 8 - 0.8), 0); }
 }
 // ---------------------------------------------------------------- león
