@@ -101,7 +101,7 @@ const HACE = {
   odre() { const t = new Taller(); t.torno(CUERO, [[0, -0.122], [0.022, -0.120], [0.042, -0.112], [0.058, -0.094], [0.068, -0.068], [0.071, -0.040], [0.068, -0.010], [0.060, 0.022], [0.046, 0.052], [0.030, 0.076], [0.018, 0.094], [0.014, 0.108], [0.016, 0.126], [0.0, 0.130]], { ey: 0.7, lados: 16, s: 1.1 }); t.torno(HUESO, [[0.012, 0.125], [0.014, 0.15], [0.0, 0.152]], { lados: 8 }); return t.geo(); },
 };
 const geos = {};
-export const geoArma = (n) => geos[n] || (geos[n] = HACE[n]());
+export const geoArma = (n) => geos[n] || (geos[n] = HACE[n]()), sumaArma = (n, f) => { HACE[n] ||= f; };
 // Bases de cada mano: x = dirección del antebrazo, z = eje de lo que se empuña
 const d = AGARRE.map((_, i) => { const s = i ? -1 : 1, d0 = new THREE.Vector3(0.6397 * s, -0.7687, 0).normalize(), x = d0.clone().setZ(-CRUZA).normalize(), z = d0.clone().multiplyScalar(CRUZA).setZ(1).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(AGARRE[i].clone().sub(REPOSO[i ? 10 : 7])); });
 export function cuelga(per, nombre, mano, giro = null) { // mano: 0 izquierda, 1 derecha

@@ -111,6 +111,22 @@ const FAENAS = {
   },
   // Llamar a una puerta con los nudillos, tres veces
   llama(m, f, p, t, fin) { const c = m.ojo(f.punto(), 0.56, 0.36), en = suave(0, 0.25, t) * (1 - suave(0, 0.9, fin)), u = (Math.max(0, t - 0.25) / GOLPE) % 1, k = u < 0.55 ? 1 - suave(0, 0.55, u) : suave(0.55, 0.72, u), g = [mezcla(0.24, c[0] + 0.02, en), mezcla(-0.44, c[1], en), mezcla(0.28, c[2] - 0.075 - 0.13 * (1 - k), en)]; m.pon(1, g, uni([-0.25, 0.92, -0.22]), [1, -0.7, -0.25]); m.gesto[1] = 'puno'; },
+  // Beber de la copa de oro: sube del regazo a los labios y se vuelca despacio
+  brinda(m, f, p, t) {
+    const s = suave(0, 0.24, p) * (1 - suave(0.93, 1, p)), b = suave(0.24, 0.86, p) * (1 - suave(0.92, 0.97, p)), tr = b > 0 ? 0.004 * Math.sin(t * 7.5) : 0, g = [mezcla(0.115, 0.020, s), mezcla(-0.240, -0.145, s) + 0.010 * b + tr, mezcla(0.400, 0.265, s) + 0.004 * Math.sin(t * 1.4)], o = uni([mezcla(-0.10, -0.02, s), mezcla(1, 0.42, b), mezcla(0.05, -0.92, b)]);
+    m.pon(1, g, o, [1, -0.55, -0.1]); m.gesto[1] = 'puno'; m.prop.copa = { c: mas(g, o, 0.064), o, k: 1.05 }; m.pon(0, [-0.16, -0.300, 0.38], uni([0.75, 0.45, 0.35]), [-1, -0.7, 0]); m.gesto[0] = 'cerrada';
+  },
+  // El cambio: la derecha delante de los ojos, volviéndose lo que no es; la izquierda aprieta la hierba. Y al alzarse la vara, la espada
+  muda(m, f, p, t) {
+    const k = f.k(), q = f.aprieta(), z = f.saca(), v = 0.0025 + 0.010 * k, tem = [v * Math.sin(t * 37), v * Math.sin(t * 29 + 1), 0], gi = Math.sin(t * 0.55) * 0.55, a = suave(0, 0.42, z), b = suave(0.36, 1, z), baja = Math.sin(t * 0.9) * 0.012;
+    const D0 = [0.105 + 0.02 * Math.sin(t * 0.7), -0.128 + baja, 0.43], VA = [-0.185, -0.330, 0.27], G = [0.195, -0.168, 0.43], g = D0.map((x, i) => mezcla(mezcla(x + tem[i], VA[i], a), G[i], b)), e = uni([mezcla(mezcla(-0.86 * Math.cos(gi), -0.55, a), -0.30, b), mezcla(mezcla(0.30 + 0.62 * Math.sin(gi), 0.35, a), 0.78, b), mezcla(mezcla(0.26, 0.75, a), 0.52, b)]);
+    g[2] += 0.09 * Math.sin(b * PI); m.pon(1, g, e, [1, -0.95, -0.15]); m.gesto[1] = z > 0.1 ? 'puno' : 'cerrada'; m.prop.espada = z > 0.34; m.prop.estela = z > 0.45 && z < 0.85;
+    const eI = uni([0.34, 0.90, -0.10]), L = [-0.128 + 0.004 * q * Math.sin(t * 47), mezcla(-0.205, -0.46, a) + 0.012 * q, 0.385 - 0.010 * q]; m.pon(0, L, eI, [-1, -0.8, -0.05]); m.gesto[0] = 'puno'; if (z < 0.3) m.prop.moly = { c: mas(L, eI, 0.010), o: eI, k: 1.0 };
+  },
+  // La punta de la espada en el cuello, sin temblar. f.punto(): la garganta
+  cuello(m, f, p, t, fin) {
+    const n = m.ojo(f.punto(), 0.98, 0.55), w = suave(0, 0.42, t) * (1 - suave(0, 0.8, fin)), T = [n[0] + 0.030, n[1] - 0.010, n[2] - 0.055], S = [0.225, -0.175, 0.30], D = uni(T.map((x, i) => x - S[i])), G = T.map((x, i) => x - D[i] * 0.665), R = [0.195, -0.168, 0.43], g = R.map((x, i) => mezcla(x, G[i], w)), e = uni([mezcla(-0.30, D[0], w), mezcla(0.78, D[1], w), mezcla(0.52, D[2], w)]); m.pon(1, g, e, [1, -0.7, -0.3]); m.gesto[1] = 'puno'; m.prop.espada = true; m.pon(0, [-0.24, -0.34, 0.30], uni([0.5, 0.4, 0.75]), [-1, -0.7, 0]); m.gesto[0] = 'cerrada';
+  },
   // Ahogar una llama con un paño mojado
   sofoca(m, f, p, t, fin) { const c = m.ojo(f.punto(), 0.52, 0.42), u = suave(0, 0.26, t) * (1 - suave(0, 0.9, fin)), ap = suave(0.24, 0.42, t), g = [mezcla(0.26, c[0], u), mezcla(-0.42, c[1] + 0.02 - 0.035 * ap, u), mezcla(0.30, c[2] - 0.02 + 0.02 * ap, u)]; m.pon(1, mas(g, [0.035, -0.035, -0.03]), uni([-0.88, 0.42, -0.05]), [1, -0.7, -0.15]); m.gesto[1] = 'abierta'; m.dobla[1] = 0.80; m.prop.pano = { c: g, o: uni([0.12, 0.35, -1]) }; },
 };

@@ -3,7 +3,8 @@ import { limita, acerca } from '../nucleo/mates.js';
 const CLARO = 'rgba(236,227,208,', VERDE = '#9fd67a', NARANJA = '#ffb04a', ROJO = '#ff5a3a';
 const sombra = (c, b = 6) => { c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = b; };
 const lema = (c, t, x, y, a = 0.8) => { c.font = '400 14px Neo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; sombra(c, 5); c.fillStyle = `${CLARO}${a})`; c.fillText(t, x, y); c.textAlign = 'left'; };
-const FIGURA = {
+export const FIGURA = {
+  espada(c) { c.save(); c.rotate(0.785); c.beginPath(); c.moveTo(0, -15); c.lineTo(2.6, -11); c.lineTo(2.2, 5); c.lineTo(-2.2, 5); c.lineTo(-2.6, -11); c.closePath(); c.fill(); c.fillRect(-6, 5, 12, 2.4); c.fillRect(-1.4, 7, 2.8, 7); c.restore(); },
   ciervo(c) { c.beginPath(); c.moveTo(0, 11); c.bezierCurveTo(-5, 8, -5, 1, -3, -2); c.lineTo(3, -2); c.bezierCurveTo(5, 1, 5, 8, 0, 11); c.fill(); c.lineWidth = 1.8; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(2 * s, -2); c.bezierCurveTo(3 * s, -8, 9 * s, -7, 8 * s, -14); c.moveTo(5.4 * s, -7); c.lineTo(3.4 * s, -12); c.moveTo(7.6 * s, -9.4); c.lineTo(12 * s, -11); c.stroke(); } },
   flor(c) { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * 1.047); c.beginPath(); c.ellipse(0, -6, 2.8, 5, 0, 0, 7); c.fill(); c.restore(); } c.fillStyle = '#e8c35a'; c.beginPath(); c.arc(0, 0, 2.4, 0, 7); c.fill(); },
   tarro(c) { c.beginPath(); c.moveTo(-5, -8); c.lineTo(5, -8); c.lineTo(4, -5); c.bezierCurveTo(9, -2, 8, 9, 4, 10); c.lineTo(-4, 10); c.bezierCurveTo(-8, 9, -9, -2, -4, -5); c.closePath(); c.fill(); },

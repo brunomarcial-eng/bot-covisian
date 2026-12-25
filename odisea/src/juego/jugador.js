@@ -190,10 +190,10 @@ export class Jugador {
     if (this.tPide > 0 && J.accionRemate && !this.esq && !(this.at && this.at.t < this.at.d.golpe + 0.05)) { const q = J.accionRemate; this.tPide = 0; this.carga = 0; this.aguante = 0; if (this.arma === 'lanza') { this.cambia('espada'); this.tCambio = 0; } q.haz(); return; }
     this.cubre(E);
     // bloqueo
-    const b = this.arma !== 'arco' && E.mantiene('apuntar') && !this.at && !this.esq && this.res > 0 && this.tCambio <= 0.05; if (b && !this.bloquea) this.tBloq = 0; this.bloquea = b; this.tBloq += dt; if (!b || this.arma !== 'lanza') { this.planta = false; this.tPla = 0; }
+    const M7 = J.manca; if (M7 && M7[1] > 0 && (E.pulsa('atacar') || this.carga > 0)) { this.tPide = this.carga = 0; J.hud.aviso('Esa mano no agarra', 1); } const b = this.arma !== 'arco' && !(M7 && M7[0] > 0) && E.mantiene('apuntar') && !this.at && !this.esq && this.res > 0 && this.tCambio <= 0.05; if (b && !this.bloquea) this.tBloq = 0; this.bloquea = b; this.tBloq += dt; if (!b || this.arma !== 'lanza') { this.planta = false; this.tPla = 0; }
     this.tCub = b ? 0.3 : (this.tCub || 0) - dt; if (this.escudo && this.arma === 'espada' && this.tCub > 0 && !this.at && !this.esq && this.tPide > 0 && (this.tBloq > 0.06 || !b) && this.res > 6) { this.tPide = 0; this.carga = 0; this.ataca('escudazo'); return; }
     if (this.at) { const a = this.at; a.t += dt; if (!a.hecho && a.t >= a.d.golpe) { a.hecho = true; a.d.tiro ? this.arroja() : this.golpea(a.d); } if (this.arma === 'espada') { if (a.t > 0.03 && E.pulsa('atacar')) a.otra = true; if (a.otra && a.t >= a.d.enlaza && this.res > 4) { this.ataca(a.d.sig); return; } } if (this.arma === 'arco') { if (a.t > 0.03 && E.pulsa('atacar')) a.otra = true; if (a.otra && a.t >= a.d.enlaza && this.deCerca()) return; } if (a.t >= a.d.dur) { this.at = null; this.tPide = 0; if (a.d.tiro) this.gastaLanza(); else if (a.n === 'tajo' || a.n === 'reves') { this.sigC = a.d.sig; this.tCad = 0.38; } } return; }
-    if (this.tCambio > 0.05) return; if (this.arma === 'arco') return this.arco(dt, E); if (this.arma === 'lanza') return this.conLanza(dt, E);
+    if (this.tCambio > 0.05) return; if (M7 && this.arma === 'arco' && (M7[0] > 0 || M7[1] > 0)) { this.tirando = false; this.tension = 0; return; } if (this.arma === 'arco') return this.arco(dt, E); if (this.arma === 'lanza') return this.conLanza(dt, E);
     // espada: pulsar = tajo; mantener = golpe cargado
     if (this.esq) return;
     if (this.tPide > 0 && !this.carga && this.res > 4) { this.tPide = 0; this.carga = 1e-3; }
