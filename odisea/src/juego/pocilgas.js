@@ -154,5 +154,5 @@ export class Pocilgas extends Etapa {
   marcas(l, m) {
     const p = this.S.paso_, z = this.M.corral.celdas; if (p === 0) return m(this.circe.p.x, this.circe.p.z, 2.1); if (p === 2) return m(CORRAL.x1 + 1.4, -97, 2.2); if (this.jab.length || this.n > 5) return; const q = this.quien; if (q.zona === 'patio') { if (this.ju.p.x > CORRAL.x1 - 0.5) m(CORRAL.x1, -97, 2.2); return; } const c = z[q.zona]; if (this.M.corral.puertas[q.zona].abierta < 0.5 || hyp(c.x - this.ju.p.x, c.z - this.ju.p.z) > 5.5) l.push({ x: c.px, y: CASA + 1.9, z: c.pz });
   }
-  medidor() { const p = this.S.paso_; if (p !== 1 || this.jab.length || this.n > 5) return null; const tac = this.J.ent.modo === 'tactil'; return { tipo: 'barra', fig: 'tarro', v: this.dosis / DOSIS, tope: (6 - this.n) / DOSIS, color: '#e6cf8c', dy: tac ? 40 : -34 }; }
+  medidor() { const p = this.S.paso_; if (p !== 1 || this.jab.length || this.n > 5) return null; const tac = this.J.ent.modo === 'tactil'; return { tipo: 'barra', fig: 'tarro', v: this.dosis / DOSIS, tope: (6 - this.n) / DOSIS, color: '#e6cf8c', dy: tac ? 0 : -34 }; }
 }

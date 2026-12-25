@@ -100,7 +100,7 @@ export class Copa extends Etapa {
   }
   marcas(l) { const p = this.S.paso_, e = this.ella; if (p === 4 || (p === 3 && e.modo === 'rota')) l.push({ x: e.p.x, y: e.p.y + 2.1, z: e.p.z }); else if (p === 3 && this.r !== 1 && e.modo !== 'humo') l.push({ x: e.p.x, y: e.p.y + 2.35, z: e.p.z, color: '#b06ad8', sec: true }); if (p === 3) for (const g of this.ff) if (g.vivo && g.estado === 'combate' && !g.enPaz) l.push({ x: g.p.x, y: g.ojos() + 0.7, z: g.p.z, color: '#c4553c', sec: true }); }
   medidor() {
-    const p = this.S.paso_, tac = this.J.ent.modo === 'tactil'; if (p === 1 && this.tP > 1.1) return [{ tipo: 'compas', u: ((this.fz % 1) + 1) % 1, fl: this.fl, fig: 'flor' }, { tipo: 'barra', fig: 'mano', v: this.c, tope: TOPE, color: this.c > TOPE ? '#ff5a3a' : '#e8b48c', dy: tac ? 40 : -34, dia: this.c > TOPE ? '' : 'Que no pase de la muñeca' }];
-    if (p === 2 && !this.saca && this.tv > 0.3) return { tipo: 'compas', u: limita((this.tv - 0.3) / 1.75, 0.12, 0.99), fl: 0, fig: 'espada', ya: true }; if (p === 3) return { tipo: 'barra', fig: 'flor', v: this.flor, dy: tac ? 40 : -34 }; return null;
+    const p = this.S.paso_, tac = this.J.ent.modo === 'tactil'; if (p === 1 && this.tP > 1.1) return [{ tipo: 'compas', u: ((this.fz % 1) + 1) % 1, fl: this.fl, fig: 'flor' }, { tipo: 'barra', fig: 'mano', v: this.c, tope: TOPE, color: this.c > TOPE ? '#ff5a3a' : '#e8b48c', dy: tac ? 8 : -34, dia: this.c > TOPE || tac ? '' : 'Que no pase de la muñeca' }];
+    if (p === 2 && !this.saca && this.tv > 0.3) return { tipo: 'compas', u: limita((this.tv - 0.3) / 1.75, 0.12, 0.99), fl: 0, fig: 'espada', ya: true }; if (p === 3) return { tipo: 'barra', fig: 'flor', v: this.flor, dy: tac ? 0 : -34 }; return null;
   }
 }
