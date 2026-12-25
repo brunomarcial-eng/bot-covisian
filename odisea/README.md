@@ -82,6 +82,8 @@ Todo se hace con el botón de las ondas. Al pulsarlo, Odiseo llama a los suyos y
 
 La partida se guarda sola: al empezar cada cinemática y en cada hito de las misiones (una puerta que cae, una oleada rechazada, una soga cortada…). Arriba aparece «Partida guardada». Si caes, o si vuelves otro día y pulsas Continuar, sigues desde ese momento con la vida llena.
 
+A la quinta caída en el mismo punto se retrocede al anterior, siempre dentro del canto, con la vida y los odres llenos. La pantalla de caída lleva la cuenta y avisa antes de la última. Volver a guardar un poco más allá sin haber avanzado no la pone a cero.
+
 El avance se guarda a la vez en el navegador y en la cuenta de Claude de quien juega, así que aguanta aunque el móvil cierre la página, y se puede seguir en otro aparato. Sin cuenta, solo queda en el navegador; la portada lo avisa. Cada canto recuerda su propio último punto y deja ir directamente a cualquiera de sus misiones.
 
 En Opciones hay dos dificultades (Relato y Guerra), sensibilidad, eje vertical, volumen, voces de las cinemáticas (sí o no) y calidad gráfica.
