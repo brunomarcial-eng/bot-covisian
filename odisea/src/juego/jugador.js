@@ -162,7 +162,7 @@ export class Jugador {
   // queda en cola y sale en cuanto el golpe termina. El puñal va al cinto y sale solo, con el mismo botón de atacar, para
   // rematar (por la espalda, desde arriba o ante un vencido) y para cortar sogas. Nunca se pelea con él.
   // La lanza se coge de la arena, se arroja o se planta; si se cambia de arma, queda a los pies y se puede recoger
-  coge() { if (this.arma !== 'lanza') this.antes = this.vuelve ? 'arco' : this.arma; this.cambia('lanza'); const { J } = this; J.son.toca('crujido', { vol: 0.25, tono: 1.6 }); J.son.toca('cuerda', { vol: 0.3, tono: 0.8 }); J.hud.visto('lanza'); J.hud.pista('lanza2'); }
+  coge() { if (this.arma !== 'lanza') this.antes = this.vuelve ? 'arco' : this.arma; this.cambia('lanza'); const { J } = this; J.son.toca('crujido', { vol: 0.25, tono: 1.6 }); J.son.toca('cuerda', { vol: 0.3, tono: 0.8 }); J.hud.visto('lanza'); if (J.carros.length || J.canto !== 6) J.hud.pista('lanza2'); }
   gastaLanza() { this.cambia(this.antes === 'arco' ? 'arco' : 'espada', true); }
   conLanza(dt, E) {
     const { J } = this; if (this.bloquea && this.suelo) { if (!this.planta) { J.son.toca('cuerpo', { vol: 0.35, tono: 1.5 }); J.fx.polvo(this.p.x, this.p.y, this.p.z, 4, 0.5); } this.planta = true; this.tPla += dt; this.alza = 0; return; }

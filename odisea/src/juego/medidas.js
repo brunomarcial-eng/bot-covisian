@@ -14,6 +14,15 @@ const S = {}; // valores suavizados entre fotogramas
 const sua = (k, v, q, dt) => (S[k] = acerca(S[k] ?? v, v, q, dt));
 
 export const MEDIDAS = {
+  // El rey y los cuatro del acantilado: en claro, los que tiran; tachados, los que han caído; en hueco, a los que ya no les llega
+  gigantes(H, c, q, X, Y, w, h) {
+    const t = H.J.ent.modo === 'tactil', y = t ? 52 : 64, p = 30, x0 = X - (q.l.length - 1) * p / 2; sombra(c); q.l.forEach((e, i) => {
+      c.save(); c.translate(x0 + i * p, y); if (!i) c.scale(1.22, 1.22); c.globalAlpha = e === 1 ? 1 : e === 2 ? 0.45 : 0.30; c.fillStyle = c.strokeStyle = e === 1 ? (i ? '#f0dcb8' : ROJO) : '#cfc6b4'; c.lineWidth = 1.6; const d = () => (e === 2 ? c.stroke() : c.fill());
+      c.beginPath(); c.arc(0, -8.4, 3.5, 0, 7); d(); c.beginPath(); c.moveTo(-7, -3.4); c.quadraticCurveTo(0, -6, 7, -3.4); c.lineTo(5.2, 4); c.lineTo(4, 12); c.lineTo(0.9, 12); c.lineTo(0, 6); c.lineTo(-0.9, 12); c.lineTo(-4, 12); c.lineTo(-5.2, 4); c.closePath(); d(); if (!i) { c.beginPath(); c.moveTo(-3.8, -11.4); c.lineTo(-4.4, -16); c.lineTo(-1.8, -13.6); c.lineTo(0, -16.8); c.lineTo(1.8, -13.6); c.lineTo(4.4, -16); c.lineTo(3.8, -11.4); c.closePath(); d(); }
+      if (e === 0) { c.globalAlpha = 0.85; c.strokeStyle = ROJO; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-8, 10); c.lineTo(8, -12); c.stroke(); } c.restore();
+    });
+    if (q.esq) for (let i = 0; i < 3; i++) { const x = X + q.esq * (w * 0.17 + i * 22), yy = h * 0.50; c.globalAlpha = 0.25 + 0.75 * Math.max(0, Math.sin(H.J.t * 9 - i * 1.1)); c.strokeStyle = NARANJA; c.lineWidth = 7; c.beginPath(); c.moveTo(x - q.esq * 9, yy - 17); c.lineTo(x + q.esq * 7, yy); c.lineTo(x - q.esq * 9, yy + 17); c.stroke(); }
+  },
   // Una hoja al viento: la flecha dice hacia dónde va el aire; roja, lleva tu olor al ciervo
   soplo(H, c, q, X, Y, w, h, dt) {
     const y = h * (H.J.ent.modo === 'tactil' ? 0.655 : 0.76), v = limita(q.v), co = v > 0.5 ? ROJO : v > 0.12 ? NARANJA : VERDE; c.translate(X, y); sombra(c); c.lineWidth = 2.4; c.strokeStyle = CLARO + '.30)'; c.beginPath(); c.arc(0, 0, 25, 0, 7); c.stroke(); c.rotate(q.a); c.fillStyle = c.strokeStyle = co; c.lineWidth = 2.6;

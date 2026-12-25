@@ -51,6 +51,7 @@ export class Lestrigon extends Polifemo {
   // ------------------------------------------------------------ daño
   recibe(dano, x, z, op = {}) {
     if (!this.vivo) return; const { J } = this, mio = !op.de; if (this.estado !== 'combate') { this.alProvocar?.(op, dano, x, z); return; }
+    if (op.flecha && this.alFlecha?.(op, dano)) return;
     if (op.flecha) {
       const h = op.cab ? 4 : op.p ? this.cual(op.p) : 1; if (this.modo === 'golpe' && this.ac === 'cicArroja' && !this.hizo && this.pena && h > 2 && h < 11) { this.rocaEncima(mio); return; }
       const q = op.p || this.cabeza(), l = hyp(x - q.x, z - q.z) || 1; J.fx.sangre(q.x, q.y, q.z, (x - q.x) / l * 0.6, 0.4, (z - q.z) / l * 0.6, 9); if (op.lanza) dano *= 1.15; if (this.modo === 'rodilla') { this.enCabeza(dano * (op.cab ? 1 : 0.6), mio); return; } this.gasta(dano * (op.cab ? 0.40 : 0.60), mio); return;
