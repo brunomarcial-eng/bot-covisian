@@ -145,6 +145,7 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 - `src/mundo/telepilo.js`, `puerto.js`, `eolia.js`, `altamar.js`, `oceano.js`, `playa.js`, `nave.js` y `odre.js`: los tres sitios del canto sexto, el mar que se mueve de verdad y las naves; `src/graficos/viento.js`, `vela.js` y `olaza.js`: rachas, remolinos, el odre, la vela y las olas grandes.
 - `src/juego/hechizo.js` lleva el canto séptimo y reparte sus cinco misiones: `caceria.js`, `embrujo.js`, `moly.js`, `copa.js` y `pocilgas.js`; `manada.js` son los lobos, los leones, el ciervo y los cerdos, `maga.js`, Circe y sus hechizos, `src/nucleo/canto.js`, su canción sin letra, y `cine7.js`, las cinemáticas. El escenario está en `src/mundo/eea.js` y `circe.js`.
 - `src/datos/lobo.js`, `leon.js` y `ciervo.js`: se esculpen con `tools/fiera.mjs`, `lobo.mjs`, `leon.mjs` y `ciervo.mjs`.
+- `src/datos/cerdo.js`: el cerdo doméstico de la piara, con malla propia (`tools/cerdo.mjs`). El `sistema` de `tools/cuadrupedo.mjs` admite acortar el hocico de un animal sin tocar lo ya esculpido.
 - `src/juego/laureles.js`: los retos de cada canto, los laureles y los dones, con todos sus números.
 - `tools/prueba.mjs`: juega partidas completas sola, usando solo los controles. `node tools/prueba.mjs guerra 4 7` empieza en el canto segundo con la semilla 7; las zonas son las fases 4 a 8, las del canto tercero, 9 a 13, las del cuarto, 14 a 18, las del quinto, 19 a 23, las del sexto, 24 a 28, y las del séptimo, 29 a 33.
 
