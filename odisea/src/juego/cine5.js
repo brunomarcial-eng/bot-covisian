@@ -16,7 +16,7 @@ const PI = Math.PI, az = (k) => (Math.random() - 0.5) * k, _v = new THREE.Vector
 const reparto = (J, S) => {
   let G = [], C = [], P = null; const R = {
     pon: (m, o) => { const f = new Figurante(J, m, { y: o.padre ? o.y : S.suelo(o.x, o.z), ...o }); G.push(f); return f; },
-    ciclope: (o) => { R.sinCiclope(); if (S.pol) S.pol.per.raiz.visible = false; P = new Polifemo(J, o); if (!P.mo) P.mo = { g: P.g }; P.posa(o.pose, { g: o.g }); P.callado = true; J.gigante = P; return P; }, get P() { return P; },
+    ciclope: (o) => { R.sinCiclope(); if (S.pol) S.pol.per.raiz.visible = false; P = new Polifemo(J, o); if (!P.mo) P.mo = { g: P.g }; P.posa(o.pose, { g: o.g }); P.callado = true; P.ani.actua('gigante'); J.gigante = P; return P; }, get P() { return P; },
     res: (o) => { const r = new Res(J, o); C.push(r); return r; },
     sinCiclope: () => { P?.quita(); P = J.gigante = null; }, paso: (dt) => { P?.paso(dt); for (const r of C) r.paso(dt); },
     quita: () => { G.forEach((g) => g.quita()); G = []; C.forEach((r) => r.quita()); C = []; R.sinCiclope(); if (S.pol?.per?.raiz) S.pol.per.raiz.visible = true; } }; return R;

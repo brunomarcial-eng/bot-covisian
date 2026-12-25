@@ -14,7 +14,7 @@ const PI = Math.PI, az = (k) => (Math.random() - 0.5) * k, e01 = (u) => suave(0,
 const reparto = (J, S) => {
   let G = [], C = []; oculta(J, true); S.limpia(); S.barre(); J.saltable = true; const R = {
     pon: (m, o) => { const f = new Figurante(J, m, { y: o.padre ? o.y : S.suelo(o.x, o.z), ...o }); if (o.h !== undefined) { f.p.y = o.h; f.coloca(); } G.push(f); return f; },
-    gigante: (m, o) => { const q = m === 'antifates' ? new Antifates(J, o) : new Lestrigon(J, { modelo: m, ...o }); q.p.y = o.h ?? S.suelo(o.x, o.z); q.coloca(); q.posa(o.pose || 'libre', { g: o.g }); q.callado = o.callado; q.aire = o; C.push(q); return q; },
+    gigante: (m, o) => { const q = m === 'antifates' ? new Antifates(J, o) : new Lestrigon(J, { modelo: m, ...o }); q.p.y = o.h ?? S.suelo(o.x, o.z); q.coloca(); q.posa(o.pose || 'libre', { g: o.g }); q.callado = o.callado; q.aire = o; q.ani.actua('gigante'); C.push(q); return q; },
     mia: (o) => { C.push(o); return o; }, paso: (dt) => { for (const q of C) if (q.golpea) q.paso(dt); }, quita: () => { G.forEach((g) => g.quita()); G = []; C.forEach((q) => q.quita()); C = []; } }; return R;
 };
 const luz = (J, x, y, z, f, c = [1, 0.80, 0.60]) => { const l = { x, y, z, f, c, on: true, dia: true }; J.lucesDin.push(l); return l; }, apaga = (J, l) => { const i = J.lucesDin.indexOf(l); if (i >= 0) J.lucesDin.splice(i, 1); };

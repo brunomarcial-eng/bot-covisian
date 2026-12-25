@@ -20,7 +20,7 @@ export class Copa extends Etapa {
     this.ella = S.nace([{ tipo: 'circe', x: ELLA[0], z: ELLA[1], y: CASA, g: -PI / 2, clave: 'circe', suelta: (q) => this.suelta(q), enlaza: () => this.enlaza(), rompe: () => this.rompe(), rehecha: () => this.rehecha(), cede: () => this.cede(), acosa: () => this.acosa(), suelo_: () => this.piso(), fuerza: () => (this.r ? 65 : 100) }])[0]; const e = this.ella; e.control = (g, dt) => { const ju = this.ju; g.g = acercaAng(g.g, Math.atan2(ju.p.x - g.p.x, ju.p.z - g.p.z), 4, dt); g.ani.foco = g.foM; };
     this.luz = { x: -5.2, y: CASA + 2.1, z: -109.3, f: 2.6, c: [1, 0.80, 0.56], on: true, dia: true }; J.lucesDin.push(this.luz);
     this.mia({ quita: () => { const n = J.lucesDin.indexOf(this.luz); if (n >= 0) J.lucesDin.splice(n, 1); for (const o of [...this.rayos, ...this.lazos]) o.quita(); J.muda = null; J.manca = null; J.mareo = 0; J.jefe = null; this.levanta(); } });
-    if (p < 3) { this.sienta(); e.ani.postura('damaCopa'); if (!p) { this.dice('ini', 'Bebe, extranjero. Lo he mezclado yo misma.', 2.8); J.hud.pista('bebe7', true); } else { e.ani.postura('maga'); this.c = 0.02; J.hud.pista('late7', true); } J.son.estado('tension'); }
+    if (p < 3) { this.sienta(); e.ani.postura('dama'); if (!p) { this.dice('ini', 'Bebe, extranjero. Lo he mezclado yo misma.', 2.8); J.hud.pista('bebe7', true); } else { e.ani.postura('dama'); this.c = 0.02; J.hud.pista('late7', true); } J.son.estado('tension'); }
     else this.pelea(true);
   }
   // Circe habla, y mueve los labios
@@ -31,7 +31,7 @@ export class Copa extends Etapa {
   asiento(dt) { const ju = this.ju; this.P.t = this.t; ju.p.x = SILLA[0] + 1.0 * suave(0.45, 1, this.z); ju.p.z = SILLA[1]; ju.p.y = CASA; ju.v.x = ju.v.z = 0; ju.g += difAng(ju.g, SILLA[2] + limita(difAng(SILLA[2], ju.g), -0.75, 0.75)) * Math.min(1, dt * 6); ju.cab = acerca(ju.cab, limita(ju.cab, -0.52, 0.42), 5, dt); }
   bebe(dt) {
     const { J, S } = this, si = J.ent.mantiene('usar') && !J.bloqueo; S.accion = { texto: 'Beber' }; J.usando = si; const v = this.beb; this.beb = limita(v + (si ? dt / 2.7 : v > 0.03 ? -dt / 2.2 : 0)); this.P.p = 0.92 * this.beb; if (si && this.beb > 0.3 && Math.floor(this.beb * 6) !== Math.floor(v * 6)) J.son.toca('trago', { vol: 0.5, tono: 0.95 + az(0.1) });
-    if (this.beb < 1) return; J.usando = false; S.accion = null; J.son.toca('caldero', { vol: 0.35, tono: 1.7 }); this.ella.ani.postura('maga'); J.jug.tiembla(0.05); this.logra('la hierba', { p: 1 }); S.pasa(1); this.dice('ya', 'Así. Hasta el fondo.', 2.0); J.hud.pista('late7', true);
+    if (this.beb < 1) return; J.usando = false; S.accion = null; J.son.toca('caldero', { vol: 0.35, tono: 1.7 }); this.ella.ani.postura('dama'); J.jug.tiembla(0.05); this.logra('la hierba', { p: 1 }); S.pasa(1); this.dice('ya', 'Así. Hasta el fondo.', 2.0); J.hud.pista('late7', true);
   }
   // ------------------------------------------------------------ el cambio: al compás del corazón, la hierba en el puño
   cambio(dt) {

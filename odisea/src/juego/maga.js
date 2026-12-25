@@ -69,12 +69,12 @@ let GEO_L = null;
 // ------------------------------------------------------------------ ella
 // modo: escena (la mueve la misión), quieta, conjura, teje, humo, rota
 export class Maga extends Guardia {
-  constructor(J, op) { super(J, { tipo: 'circe', ...op }); this.nombre = 'Circe'; this.titulo = 'Circe'; this.vara = cuelga(this.per, 'vara', 1); this.ani.puedeCaer = false; this.minVida = 1; this.modo = 'escena'; this.estado = 'guion'; this.tM = 0; this.ronda = 0; this.golpesR = 0; this.cdA = 1.2; this.nR = 0; this.veo = 1; this.luzV = { x: 0, y: 0, z: 0, f: 0, c: [0.85, 0.5, 1.0], on: true, dia: true }; J.lucesDin.push(this.luzV); this.foM = { x: 0, y: 0, z: 0 }; }
+  constructor(J, op) { super(J, { tipo: 'circe', ...op }); this.nombre = 'Circe'; this.titulo = 'Circe'; this.vara = cuelga(this.per, 'vara', 1); this.ani.puedeCaer = false; this.minVida = 1; this.modo = 'escena'; this.ani.actua('dama'); this.estado = 'guion'; this.tM = 0; this.ronda = 0; this.golpesR = 0; this.cdA = 1.2; this.nR = 0; this.veo = 1; this.luzV = { x: 0, y: 0, z: 0, f: 0, c: [0.85, 0.5, 1.0], on: true, dia: true }; J.lucesDin.push(this.luzV); this.foM = { x: 0, y: 0, z: 0 }; }
   di() { } oye() { } ve() { return 1; } alerta() { } despierta() { } preso() { } rematado() { } turno() { return false; }
   get vendido() { return 0; } set vendido(v) { void v; }
   pecho() { return { x: this.p.x, y: this.p.y + (this.modo === 'rota' ? 0.85 : 1.22), z: this.p.z }; }
   punta() { const m = this.vara.matrix.elements, s = Math.sin(this.g), k = Math.cos(this.g), e = this.k.paso, x = m[12] + m[8] * 0.72, y = m[13] + m[9] * 0.72, z = m[14] + m[10] * 0.72; return { x: this.p.x + (x * k + z * s) * e, y: this.p.y + y * e, z: this.p.z + (-x * s + z * k) * e }; }
-  pon(m) { this.modo = m; this.tM = 0; this.hecho = false; }
+  pon(m) { this.modo = m; this.tM = 0; this.hecho = false; this.ani.actua(m === 'escena' ? 'dama' : null); }
   quita() { const n = this.J.lucesDin.indexOf(this.luzV); if (n >= 0) this.J.lucesDin.splice(n, 1); super.quita(); }
   // En humo de colores a otro sitio de la sala
   vete(x, z, alLlegar = null) { if (this.modo === 'humo') return; const { J, p } = this; this.va = [x, z, alLlegar]; this.ani.para(); this.pon('humo'); brilla(J, p.x, p.y + 1.0, p.z, 70, 1.0, 0.32, 0.8); J.son.toca('apagar', { x: p.x, y: p.y + 1, z: p.z, vol: 1, tono: 0.8 }); J.son.toca('silbido', { x: p.x, y: p.y + 1, z: p.z, vol: 0.5, tono: 0.6 }); }

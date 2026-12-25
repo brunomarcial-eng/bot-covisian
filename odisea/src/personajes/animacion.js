@@ -107,11 +107,13 @@ const PAPEL = {
   hombre: { esta: ['tEspera', 'tBus', 'tFuerte', 'tQuieta'], habla: ['tCharla', 'tCharla2'], brio: [0.9, 0.55] },
   dama: { esta: ['tDama'], habla: ['tCharla'], brio: [0.75] },
   sereno: { esta: ['tQuieta'], habla: ['tCharla'], brio: [0.7] },
-}, DEPIE = { libre: [1, 1], espada: [1, 1], lanza: [1, 0], arco: [0, 1], tea: [0, 1], dama: [1, 0], damaCopa: [0, 0], ofrece: [0, 0], tiende: [0, 0] }, HOJA = [0.06, -0.74, 0.66];
+  gigante: { esta: ['tQuieta', 'tFuerte'], habla: ['tCharla', 'tCharla2'], brio: [0.9, 0.6], ritmo: 0.72 },
+}, DEPIE = { libre: [1, 1], espada: [1, 1], lanza: [1, 0], arco: [0, 1], tea: [0, 1], dama: [1, 0], damaCopa: [0, 0], brinda: [0, 0], ofrece: [0, 0], tiende: [0, 0], cicAnda: [1, 1], cicCaza: [1, 1] }, HOJA = [0.06, -0.74, 0.66];
 for (const k in PAPEL) for (const q of ['esta', 'habla']) PAPEL[k][q] = PAPEL[k][q].map((n) => CLIP[n]);
 Object.assign(POSTURAS, {
   // Con la vara: la mano a la altura de la cadera y la caña apoyada en el hombro. Con la copa: las dos manos al talle, los codos pegados
   dama: pose({ md: [-0.215, -0.300, 0.190], wd: [-0.10, 0.97, -0.10], pd: [-0.45, -0.25, -1], mi: [0.20, -0.42, 0.12] }),
+  brinda: pose({ er: [0.05, 0, 0], pr: [0.06, 0, 0], hr: [0.03, 0, 0.03], md: [-0.030, -0.110, 0.400], wd: [0.02, 1, 0.02], pd: [-0.65, -0.75, -0.30], mi: [0.032, -0.085, 0.410], wi: [-0.10, 0.98, 0.10], pi: [0.65, -0.75, -0.30] }),
   damaCopa: pose({ er: [0.02, 0, 0], pr: [0.02, 0, 0], md: [-0.030, -0.185, 0.290], wd: [0.02, 1, 0.04], pd: [-0.70, -0.65, -0.45], mi: [0.032, -0.160, 0.300], wi: [-0.10, 0.98, 0.12], pi: [0.70, -0.65, -0.45] }),
 });
 // Lo que decae al cambiar de una fuente a otra: caderas despacio, brazos más vivos
@@ -137,11 +139,12 @@ export class Animador {
   // Encaja un golpe que empuja hacia (x, z) en el espacio del personaje.
   impulso(x, z, f = 1) { const v = this.impV; this.hayImp = true; v[OFS.pr] += z * 5.2 * f; v[OFS.pr + 2] -= x * 5.0 * f; v[OFS.er] += z * 3.0 * f; v[OFS.er + 2] -= x * 3.0 * f; v[OFS.er + 1] += (Math.random() - 0.5) * 5 * f; v[OFS.hr] -= z * 7 * f; v[OFS.hr + 2] += x * 6 * f; v[OFS.cad] += x * 0.9 * f; v[OFS.cad + 2] += z * 0.9 * f; v[OFS.cad + 1] -= 0.5 * f; for (const m of ['mi', 'md']) { v[OFS[m]] -= x * 1.6 * f; v[OFS[m] + 1] += 0.7 * f; v[OFS[m] + 2] -= z * 1.8 * f; } this.par = 1.6; this.grito = Math.max(this.grito, 0.25); }
   // Papel de escena: qué persona real presta el cuerpo. n: 'hombre', 'dama', 'sereno' o nada
-  actua(n) { const q = PAPEL[n]; if (!q) { this.papel = null; return; } const i = Math.floor(Math.random() * q.esta.length), j = Math.floor(Math.random() * q.habla.length); this.papel = { esta: q.esta[i], habla: q.habla[j], brio: q.brio[j], ritmo: 0.92 + 0.14 * Math.random(), espejo: Math.random() < 0.5 && n !== 'dama', t: Math.random() * 40, tH: 0, kH: 0, k: 0 }; }
+  actua(n) { const q = PAPEL[n]; if (!q) { this.papel = null; return; } const i = Math.floor(Math.random() * q.esta.length), j = Math.floor(Math.random() * q.habla.length); this.papel = { esta: q.esta[i], habla: q.habla[j], brio: q.brio[j], ritmo: (q.ritmo || 1) * (0.92 + 0.14 * Math.random()), espejo: Math.random() < 0.5 && n !== 'dama', t: Math.random() * 40, tH: 0, kH: 0, k: 0 }; }
   encarna(P, dt, calma, A) {
     const O = OFS, R = this.papel, D = DEPIE[this.nomPos]; R.t += dt * R.ritmo; R.k = acerca(R.k, D && !A ? 1 : 0, 4, dt); const w = R.k * calma; if (w < 0.01 || !D) return w; const C = R.esta; lee(_c, C, R.t * C.fps, true); _l.set(_c);
     if (this.tHabla > 0.35) { if (R.kH < 0.02) R.tH = Math.random() * R.habla.dur; R.sube = acerca(R.sube || 0, 1, 3, dt); } else R.sube = acerca(R.sube || 0, 0, 3, dt); R.kH = acerca(R.kH, R.sube, 3.2, dt); if (R.kH > 0.01) { R.tH += dt * R.ritmo; const H = R.habla, h = R.kH * R.brio; lee(_d, H, R.tH * H.fps, true); for (let k = 0; k < O.ti; k++) _c[k] += (_d[k] - _c[k]) * h; }
     if (R.espejo) { refleja(_c, _c); refleja(_l, _l); } const me = C.me, z = R.espejo ? -1 : 1;
+    for (const [X, l] of [[_c, -0.10], [_l, -0.40]]) for (const m of [O.mi, O.md]) if (X[m + 1] > l) X[m + 1] = l + (X[m + 1] - l) * 0.3; // ni manotazos por encima del hombro ni espadas delante de la cara
     for (const k of [O.cad, O.cr, O.er, O.pr]) for (let c = 0; c < 3; c++) P[k + c] += (_c[k + c] - P[k + c]) * w; const kc = w * (this.foco ? 0.25 : 0.75); for (const k of [O.kr, O.hr]) for (let c = 0; c < 3; c++) P[k + c] += (_c[k + c] - me[k + c] * (c ? z : 1)) * kc;
     for (let i = 0; i < 2; i++) { let a = D[i], hoja = false; if (this.per.armas) for (const q of this.per.armas) if (q.userData.mano === i && q.visible && !q.userData.suelta) { const n = q.userData.nombre; if (n === 'espada' || n === 'venablo') hoja = true; else if (this.nomPos !== 'arco') a = 0; } const m = i ? O.md : O.mi, u = i ? O.wd : O.wi, p = i ? O.pd : O.pi, l = i ? -1 : 1;
       const Z = hoja ? _l : _c; if (a) for (let c = 0; c < 3; c++) { P[m + c] += (Z[m + c] - P[m + c]) * w; P[p + c] += (Z[p + c] - P[p + c]) * w; P[u + c] += ((hoja ? HOJA[c] * (c ? 1 : -l) : Z[u + c]) - P[u + c]) * w; } // con un arma en la mano no se acciona

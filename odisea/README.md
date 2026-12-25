@@ -156,7 +156,7 @@ Los cuerpos parten de la malla base de MakeHuman, publicada como dominio públic
 
 Las manos de Odiseo y las caras parten de [MHR](https://github.com/facebookresearch/MHR), de Meta (licencia Apache 2.0, copia en `vendor/MHR.LICENSE.txt`), y están modificadas; el proceso está en `tools/piel/LEEME.md`. Ninguna cara representa a una persona real.
 
-Movimiento: parte de los clips viene de [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0 1.0) y parte de la base de captura de movimiento de Carnegie Mellon, de uso libre. *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
+Movimiento: parte de los clips viene de [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0 1.0) y parte de la base de captura de movimiento de Carnegie Mellon, de uso libre. *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.* En las cinemáticas, quien espera, escucha o habla (personas y gigantes) lleva tomas largas de esa misma captura, de cuerpo entero (`tools/movimiento.json`, tipo `toma`; papeles en `src/personajes/animacion.js`).
 
 Voces: son sintéticas y no imitan a ninguna persona. Odiseo, Polifemo, Eolo, Antífates, el heraldo, Circe y Hermes están hechos con [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (código y modelo con licencia Apache-2.0), con gargantas inventadas a partir de una descripción escrita; el narrador y los demás personajes, con [Supertonic 3](https://github.com/supertone-inc/supertonic) (código con licencia MIT, modelo con licencia OpenRAIL-M).
 
