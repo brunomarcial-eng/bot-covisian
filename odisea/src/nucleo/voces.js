@@ -1,7 +1,7 @@
 // Voces grabadas. En las cinemáticas habla todo el mundo, narrador y personajes; jugando no hay ninguna voz,
 // solo subtítulos y sonidos (de eso se encarga «permiso»). Las grabaciones llegan aparte, cuando la portada ya
 // se ve, y se descomprimen al usarlas.
-export const QUIEN = { Odiseo: 'od', Diomedes: 'di', Epeo: 'ep', 'Neoptólemo': 'ne', 'Euríloco': 'eu', Polites: 'po', 'Deífobo': 'de', Menelao: 'me', 'Capitán': 'ca', '': 'na', Troyano: 't1', Centinela: 't3', Eufemo: 'ef', 'Marón': 'ma', Cautivo: 'cu', 'Elpénor': 'el', Polifemo: 'pf', 'Cíclope': 'cc', Eolo: 'eo', Heraldo: 'he', 'Antífates': 'an', Hombre: 'ho' };
+export const QUIEN = { Odiseo: 'od', Diomedes: 'di', Epeo: 'ep', 'Neoptólemo': 'ne', 'Euríloco': 'eu', Polites: 'po', 'Deífobo': 'de', Menelao: 'me', 'Capitán': 'ca', '': 'na', Troyano: 't1', Centinela: 't3', Eufemo: 'ef', 'Marón': 'ma', Cautivo: 'cu', 'Elpénor': 'el', Polifemo: 'pf', 'Cíclope': 'cc', Eolo: 'eo', Heraldo: 'he', 'Antífates': 'an', Hombre: 'ho', Circe: 'ci', Hermes: 'hm' };
 const TOPE = 48; // tomas descomprimidas a la vez en memoria
 
 export class Voces {

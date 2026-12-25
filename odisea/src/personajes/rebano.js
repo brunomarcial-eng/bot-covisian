@@ -2,7 +2,8 @@
 import * as THREE from '../../vendor/three.min.js';
 import { Bestia, despliega, materialBestia, FASE, acota, suave, mezcla, TAU } from './bestia.js';
 let gC = null, HC = null, gM = null, HM = null;
-export async function cargaRebano() { if (gC) return; const [c, m] = await Promise.all([import('../datos/carnero.js'), import('../datos/mastin.js')]); HC = c.HUESOS; HM = m.HUESOS; [gC, gM] = await Promise.all([despliega(c.MALLA, c.BIN, 0.6, 1.05), despliega(m.MALLA, m.BIN, 0.5, 1.05)]); }
+const carneros = async () => { if (gC) return; const c = await import('../datos/carnero.js'), g = await despliega(c.MALLA, c.BIN, 0.6, 1.05); HC = c.HUESOS; gC = g; }, mastines = async () => { if (gM) return; const m = await import('../datos/mastin.js'), g = await despliega(m.MALLA, m.BIN, 0.5, 1.05); HM = m.HUESOS; gM = g; };
+export const cargaRebano = (sinPerros) => Promise.all(sinPerros ? [carneros()] : [carneros(), mastines()]);
 
 // Andar, trotar y correr de un animal de cuatro patas, con la cabeza y las orejas aparte
 export class Cuadrupedo extends Bestia {

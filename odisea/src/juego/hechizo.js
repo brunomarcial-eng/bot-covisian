@@ -6,14 +6,14 @@ import { Embrujo } from './embrujo.js';
 import { Moly } from './moly.js';
 import { Copa } from './copa.js';
 import { Pocilgas } from './pocilgas.js';
+import { suertes, mensajero, umbral, juramento, unAño } from './cine7.js';
 import { Cancion } from '../nucleo/canto.js';
 import { cerco } from '../mundo/eea.js';
 import { limita } from '../nucleo/mates.js';
 
 const TITULO = { 29: ['El gran ciervo', 'Canto séptimo'], 30: ['Mientras ella canta', 'El bosque de las fieras'], 31: ['La flor de los dioses', 'Raíz negra, flor blanca'], 32: ['La copa de oro', 'La casa de Circe'], 33: ['Los que eran hombres', 'Las pocilgas'] };
 const ETAPAS = { 29: Caceria, 30: Embrujo, 31: Moly, 32: Copa, 33: Pocilgas }, CIELO = { 29: 'eea', 30: 'hechizo', 31: 'hechizo', 32: 'hechizo', 33: 'eea' }, ULTIMA = 33;
-const ESCENA = {};
-const provisional = () => [{ dur: 0.1, paso() { } }];
+const ESCENA = { 30: suertes, 31: mensajero, 32: umbral, 33: juramento, 34: unAño };
 
 export class Hechizo extends Vientos {
   get activa() { return this.fase >= 29; }
@@ -34,6 +34,6 @@ export class Hechizo extends Vientos {
   ambiente() { const { J } = this; J.ambiente(); J.son.bucle('grillos', 0); J.son.bucle('selva', 0.35); J.son.bucle('multitud', 0); }
   oleaje(p) { return this.et?.oleaje?.(p) ?? limita(0.06 + (p.z - 6) * 0.012, 0.02, 0.6); }
   get etapas() { return ETAPAS; }
-  escena(f) { return ESCENA[f] || provisional; }
+  escena(f) { return ESCENA[f]; }
   get ultima() { return ULTIMA; }
 }
