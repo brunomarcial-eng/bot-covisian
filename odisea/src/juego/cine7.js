@@ -27,7 +27,7 @@ sumaArma('casco', () => { const t = new Taller(), B = 5, C = 4; t.torno(B, [[0, 
 const reparto = (J, S) => {
   let G = [], C = []; oculta(J, true); S.limpia(); S.barre(); J.saltable = true; const R = {
     pon: (m, o) => { const f = new Figurante(J, m, { y: o.padre ? o.y : S.suelo(o.x, o.z), ...o }); if (o.h !== undefined) { f.p.y = o.h; f.coloca(); } if (o.mira) f.ani.foco = { x: o.mira[0], y: o.mira[1], z: o.mira[2] }; G.push(f); return f; },
-    fiera: (tipo, o) => { const q = new Bravo(J, { tipo, manso: true, capa: 1, ...o }); q.estado = 'guion'; q.control = (b, dt) => { b.vx = acerca(b.vx, 0, 6, dt); b.vz = acerca(b.vz, 0, 6, dt); b.cu.cabQ = o.cab ?? 0; }; C.push(q); return q; },
+    fiera: (tipo, o) => { const q = new Bravo(J, { tipo, manso: true, capa: 1, ...o }); q.estado = 'guion'; q.cu.hechizo = q.cu.manso = 1; q.control = (b, dt) => { b.vx = acerca(b.vx, 0, 6, dt); b.vz = acerca(b.vz, 0, 6, dt); b.cu.cabQ = o.cab ?? 0; }; C.push(q); return q; },
     res: (o) => { const q = new Res(J, o); C.push(q); return q; },
     cosa: (n, x, y, z, k = 1, g = 0) => { const f = new Figurante(J, 'griego', { x, y, z }), m = cuelga(f.per, n, 1); f.per.malla.visible = false; f.per.malla.castShadow = false; m.userData.suelta = true; m.matrix.compose(new THREE.Vector3(), new THREE.Quaternion().setFromEuler(new THREE.Euler(-PI / 2, g, 0, 'YXZ')), new THREE.Vector3(k, k, k)); m.matrixWorldNeedsUpdate = true; f.cosa = m; G.push(f); return f; },
     paso: (dt) => { for (const q of C) q.paso(dt); }, fuera: (f) => { const i = G.indexOf(f); if (i >= 0) { G.splice(i, 1); f.quita(); } },
