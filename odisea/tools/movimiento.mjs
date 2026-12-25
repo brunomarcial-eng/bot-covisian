@@ -45,6 +45,17 @@ function reposo(n, { t0 = 0, t1 = 1e9, fps = 8, s = 0.7, cruce = 1.5 }) {
   return { c: sal, fps: M / (L / 30) };
 }
 
+// ---------------------------------------------------------------- tomas: gente que está, espera o habla, de cuerpo entero y en bucle.
+// Los pasos sueltos se absorben: la cadera va respecto a donde pisa, y el rumbo se sigue despacio. pies: cómo se planta
+function toma(n, { t0 = 0, t1 = 1e9, fps = 10, s = 0.6, cruce = 1.6, baila = 0.7 }) {
+  const S = fuente(n, 30, t0, t1), cs = Array.from({ length: S.n }, (_, i) => S.cuadro(i)), M = S.mapa, lento = (L, sg) => L.map((_, i) => { const a = V(); let t = 0; for (let j = Math.max(0, i - 3 * sg); j <= Math.min(L.length - 1, i + 3 * sg); j += 3) { const w = Math.exp(-((j - i) ** 2) / (2 * sg * sg)); a.addScaledVector(L[j], w); t += w; } return a.multiplyScalar(1 / t); });
+  const pm = lento(cs.map((f) => f.p[M.pie[0]].clone().add(f.p[M.pie[1]]).multiplyScalar(0.5).setY(0)), 24), fr = lento(cs.map((f) => frente(S, f)), 30), P = suaviza(aPoses(S, { rumbo: (k) => -Math.atan2(fr[k].x, fr[k].z), raiz: (k) => pm[k] }).p, s * 3);
+  const cr = Math.min(P.length / 3 | 0, Math.round(cruce * 30)), L = P.length - cr, B = []; for (let i = 0; i < L; i++) { const a = P[i].slice(); if (i < cr) { const u = i / cr, w = u * u * (3 - 2 * u), q = P[L + i]; for (let k = 0; k < TAM; k++) a[k] = q[k] + (a[k] - q[k]) * w; } B.push(a); }
+  const N2 = Math.round(L / 30 * fps), sal = Array.from({ length: N2 }, (_, i) => en([...B, B[0]], i * L / N2)), me = new Float32Array(TAM); for (const q of sal) for (let k = 0; k < TAM; k++) me[k] += q[k] / N2;
+  for (const q of sal) for (const k of [O.cad, O.cad + 1, O.cad + 2]) q[k] = me[k] + (q[k] - me[k]) * baila; const pies = [[me[O.ti], me[O.ti + 2], me[O.ri + 1]], [me[O.td], me[O.td + 2], me[O.rd + 1]]].map((q) => q.map((x) => +x.toFixed(3)));
+  console.log(n, 'toma', (L / 30).toFixed(1) + ' s', N2, 'cuadros', 'pies', JSON.stringify(pies), 'cad', [...me.slice(O.cad, O.cad + 3)].map((x) => x.toFixed(3)).join(','), 'cr', [...me.slice(O.cr, O.cr + 3)].map((x) => x.toFixed(2)).join(',')); return { c: sal, fps: N2 / (L / 30), pies };
+}
+
 // ---------------------------------------------------------------- gestos: t = tiempos en la fuente [empieza, impacto, acaba]
 function gesto(n, { t0 = 0, t1 = 1e9, s = 0, mira = null, espejo = false }) {
   const S = fuente(n, 30, t0, t1), cs = Array.from({ length: S.n }, (_, i) => S.cuadro(i)), F = V(), M = S.mapa, pm = (f) => f.p[M.pie[0]].clone().add(f.p[M.pie[1]]).multiplyScalar(0.5).setY(0), q0 = Math.min(6, S.n >> 2); for (let i = 0; i < q0; i++) F.add(frente(S, cs[i])); const a = pm(cs[0]), b = pm(cs[S.n - 1]), r = /^\d/.test(n) ? (mira ?? -Math.atan2(F.x, F.z)) : 0;
@@ -55,7 +66,7 @@ function gesto(n, { t0 = 0, t1 = 1e9, s = 0, mira = null, espejo = false }) {
 export function refleja(q) { const s = q.slice(), par = (a, b, g) => { for (let k = 0; k < g.length; k++) { s[O[a] + k] = q[O[b] + k] * g[k]; s[O[b] + k] = q[O[a] + k] * g[k]; } }; s[O.cad] *= -1; for (const k of ['cr', 'er', 'pr', 'kr', 'hr']) { s[O[k] + 1] *= -1; s[O[k] + 2] *= -1; } par('mi', 'md', [-1, 1, 1]); par('wi', 'wd', [-1, 1, 1]); par('pi', 'pd', [-1, 1, 1]); par('ti', 'td', [-1, 1, 1]); par('ri', 'rd', [1, -1]); par('qi', 'qd', [-1]); s[O.ho] = q[O.ho + 1]; s[O.ho + 1] = q[O.ho]; return s; }
 
 const LISTA = JSON.parse(fs.readFileSync(new URL('./movimiento.json', import.meta.url))), sal = {};
-for (const [k, d] of Object.entries(LISTA)) try { sal[k] = { ciclo, reposo, gesto }[d.tipo](d.de, d); } catch (e) { console.log('!!', k, e.message); if (!MIRA) throw e; }
+for (const [k, d] of Object.entries(LISTA)) try { sal[k] = { ciclo, reposo, gesto, toma }[d.tipo](d.de, d); } catch (e) { console.log('!!', k, e.message); if (!MIRA) throw e; }
 if (!MIRA) {
   const b64 = (c) => { const a = new Int16Array(c.length * TAM); c.forEach((q, i) => { for (let k = 0; k < TAM; k++) a[i * TAM + k] = Math.max(-32767, Math.min(32767, Math.round(q[k] * 8192))); }); return Buffer.from(a.buffer).toString('base64'); };
   let t = '// Generado por tools/movimiento.mjs: movimiento humano real pasado a nuestro esqueleto.\n// Fuentes: Mesh2Motion (CC0) y mocap.cs.cmu.edu (creada con fondos de la NSF, EIA-0196217).\nexport const MOV = {\n';

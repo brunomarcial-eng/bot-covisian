@@ -20,5 +20,14 @@
  "roto": {"tipo": "gesto", "de": "idle-shield-break"},
  "mareo": {"tipo": "gesto", "de": "dizzy"},
  "vitorea": {"tipo": "gesto", "de": "cheer-two-arms"},
- "victoria": {"tipo": "gesto", "de": "victory"}
+ "victoria": {"tipo": "gesto", "de": "victory"},
+ "tQuieta": {"tipo": "toma", "de": "113_21", "t0": 0.5},
+ "tEspera": {"tipo": "toma", "de": "137_28", "t0": 0.5, "t1": 30.5},
+ "tFuerte": {"tipo": "toma", "de": "137_41", "t0": 0.5, "t1": 42},
+ "tBus": {"tipo": "toma", "de": "40_10", "t0": 0.5, "t1": 50},
+ "tDama": {"tipo": "toma", "de": "137_23", "t0": 0.5, "t1": 37},
+ "tCharla": {"tipo": "toma", "de": "18_08", "t0": 5.5},
+ "tCharla2": {"tipo": "toma", "de": "19_08", "t0": 0.5},
+ "tEscucha": {"tipo": "toma", "de": "18_08", "t0": 0.2, "t1": 7},
+ "tBrazos": {"tipo": "toma", "de": "idle-foldarms", "cruce": 0.3}
 }

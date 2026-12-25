@@ -36,7 +36,7 @@ export class Pocilgas extends Etapa {
   get quien() { return TUYOS[this.n]; }
   ini(h, p) {
     const { J, S, M } = this, K = M.corral, baja = J.cal.rango < 1; this.n = h?.c || 0; this.dosis = Math.max(h?.d ?? DOSIS, Math.min(DOSIS, 7 - this.n)); this.rota = h?.b || 0; this.limpias = new Set(h?.x || []); this.jab = []; this.presos = {}; this.tV = 0; S.cancion(false); this.caja = [CORRAL.x0 - 1, CORRAL.x1 + 1, CORRAL.z0 - 1, CORRAL.z1 + 1]; this.mia({ quita: () => { K.puertas.forEach((q) => { q.pon(0); q.g.rotation.y = q.giro; }); K.cancela.pon(0); this.repasa(this.caja); } });
-    K.cancela.pon(p ? 1 : 0); this.repasa(this.caja); this.circe = S.fig('circe', { x: -15.4, z: -95.5, g: 2.3, armas: p ? 'b' : 'u', pose: p ? 'maga' : 'magaCopa' });
+    K.cancela.pon(p ? 1 : 0); this.repasa(this.caja); this.circe = S.fig('circe', { x: -15.4, z: -95.5, g: 2.3, armas: p ? 'b' : 'u', pose: p ? 'dama' : 'damaCopa' });
     // los que ya están en pie, fuera, con ella; y los cerdos que quedan
     const idos = new Set(); for (let i = 0; i < this.n; i++) { const k = PIARA.findIndex((q) => q[4] === i); idos.add(k); const o = this.companero(TUYOS[i].zona, idos); if (o >= 0) idos.add(o); }
     PIARA.forEach((q, k) => { if (idos.has(k) || (baja && q[4] === undefined && k % 3 === 2)) return; this.cria(q, k); }); let f = 0; for (const k of idos) { const q = PIARA[k]; if (f < (baja ? 5 : 12)) this.fuera(q[4] ?? -1, f); f++; } this.pie = idos.size;
@@ -111,7 +111,7 @@ export class Pocilgas extends Etapa {
     if (p !== 1 || this.jab.length) return U; M.corral.celdas.forEach((z, i) => { if (!ZONA[i] || M.corral.puertas[i].abierta > 0.5 || (this.n < 6 && this.quien.zona !== i)) return; const P = { x: z.px, y: CASA + 0.85, z: z.pz }, vx = z.sx - z.px, vz = z.sz - z.pz, l = hyp(vx, vz) || 1, L = (e) => ({ x: z.px + vz / l * 0.2 * e, y: CASA + 0.92, z: z.pz + vx / l * 0.2 * e }); U.push({ ...P, y: CASA + 1, r: 2.1, texto: 'Abrir la pocilga', mant: 0.7, cola: 0.3, ok: () => M.corral.puertas[i].abierta < 0.3 && !this.jab.length, faena: { tipo: 'empuja', pie: true, manos: () => [L(vx + vz > 0 ? -1 : 1), L(vx + vz > 0 ? 1 : -1)], mira: () => P }, haz: () => { this.abierta(i); J.son.toca('trinquete', { ...P, vol: 0.6, tono: 0.8 }); J.son.toca('crujido', { ...P, vol: 0.4, tono: 0.9 }); J.luego(0.5, () => S.interactua()); } }); });
     if (this.n < 6) for (const c of this.piara) if (!c.ido) U.push(this.llamar(c)); return U;
   }
-  toma() { const { S, J } = this; J.son.toca('caldero', { vol: 0.25, tono: 2.2 }); const o = this.circe, x = o.p.x, z = o.p.z, g = o.g; o.quita(); const i = S.gente.indexOf(o); if (i >= 0) S.gente.splice(i, 1); this.circe = S.fig('circe', { x, z, g, armas: 'b', pose: 'maga' }); }
+  toma() { const { S, J } = this; J.son.toca('caldero', { vol: 0.25, tono: 2.2 }); const o = this.circe, x = o.p.x, z = o.p.z, g = o.g; o.quita(); const i = S.gente.indexOf(o); if (i >= 0) S.gente.splice(i, 1); this.circe = S.fig('circe', { x, z, g, armas: 'b', pose: 'dama' }); }
   empieza() { const { J, S, M } = this; J.son.toca('crujido', { x: CORRAL.x1, y: CASA + 1, z: CANCELA.z, vol: 0.6, tono: 0.8 }); this.can = 0; J.cuenta.nombres = 0; J.cuenta.confunde = 0; this.guarda('el ungüento'); S.pasa(1); S.di('uno', ['Odiseo', 'Cada uno conserva lo suyo. Basta con mirarlos.', 3.0]); J.hud.pista('unge7', true); void M; }
   llamar(c) {
     const { J, S, M } = this, s = this, mio = () => c.quien === this.n; return {
