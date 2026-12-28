@@ -10,6 +10,7 @@ import { creaCirce } from './mundo/circe.js';
 import { creaHades } from './mundo/hades.js';
 import { creaSol } from './mundo/sol.js';
 import { cargaFieras } from './personajes/fieras.js';
+import { cargaCerbero } from './personajes/cerbero.js';
 import { cargaSirenas, Sirena } from './personajes/sirena.js';
 import { cargaEscila, Cuello } from './personajes/escila.js';
 import { bonanza } from './juego/cine9.js';
@@ -99,7 +100,7 @@ class Juego {
     M.casa.abre(1); M.corral.cancela.pon(1); nav.construye(); M.casa.abre(0); M.corral.cancela.pon(0); M.nav = nav; avisa(0.98, 'Escuchando a los lobos'); await this.son.ciclope(); await this.son.fieras(); M.raiz.visible = false; this.mundos[7] = M;
   }
   async levantaHades(avisa) {
-    await Promise.all([cargaSiervos(), cargaRopas(), cargaRopas7(), cargaFieras(), cargaRebano(true)]); const M = await creaHades(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -106, 55, 0.5, M.bases); avisa(0.94, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); nav.construye(); M.nav = nav; avisa(0.98, 'Escuchando la niebla'); await this.son.ciclope(); await this.son.fieras(); M.raiz.visible = false; this.mundos[8] = M;
+    await Promise.all([cargaCerbero(), cargaSiervos(), cargaRopas(), cargaRopas7(), cargaFieras(), cargaRebano(true)]); const M = await creaHades(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -106, 55, 0.5, M.bases); avisa(0.94, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); nav.construye(); M.nav = nav; avisa(0.98, 'Escuchando la niebla'); await this.son.ciclope(); await this.son.fieras(); M.raiz.visible = false; this.mundos[8] = M;
   }
   async levantaSol(avisa) {
     await Promise.all([cargaSiervos(), cargaRopas(), cargaRopas7(), cargaFieras(), cargaFieras(['vaca']), cargaSirenas(), cargaEscila()]); const M = await creaSol(this.mundos[1], this.r, this.cal, avisa); avisa(0.94, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); M.puerta.pon(1);

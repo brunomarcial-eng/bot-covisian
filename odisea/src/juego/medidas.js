@@ -17,6 +17,7 @@ export const FIGURA = {
   pez(c) { c.beginPath(); c.moveTo(12, 0); c.bezierCurveTo(6, -8, -3, -7, -8, -1); c.lineTo(-13, -6); c.lineTo(-11.5, 0); c.lineTo(-13, 6); c.lineTo(-8, 1); c.bezierCurveTo(-3, 7, 6, 8, 12, 0); c.fill(); },
   cuenco(c) { c.beginPath(); c.moveTo(-11, -1); c.lineTo(11, -1); c.bezierCurveTo(10, 7, 5, 9, 3.5, 9.5); c.lineTo(3.5, 11.5); c.lineTo(-3.5, 11.5); c.lineTo(-3.5, 9.5); c.bezierCurveTo(-5, 9, -10, 7, -11, -1); c.fill(); c.lineWidth = 1.8; for (const x of [-5, 0, 5]) { c.beginPath(); c.moveTo(x, -4); c.quadraticCurveTo(x + 2.6, -7, x, -9.5); c.quadraticCurveTo(x - 2.4, -12, x, -14); c.stroke(); } },
   toro(c) { c.beginPath(); c.moveTo(0, 12); c.bezierCurveTo(-5, 12, -5, 6, -6, 0); c.lineTo(-10, -1); c.lineTo(-6.5, -4); c.bezierCurveTo(-13, -5, -13, -11, -11, -14); c.bezierCurveTo(-10, -9, -6, -8, 0, -8); c.bezierCurveTo(6, -8, 10, -9, 11, -14); c.bezierCurveTo(13, -11, 13, -5, 6.5, -4); c.lineTo(10, -1); c.lineTo(6, 0); c.bezierCurveTo(5, 6, 5, 12, 0, 12); c.fill(); },
+  cadena(c) { c.lineWidth = 2.6; for (const [x, y, a] of [[-6.4, 4.6, -0.62], [0, 0, 0.95], [6.4, -4.6, -0.62]]) { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.ellipse(0, 0, 5.8, 3.3, 0, 0, 7); c.stroke(); c.restore(); } },
   mano(c) { c.beginPath(); c.moveTo(-6, 10); c.lineTo(-6, 0); c.bezierCurveTo(-8, -6, -3, -10, -1, -9); c.lineTo(-0.8, -2); c.lineTo(0.8, -2); c.lineTo(1, -9); c.bezierCurveTo(3, -10, 8, -6, 6, 0); c.lineTo(6, 10); c.closePath(); c.fill(); },
 };
 const S = {}; // valores suavizados entre fotogramas

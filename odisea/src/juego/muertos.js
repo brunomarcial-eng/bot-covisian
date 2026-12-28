@@ -28,8 +28,10 @@ export class Muertos extends Vientos {
   limpia() { cerco.f = null; this.J.lastre = 0; this.J.jug.tea = false; super.limpia(); this.fogatas?.forEach((f) => f.quita()); this.fogatas = null; document.body.classList.remove('despierta'); }
   decora(f, h = null) {
     const { J } = this, M = this.mundo; this.fase = f; this.entra(f === 38 && h?.p >= 5 ? 'rosada' : CIELO[f] || 'erebo'); this.isla = 0; J.cuerno = false; M.propia.g.velas.visible = false; M.propia.g.remos.visible = false; M.propia.g.visible = true; M.propia.g.position.set(M.propia.x, M.propia.y, M.propia.z);
-    const [r, p, b] = TURBA[f] || [0, 0, 0], T = M.turba; T.rio.material.uniforms.uGana.value = r; T.prado.material.uniforms.uGana.value = p; T.bosque.material.uniforms.uGana.value = b; for (const q of Object.values(T)) { q.material.uniforms.uGrito.value = 0; q.visible = q.material.uniforms.uGana.value > 0; } this.hoyo(f > 34 ? (f === 35 ? 0 : 1) : 0, f > 35 ? 1 : 0);
+    const [r, p, b] = TURBA[f] || [0, 0, 0], T = M.turba; T.rio.material.uniforms.uGana.value = r; T.prado.material.uniforms.uGana.value = p; T.bosque.material.uniforms.uGana.value = b; for (const q of Object.values(T)) { q.material.uniforms.uGrito.value = 0; q.visible = q.material.uniforms.uGana.value > 0; } this.hoyo(f > 34 ? (f === 35 ? 0 : 1) : 0, f > 35 ? 1 : 0); this.porton(f > 37 ? 1 : 0);
   }
+  // El portón del Hades: cerrado hasta que se sale por él
+  porton(k) { const P = this.mundo.porton; P.pon(k); this.J.nav.repasa(P.x - 3.5, P.x + 3.5, P.z - 3.5, P.z + 3.5, 0); }
   // El hoyo de un codo: cuánto está cavado y cuánta sangre tiene
   hoyo(k, s = 0) { const g = this.mundo.foso.g, m = g.children[0]; g.visible = k > 0.02; const e = 0.35 + 0.65 * k; m.scale.set(e, 1, e); m.material.color.setRGB(0.30 + 0.70 * s, 0.55 + 0.45 * s, 0.55 + 0.45 * s); m.material.roughness = 0.75 - 0.53 * s; }
   ambiente() { const { J } = this; J.ambiente(); J.son.bucle('grillos', 0); J.son.bucle('selva', 0); J.son.bucle('multitud', 0); }

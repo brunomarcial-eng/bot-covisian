@@ -21,6 +21,7 @@ Object.assign(VESTUARIO, {
   ayax: { piezas: [...TUNICA, ...cara('c', 'pelo', 'barba'), 'coraza_placas', 'hombreras', ...GUERRA], paleta: { 0: '#94674c', 1: '#17100c', 2: '#3d2a24', 5: '#6f5630', 6: '#4a4438' } },
   // El cazador que arrea en el prado a las mismas fieras que mató; y el que empuja la peña
   orion: { piezas: [...FOCA, ...cara('c', 'pelo', 'barba'), 'les_colmillos', 'les_brazal'], paleta: { 0: '#a88a78', 1: '#3a2416', 2: '#4a3a26', 4: '#6a5436', 5: '#a2762f', 7: '#d2c4a4' } },
+  heracles: { piezas: [...PIES, 'tunica', 'les_piel', ...cara('d', 'pelo', 'barba'), 'cinturon', 'munequeras', 'correas'], paleta: { 0: '#9a6f54', 1: '#1c130d', 2: '#4a3826', 4: '#6a4a26', 5: '#c08a34', 7: '#c69a56', 9: '#d9a94a' } }, // con la piel del león y el tahalí de oro (Odisea XI, 609-611)
   sisifo: { piezas: [...PIES, 'tunica', ...cara('f', 'pelo', 'barba'), 'cinturon'], paleta: { 0: '#93705a', 1: '#8f877b', 2: '#4a4438', 4: '#4a3420' } },
 });
 Object.assign(EMBLEMA, { sombraL: [4, 5, 6], sombraE: [0, 1, 2, 3], ayax: [3], aquiles: [2] });

@@ -1,12 +1,13 @@
 // El prado de los asfódelos y la cuesta de Sísifo. Orión caza en el prado: de rodillas se le deshace, y un rato después se levanta otra vez.
 // Se le puede dejar atrás, pero entonces sube detrás: la peña lo aplasta también a él. En la cuesta la peña baja siempre, por un lado o por el otro, y barre lo que pilla:
 // a Odiseo y a las sombras que lo siguen. Arriba queda encajada entre dos rocas, y a esa hay que empujarla con el que la empuja desde siempre.
-//  pasos: 0 el vado · 1 Orión · 2 la cuesta · 3 la peña encajada · 4 bajar
+//  pasos: 0 el vado · 1 Orión · 2 la cuesta · 3 la peña encajada · 4 bajar · 5 Heracles · 6 Cerbero · 7 el portón (en puerta.js)
 import { Etapa, hyp, az, PI } from './etapa.js';
 import { CUESTA, VADO, PASO, cerco } from '../mundo/erebo.js';
 import { roca } from '../mundo/ciudadela.js';
 import { ensombrece } from '../personajes/sombra.js';
 import { creaPena, R_PENA } from './pena.js';
+import { Puerta } from './puerta.js';
 import { limita, suave, acerca, acercaAng } from '../nucleo/mates.js';
 
 // La cuesta medida en metros desde el prado: de 0 a TOPE se sube; de ahí a FINAL se baja
@@ -63,14 +64,14 @@ class Penado {
   // Un bote contra la piedra del borde: cambia de lado, y se ve
   choque() { const { J } = this, { x, y, z } = this.pe; J.son.toca('derrumbe', { x, y, z, vol: 0.9, tono: 1.4, ref: 14 }); J.fx.chispas(x, y - 0.8, z, 0, 0.8, 0, 20); J.fx.polvo(x, y - 0.9, z, 14, 1.8); }
 }
-const sinPeligro = TOPE - 16;
+const sinPeligro = TOPE - 16, BAJADA = metros(34.6, -36)[0];
 
 export class Sisifo extends Etapa {
   constructor(S) { super(S); this.vis = 0; this.ol = 0; }
-  donde(h, p) { if (p >= 4) return [38, -45, 0.4]; if (p >= 2) { const q = enCamino(h?.m ? MEDIO : h?.or ? 13 : 1.5); return [q.x, q.z, Math.atan2(q.dx, q.dz)]; } if (p === 1) return [...ENTRA, PI + 0.4]; return [-5.4, -34.4, Math.atan2(PASO[1][0] + 5.4, PASO[1][1] + 34.4)]; }
+  donde(h, p) { if (p >= 5) return Puerta.donde(p); if (p >= 4) return [38, -45, -0.35]; if (p >= 2) { const q = enCamino(h?.m ? MEDIO : h?.or ? 13 : 1.5); return [q.x, q.z, Math.atan2(q.dx, q.dz)]; } if (p === 1) return [...ENTRA, PI + 0.4]; return [-5.4, -34.4, Math.atan2(PASO[1][0] + 5.4, PASO[1][1] + 34.4)]; }
   ini(h, p) {
     const { J, S, M } = this; if (p < 2) S.hoguera(5.4, -35.2, true); this.garganta(); this.si = this.mia(new Penado(this)); if (p < 2) { const q = enCamino(FINAL - 7); cerco.f = (x, z) => { const [s, d] = metros(x, z); return Math.min(-(x - q.x) * q.dx - (z - q.z) * q.dz, 6.5 - d, s - FINAL + 24); }; } /* por donde se sale no se entra */ this.medio = !!h?.m; if (this.medio) this.ol = 1; this.cj2 = null; void M;
-    if (!p) S.di('ini', ['Odiseo', 'Id delante con la nave. Yo salgo por la cuesta.', 2.6], ['Odiseo', 'El vado. Al otro lado, el prado de los asfódelos.', 2.6]); else if (p === 1 || h?.or) this.caza(); else if (p === 4) { this.si.pon('nada'); S.di('baja', ['Odiseo', 'Abajo, el bosque. Y al fondo, la nave.', 2.2]); }
+    if (!p) S.di('ini', ['Odiseo', 'Id delante con la nave. Yo salgo por la cuesta.', 2.6], ['Odiseo', 'El vado. Al otro lado, el prado de los asfódelos.', 2.6]); else if (p === 1 || h?.or) this.caza(); else if (p >= 5) { this.si.pon('nada'); this.puerta(p, h); } else if (p === 4) { this.si.pon('nada'); S.di('baja', ['Odiseo', 'Abajo, el bosque. Y al fondo, la nave.', 2.2]); }
   }
   fin() { const { J } = this; cerco.f = null; for (const c of this.cj || []) c.activa = false; J.nav.repasa(33.5, 42.5, -56, -50, this.S.isla); super.fin(); }
   // Dos rocas que estrechan el paso antes de la cima: entre ellas cabe la peña, y nada más
@@ -99,9 +100,11 @@ export class Sisifo extends Etapa {
       let m = null, mc = 12; for (const q of l) { const D = hyp(q.p.x - f.p.x, q.p.z - f.p.z); if (D < mc) { mc = D; m = q; } } const o = m ? m.p : this.ju.p; f.g = acercaAng(f.g, Math.atan2(o.x - f.p.x, o.z - f.p.z), 6, dt); f.ani.foco = { x: o.x, y: o.y + (m ? 0.8 : 1.6), z: o.z };
     }; this.mia({ quita: () => a.som.quita() });
   }
+  // ------------------------------------------------------------ al pie de la bajada
+  puerta(p, h) { this.pu ||= this.mia(new Puerta(this)); this.pu.ini(p, h || {}); }
   // ------------------------------------------------------------ la cima
   usables() {
-    const { J, S } = this, l = [], si = this.si, pe = si.pe; if (S.paso_ !== 3) return l; const Q = () => enCamino(si.s), nx = (q) => -q.dz, nz = (q) => q.dx, O = 0.55;
+    const { J, S } = this, l = [], si = this.si, pe = si.pe; if (S.paso_ > 4) return this.pu?.usables() || l; if (S.paso_ !== 3) return l; const Q = () => enCamino(si.s), nx = (q) => -q.dz, nz = (q) => q.dx, O = 0.55;
     l.push({ get x() { return pe.x; }, get y() { return pe.y; }, get z() { return pe.z; }, r: 3.4, texto: 'Empujar con Sísifo', mant: 4.6, cola: 0.25, guarda: true, ok: () => si.e === 'encajada' && this.s < si.s - 0.6, faena: { tipo: 'empuja', pie: true, fuerza: () => S.empellon(1), sitio: () => { const q = Q(); return { x: q.x - q.dx * (R_PENA + 0.62) + nx(q) * O, z: q.z - q.dz * (R_PENA + 0.62) + nz(q) * O }; }, mira: () => { const q = Q(); return { x: q.x + nx(q) * O * 0.8, y: pe.y + 0.15, z: q.z + nz(q) * O * 0.8 }; }, manos: () => { const q = Q(), P = (o, y) => { const h = Math.sqrt(Math.max(0.2, R_PENA * R_PENA - o * o - y * y)); return [q.x - q.dx * h + nx(q) * o, pe.y + y, q.z - q.dz * h + nz(q) * o]; }; return [P(O - 0.24, 0.26), P(O + 0.24, 0.26)]; }, avance: () => 0.08 + 0.10 * (S.fE || 0) }, mientras: (p, dt) => { const s = GARGANTA + 5.4 * suave(0, 1, p) * 0.98; si.lleva(Math.max(si.s, s), dt, 0.6); si.fs = si.s - 1.90; J.jug.tiembla(0.006); if (Math.random() < dt * 0.9) J.son.toca('grunido', { vol: 0.3, tono: 0.85 }); if (p > 0.15) S.di('emp', ['Odiseo', '¡Empuja!', 1]); }, haz: () => this.cima() }); return l;
   }
   cima() { const { J, S, si } = this; si.s0 = si.s; si.pon('vacila'); J.gloria(50, 'La peña, en lo alto'); S.di('cim', ['Odiseo', 'Ya está…', 1.2]); J.cuenta.pena8 = J.cuenta.roce8 ? 0 : 1; this.arriba = true; S.interactua(); S.texto(); }
@@ -113,12 +116,14 @@ export class Sisifo extends Etapa {
     else if (e === 2) {
       const s = metros(p.x, p.z)[1] < 5 ? this.s : 0; if (s > MEDIO && !this.medio) { this.medio = true; this.logra('a media cuesta', { p: 2, m: 1 }); } if (this.or) { if (s > GARGANTA - 15) this.retira(false); } else { if (s > 5 && this.ol < 1) { this.ol = 1; this.suben(2, 3); } if (s > MEDIO - 3 && this.ol < 2) { this.ol = 2; this.suben(3, 4); } } const g = S.agarran(dt); J.lastre = g > 0.1 ? 1 - 0.86 * g : 0;
     } else if (e === 3) { const g = S.agarran(dt); J.lastre = g > 0.1 && !J.uso ? 1 - 0.86 * g : 0; if (this.arriba && this.si.e === 'rueda' && this.si.t > 1.5) { J.cuenta.pena8 = J.cuenta.roce8 ? 0 : 1; S.di('ni', ['Odiseo', 'Ni entre los dos.', 1.8], ['Odiseo', 'Él baja a por ella otra vez. Yo no vuelvo.', 2.8]); this.corona(); } }
-    else if (e === 4) { const s = this.s, k = suave(TOPE + 8, FINAL - 4, s); for (const q of Object.values(this.M.turba)) q.material.uniforms.uGrito.value = k * 0.8; if ((this.tG = (this.tG ?? 2) - dt) <= 0) { this.tG = 3.4 - 2.2 * k; J.son.toca('aliento', { x: p.x + az(16), y: p.y + 2, z: p.z + az(16), vol: 0.5 + 0.5 * k, tono: 0.45 + Math.random() * 0.4, ref: 12 }); } if (s > FINAL - 30) S.di('oye', ['Odiseo', 'Ese ruido. Vienen todos.', 2]); if (s > FINAL - 5 && !this.fin_) { this.fin_ = true; S.acaba(); } } void u;
+    else if (e >= 4) { const s = this.s, k = suave(TOPE + 8, FINAL - 4, s); for (const q of Object.values(this.M.turba)) q.material.uniforms.uGrito.value = e === 7 ? 0.8 : k * 0.35; if ((this.tG = (this.tG ?? 2) - dt) <= 0) { this.tG = 3.4 - 2.2 * k; J.son.toca('aliento', { x: p.x + az(16), y: p.y + 2, z: p.z + az(16), vol: 0.5 + 0.5 * k, tono: 0.45 + Math.random() * 0.4, ref: 12 }); } if (e === 4 && s > BAJADA) { this.logra('la bajada', { p: 5 }); this.puerta(5); this.pasa(5); } this.pu?.paso(dt); } void u;
   }
   suben(a, b) { const { S, J } = this, q = enCamino(this.s + 10); S.fila(S.baja(a, b), q.x, q.z, q.dx, q.dz, 5.6); J.son.estado('combate'); S.di('sub' + this.ol, this.ol < 2 ? ['Odiseo', 'Cierran la cuesta. Que la peña los pille a ellos.', 2.6] : ['Odiseo', 'Más. Y la peña, otra vez.', 1.8]); }
   corona() { const { J, S } = this; J.lastre = 0; this.retira(); S.dispersa(); J.son.estado('sigilo'); this.logra('la peña, arriba', { p: 4 }); this.pasa(4); }
   texto(E) {
-    const p = this.S.paso_; if (p === 0) E('Cruza el vado', 'El prado está al otro lado de los ríos'); else if (p === 1) E(this.or?.modo === 'rodilla' ? 'Está de rodillas: ¡a la cabeza!' : 'Derriba a Orión', this.or?.modo === 'rodilla' ? '' : 'Golpéale las piernas · o llévalo cuesta arriba, bajo la peña'); else if (p === 2) E('Sube la cuesta de Sísifo', this.si.e === 'rueda' ? '¡La peña baja! Échate al otro lado' : this.or ? 'Orión te sigue: que la peña lo aplaste' : 'La peña baja por un lado del camino'); else if (p === 3) E(this.arriba ? '¡Apártate de la peña!' : 'Empuja la peña con Sísifo', ''); else E('Baja hasta el bosque', 'La nave espera al otro lado');
+    const p = this.S.paso_; if (p === 0) E('Cruza el vado', 'El prado está al otro lado de los ríos'); else if (p === 1) E(this.or?.modo === 'rodilla' ? 'Está de rodillas: ¡a la cabeza!' : 'Derriba a Orión', this.or?.modo === 'rodilla' ? '' : 'Golpéale las piernas · o llévalo cuesta arriba, bajo la peña'); else if (p === 2) E('Sube la cuesta de Sísifo', this.si.e === 'rueda' ? '¡La peña baja! Échate al otro lado' : this.or ? 'Orión te sigue: que la peña lo aplaste' : 'La peña baja por un lado del camino'); else if (p === 3) E(this.arriba ? '¡Apártate de la peña!' : 'Empuja la peña con Sísifo', ''); else if (p > 4) this.pu?.texto(E); else E('Baja hasta el bosque', 'La nave espera al otro lado');
   }
-  marcas(l, m) { const p = this.S.paso_; if (p === 0) { const o = this.ju.p.z > -45 ? VADO : { x: ENTRA[0], z: ENTRA[1] }; m(o.x, o.z, 1.8); this.S.enemigos(l, 's'); } else if (p === 1) { if (this.or) l.push({ x: this.or.p.x, y: this.or.ojos() + 1.2, z: this.or.p.z, color: '#c4553c' }); m(CUESTA[0][0], CUESTA[0][1], 2); this.S.enemigos(l, 'f'); } else if (p === 2) { const q = enCamino(Math.min(GARGANTA, this.s + 16)); m(q.x, q.z, 2); if (this.or) l.push({ x: this.or.p.x, y: this.or.ojos() + 1.2, z: this.or.p.z, color: '#c4553c' }); this.S.enemigos(l, 's'); this.S.enemigos(l, 'f'); } else if (p === 3) { if (!this.arriba) l.push({ x: this.si.pe.x, y: this.si.pe.y + 1.8, z: this.si.pe.z, color: '#ffb04a' }); } else m(CUESTA[8][0], CUESTA[8][1], 2.4); }
+  medidor() { return this.pu?.medidor() || null; }
+  alCaer(g) { this.pu?.alCaer?.(g); }
+  marcas(l, m) { const p = this.S.paso_; if (p > 4) return void this.pu?.marcas(l, m); if (p === 0) { const o = this.ju.p.z > -45 ? VADO : { x: ENTRA[0], z: ENTRA[1] }; m(o.x, o.z, 1.8); this.S.enemigos(l, 's'); } else if (p === 1) { if (this.or) l.push({ x: this.or.p.x, y: this.or.ojos() + 1.2, z: this.or.p.z, color: '#c4553c' }); m(CUESTA[0][0], CUESTA[0][1], 2); this.S.enemigos(l, 'f'); } else if (p === 2) { const q = enCamino(Math.min(GARGANTA, this.s + 16)); m(q.x, q.z, 2); if (this.or) l.push({ x: this.or.p.x, y: this.or.ojos() + 1.2, z: this.or.p.z, color: '#c4553c' }); this.S.enemigos(l, 's'); this.S.enemigos(l, 'f'); } else if (p === 3) { if (!this.arriba) l.push({ x: this.si.pe.x, y: this.si.pe.y + 1.8, z: this.si.pe.z, color: '#ffb04a' }); } else m(CUESTA[6][0], CUESTA[6][1], 2.4); }
 }
