@@ -4,6 +4,7 @@ import { mira, mano, L3, rostro } from './cine.js';
 import { pule, oculta, navega, vara } from './cine3.js';
 import { cuelga } from '../personajes/armas.js';
 import { petalos } from './loteros.js';
+import { Cocodrilo } from '../personajes/cocodrilo.js';
 import { suave, mezcla } from '../nucleo/mates.js';
 import { NIVEL, RECINTO } from '../mundo/isla.js';
 import { L2 } from '../mundo/nave.js';
@@ -41,6 +42,23 @@ export function poblado(J, S) {
     { dur: 6.4, sale: 0.4, ini() { R.quita(); son.estado('tension'); [['lotero', -2.6, -58.6, 'l', 'lanza'], ['loteroM', -0.4, -59.6, 'k', 'espada'], ['loteroB', 1.8, -58.8, 'h', 'espada'], ['loteroV', 4.0, -60.0, 'v', 'lanza']].forEach(([m, x, z, a, p], i) => R.pon(m, { x, z, g: 0.05 * i, armas: a, pose: p, control: (q) => { q.vz = 1.05; q.p.y = S.suelo(q.p.x, q.p.z); } })); M.vaho.pon([{ x: 0, y: S.suelo(0, -61) + 0.3, z: -61, f: 1 }, { x: 3, y: S.suelo(3, -60) + 0.3, z: -60, f: 0.8 }]); hud.dialogo([['', 'Pero la flor tenía quien la guardara. Y esos no eran mansos.', 4.4]]); }, paso(t, u) { const y = S.suelo(0.5, -50); if (t > 0.4 && !this.t) { this.t = 1; son.toca('tambor', { vol: 0.9, tono: 0.6 }); } mira(J, L3([0.9, y + 0.55, -50.4], [0.6, y + 0.75, -49.6], suave(0, 1, u)), [0.6, y + 1.5, -57], 44); mano(J.cam, t, 1); }, fin, siempre: fin },
   ]);
 }
+// ------------------------------------------------------------------ el dueño de la laguna
+export function saurio(J, S) {
+  const { son, hud, M } = J, R = reparto(J, S), W = 2.12, E0 = [-24.9, -61.2], cara = [E0[0] - 0.1, E0[1]]; let C = null, E = null, f = null, Z = null; J.saltable = true;
+  const fin = () => { if (Z) { J.lucesDin.splice(J.lucesDin.indexOf(Z), 1); Z = null; } R.quita(); f?.quita(); f = null; C?.quita(); C = null; oculta(J, false); for (const g of S.lleva || []) g.per.raiz.visible = true; for (const g of S.gente || []) g.per.raiz.visible = !g.quieto; };
+  const pon = (x, z, g, hu, dt, v = 0) => { const h = S.y(x, z), y = Math.max(h - 0.02, W - mezcla(0.40, 0.66, hu) * 1.12); C.raiz.position.set(x, y, z); C.raiz.rotation.set(0, g, 0); C.nada = suave(0.2, 0.42, W - h); C.paso(dt, v, 0); }, ondas = (x, z, r, dt, k = 1) => { if ((ondas.t = (ondas.t || 0) - dt) <= 0) { ondas.t = 0.42; J.vado.onda(x, W, z, r, 0.22 * k, 1.6); } J.vado.paso(dt); };
+  const gente = () => { const o = R.pon('odiseo', { x: -29.2, z: -62.9, g: PI / 2, pose: 'libre', armas: 'e' }), a = R.pon('griegoB', { x: -28.4, z: -64.6, g: PI / 2 + 0.3, pose: 'lanza', armas: 'ls' }), b = R.pon('griego', { x: -29.4, z: -60.6, g: PI / 2 - 0.2, pose: 'espada', armas: 'es' }); return [o, a, b]; };
+  return pule([
+    { dur: 6.8, entra: 0.8, sale: 0.3, ini() { S.cielo('calma'); oculta(J, true); for (const g of [...(S.gente || []), ...(S.lleva || [])]) g.per.raiz.visible = false; E = R.pon('hechizado', { x: E0[0] - 3.4, z: E0[1], g: PI / 2, pose: 'atado', control: (q) => { q.vx = q.p.x < cara[0] ? 0.42 : 0; q.p.y = S.y(q.p.x, q.p.z); } }); son.estado('nada'); son.bucle('selva', 0.25); son.bucle('grillos', 0.15); C = new Cocodrilo(1.12); M.escena.add(C.raiz); hud.dialogo([['', 'Nadie les había dicho que la laguna también tenía dueño.', 4.6]]); }, paso(t, u, dt) { const x = mezcla(-17.6, -20.0, u), z = -62.9 + 0.5 * u; pon(x, z, -PI / 2 + 0.12, mezcla(1, 0.55, suave(0.1, 0.5, u)), dt, 0.7); ondas(x - 1.9, z + 0.4, 1.1, dt); if (t > 4.4 && !this.b) { this.b = 1; son.toca('aliento', { x, y: W, z, vol: 0.9, tono: 0.5, ref: 8 }); } mira(J, L3([-17.6, W + 0.52, -59.9], [-18.4, W + 0.38, -59.9], suave(0, 1, u)), [x - 2.4, W + 0.28, z + 0.5], 38); mano(J.cam, t, 0.5); }, siempre: fin },
+    { dur: 5.4, ini() { son.estado('tension'); J.lucesDin.push(Z = { x: -20.6, y: W + 2.6, z: -58.2, f: 5, c: [1, 0.92, 0.78], on: true, dia: true }); gente().forEach((q) => { q.ani.foco = { x: -25, y: 3.6, z: -61.2 }; }); E.p.x = Math.max(E.p.x, E0[0] - 1.2); hud.dialogo([['', 'Elpénor se acercó a beber.', 2.4]]); }, paso(t, u, dt) {
+      const a = 2.9, k = suave(a, a + 0.34, t), x = mezcla(-20.0, E0[0] + 2.35, k), z = mezcla(-61.6, E0[1], k), m = t > a + 0.34; C.bocaQ = t > a - 0.10 && !m ? 1.1 : 0.30; C.cabQ = m ? 0.3 : 0.15; pon(x, z, -PI / 2, t < a - 0.2 ? 1 : 0, dt, k > 0 && k < 1 ? 7 : 0); if (t > a && !this.s) { this.s = 1; son.toca('chapoteo', { vol: 1, tono: 0.55 }); son.toca('rugido', { vol: 0.9, tono: 0.7 }); for (let i = 0; i < 60; i++) J.fx.una(x + 1 + az(2.4), W + 0.1, z + az(2.2), -2 + az(5), 2 + Math.random() * 4.5, az(5), 0.8 + Math.random() * 0.5, 0.03 + Math.random() ** 2 * 0.14, 0.66, 0.72, 0.66, 0.6, 9.8); }
+      if (m && !f) { E.per.raiz.visible = false; son.toca('choque', { vol: 0.9, tono: 0.5 }); C.haz('muerde', 1.4); f = enBoca(J, C); } if (f) f.per.raiz.rotation.y = PI / 2 + 0.10 * Math.sin(t * 19); if (m) { C.giraQ = 0.5 * Math.sin(t * 13); } J.vado.paso(dt); const T = m ? 0.10 * Math.exp(-(t - a - 0.34) * 3) : 0; mira(J, L3([-20.0, W + 0.85, -58.2], [-20.7, W + 0.75, -58.5], suave(0, 1, u)), [-24.3, W + 0.72 + T * Math.sin(t * 60), -61.4], 46); mano(J.cam, t, 1.2); } },
+    { dur: 4.4, ini() { f ||= enBoca(J, C); E && (E.per.raiz.visible = false); hud.dialogo([['Euríloco', '¡Se lo lleva! ¡Se lleva a Elpénor!', 2.8]]); }, paso(t, u, dt) { const x = mezcla(E0[0] + 2.35, -17.4, suave(0, 0.95, u)), z = mezcla(E0[1], -63.2, u); C.bocaQ = 0.34; C.cabQ = 0.34; C.giraQ = 0.5 * Math.sin(t * 9); pon(x, z, -PI / 2 + 0.5 * u, 0, dt, -2.2); if (Math.random() < 0.5) J.fx.gotas(x - 2.2, W, z, 5, 1.2); ondas(x - 1.8, z, 1.8, dt, 1.4); mira(J, L3([-28.0, W + 2.0, -61.9], [-26.6, W + 1.75, -62.0], suave(0, 1, u)), [x - 1.2, W + 0.45, z], 42); mano(J.cam, t, 1.6); } },
+    rostro(J, { at: { x: -28.8, y: S.y(-28.8, -62.6), z: -62.6, g: PI / 2 }, pose: 'espada', armas: 'e', dur: 5.0, sale: 0.3, ini() { R.quita(); }, dice: [['Odiseo', 'He venido a por tres hombres. Y con tres me voy.', 3.6]], foco: [-18, W + 1.0, -63], de: [-0.52, 1.57, 1.40], a: [-0.36, 1.60, 1.12], luz: [0.8, 1.6, 0.9], f: 2.4, c: [1, 0.88, 0.80], vivo: 0.7, fin, siempre: fin }),
+  ]);
+}
+// El hombre, atravesado entre las quijadas y con la cabeza fuera del agua
+export const enBoca = (J, C) => { const f = new Figurante(J, 'hechizado', { x: 0, y: 0, z: 0, padre: C.raiz, pose: 'atado', papel: null }); f.coloca = () => {}; const r = f.per.raiz; r.rotation.order = 'YXZ'; r.position.set(-1.0, 0.30, 2.02); r.rotation.set(1.34, PI / 2, 0); return f; };
 // ------------------------------------------------------------------ el recinto
 export function santuario(J, S) {
   const { son, hud, M } = J, R = reparto(J, S), Y = RECINTO, fin = () => { R.quita(); oculta(J, false); }; J.saltable = true;
@@ -86,4 +104,4 @@ const quitaFuego = (J, S) => { const F = J.M.fuego.lista; for (const f of S.arde
 import * as THREE from '../../vendor/three.min.js';
 const _v = new THREE.Vector3();
 // Fase en la que sale cada una, para las pruebas
-export const FASES = { tempestad: 14, poblado: 15, santuario: 16, llegaLeteo: 17, incendio: 17, remad: 18 };
+export const FASES = { tempestad: 14, poblado: 15, saurio: 16, santuario: 16, llegaLeteo: 17, incendio: 17, remad: 18 };

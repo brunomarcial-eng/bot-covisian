@@ -18,6 +18,7 @@ import { Imagen, CALIDADES } from './graficos/imagen.js';
 import { uMundo } from './graficos/materiales.js';
 import { cargaPiezas, uGlobal } from './personajes/modelo.js';
 import { cargaJabalies, cargaCerdos } from './personajes/jabali.js';
+import { cargaCocodrilo } from './personajes/cocodrilo.js';
 import { cargaCiclope } from './personajes/ciclope.js';
 import { cargaRebano } from './personajes/rebano.js';
 import { cargaSiervos } from './personajes/siervo.js';
@@ -85,7 +86,7 @@ class Juego {
   suelta(n) { const M = this.mundos[n]; if (!M) return; if (this.M === M) this.usaMundo(1); delete this.mundos[n]; this.guion[{ 3: 'saqueo', 4: 'loto', 5: 'cueva', 6: 'vientos', 7: 'hechizo', 8: 'hades', 9: 'sol' }[n]] = null; M.raiz.removeFromParent(); M.raiz.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
   async levanta(n, avisa = () => {}) {
     if (n < 3 || this.mundos[n]) return; for (const k of [3, 4, 5, 6, 7, 8, 9]) this.suelta(k); if (n === 3) return this.levantaIsmaro(avisa); if (n === 5) return this.levantaCiclope(avisa); if (n === 6) return this.levantaOdre(avisa); if (n === 7) return this.levantaCirce(avisa); if (n === 8) return this.levantaHades(avisa); if (n === 9) return this.levantaSol(avisa);
-    await cargaJabalies(); const M = await creaLoto(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -123, 60, 0.5, M.bases); avisa(0.96, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); nav.construye(); nav.moja(M.agua); M.nav = nav; M.raiz.visible = false; this.mundos[4] = M;
+    await Promise.all([cargaJabalies(), cargaCocodrilo()]); const M = await creaLoto(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -123, 60, 0.5, M.bases); avisa(0.96, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); nav.construye(); nav.moja(M.agua); M.nav = nav; M.raiz.visible = false; this.mundos[4] = M;
   }
   async levantaIsmaro(avisa) { await cargaCorceles(); const M = await creaIsmaro(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -79, 60, 0.5, baseNav); avisa(0.96, 'Formando a los hombres'); await new Promise((r) => setTimeout(r)); for (const h of M.hojas) h.col.activa = false; nav.construye(); for (const h of M.hojas) h.col.activa = true; nav.repasa(-3, 3, -21, -18.5); M.nav = nav; M.raiz.visible = false; this.mundos[3] = M; }
   async levantaCiclope(avisa) { await Promise.all([cargaCiclope(), cargaRebano(), cargaSiervos()]); const M = await creaCiclope(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -32, 32, -70, 56, 0.5, M.bases); avisa(0.96, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); nav.construye(); M.nav = nav; avisa(0.98, 'Afinando el rugido'); await this.son.ciclope(); M.raiz.visible = false; this.mundos[5] = M; }

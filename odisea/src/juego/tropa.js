@@ -17,7 +17,7 @@ export class Griego extends Guardia {
     const { J, p, k } = this, T = J.tropa, o = T.orden; let m = null, mc = 1e9; if (this.tMal > 0) { this.bl = null; return; } const a = this.anclaje(); if (o.empuja && !k.lejos && !T.acosado(this)) { this.bl = null; return; }
     const alcance = k.lejos ? 30 : o.tipo === 'sigue' ? 8 : o.tipo === 'lugar' ? 6.5 : 7;
     for (const g of J.guardias) {
-      if (!g.vivo || g.estado === 'preso' || (g.estado === 'guion' && !g.atacable) || (g.montado && !k.lejos)) continue; if (o.muro && !k.lejos && !T.esObjetivo(g) && Math.hypot(g.p.x - p.x, g.p.z - p.z) > (g.deCarro ? 9 : 2.9)) continue; const d = Math.hypot(g.p.x - p.x, g.p.z - p.z), alto = Math.abs(g.p.y - p.y) > 1.7 && !J.alcanzable(g), ob = o.tipo === 'blanco' && T.esObjetivo(g); if (d > 34) continue; let c = d + (g === this.bl ? -2.5 : 0) + T.cuantos(g, this) * 2.2;
+      if (!g.vivo || g.estado === 'preso' || (g.estado === 'guion' && !g.atacable) || ((g.montado || g.recula) && !k.lejos)) continue; if (o.muro && !k.lejos && !T.esObjetivo(g) && Math.hypot(g.p.x - p.x, g.p.z - p.z) > (g.deCarro ? 9 : 2.9)) continue; const d = Math.hypot(g.p.x - p.x, g.p.z - p.z), alto = Math.abs(g.p.y - p.y) > 1.7 && !J.alcanzable(g), ob = o.tipo === 'blanco' && T.esObjetivo(g); if (d > 34) continue; let c = d + (g === this.bl ? -2.5 : 0) + T.cuantos(g, this) * 2.2;
       if (k.lejos) { if (!ob && d > alcance) continue; if (!this.alcanzo(g)) c += 18; if (!ob) c += o.tipo === 'blanco' ? 30 : 0; } else { if (alto) { if (!ob || !this.arma || k.armas[0] !== 'l' || d > 17) continue; c += 12; } else if (!ob && d > 3.2 && Math.hypot(g.p.x - a.x, g.p.z - a.z) > (g.deCarro ? 9 : alcance)) continue; }
       if (ob) c -= 40; if (c < mc) { mc = c; m = g; }
     }
