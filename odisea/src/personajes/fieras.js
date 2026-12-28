@@ -4,7 +4,7 @@ import { despliega, materialBestia, suave, TAU } from './bestia.js';
 import { Cuadrupedo } from './rebano.js';
 const G = {}; // nombre → { geos, huesos }
 const pide = async (n, y, r) => { if (G[n]) return; const d = await import(`../datos/${n}.js`); G[n] = { h: d.HUESOS, o: d.OJO, g: await despliega(d.MALLA, d.BIN, y, r) }; };
-const TALLA = { lobo: [0.5, 1.1], leon: [0.5, 1.15], ciervo: [0.8, 1.5], vaca: [0.75, 1.5], rata: [0.55, 1.0] };
+const TALLA = { lobo: [0.5, 1.1], leon: [0.5, 1.15], ciervo: [0.8, 1.5], vaca: [0.75, 1.5], rata: [0.55, 1.0], osa: [0.5, 1.15] };
 export const cargaFieras = (l = ['lobo', 'leon', 'ciervo']) => Promise.all(l.map((n) => pide(n, ...TALLA[n])));
 
 // Pelo en tres tonos: vCol.g va del oscuro del lomo (0) al propio (0,5) y al claro del vientre (1)
@@ -47,6 +47,21 @@ export class Rata extends Fiera {
   constructor(tam = 0.8, capa = 0) { super(G.rata.g, G.rata.h, pelaje('fiera', { ...RATAS[capa % RATAS.length], cri: '#2a1d16', iri: '#1c0806', ojo: G.rata.o, mira: [0.80, 0.18, 0.57], pup: 0.80, veta: 0.42, pata: 0.24 }), 0.55, 1.0); this.monta(tam, FT); }
   gesto(n, u, G) { if (n === 'yergue') { const b = suave(0, 0.2, u) * suave(1, 0.84, u); G.alz = -0.62 * b; G.sub = 0.13 * b; G.cab = 0.30 * b + 0.10 * Math.sin(u * 60) * b; G.yd = 0.30 * b; G.zd = 0.02 * b; G.gir = 0.3 * Math.sin(u * 9) * b; } else super.gesto(n, u, G); }
   cola(t, mov, os, kg, w) { const k = this.accion ? 1 : 0; this.hueso(5, 0.05 * Math.sin(w) * mov - 0.16 * kg, 0.22 * Math.sin(t * 1.3) * os + 0.16 * Math.sin(w) * mov + 0.2 * k * Math.sin(t * 12), 0); this.hueso(6, -0.10 * kg, 0.40 * Math.sin(t * 1.3 - 1.2) * os + 0.30 * Math.sin(w - 1.2) * mov + 0.3 * k * Math.sin(t * 12 - 1), 0); }
+}
+// ---------------------------------------------------------------- la osa de la gruta: pesada, se bambolea al andar y se pone en pie para asustar
+const FO = { gal: [2.3, 3.3], zanca: 0.40, cabeceo: 0.13, lomo: 0.20, resp: 0.0060, fr: 2.2, echa: 0.30, tumba: 0.180, baja: 0.80, hombro: 0.50, cadera: 0.55, muerde: 0.60, dura: { muerde: 0.85, zarpa: 0.92, reves: 0.92, ruge: 2.2, yergue: 2.9, grune: 1.4, sacude: 1.1, choca: 1.0, herido: 0.45 } };
+export class Osa extends Fiera {
+  constructor(tam = 1.9) { super(G.osa.g, G.osa.h, pelaje('fiera', { man: '#6b4526', osc: '#1f130b', cla: '#b98a55', cri: '#3a2412', iri: '#5a3312', ojo: G.osa.o, mira: [0.62, 0.05, 0.78], pup: 0.62, veta: 0.46, pata: 0.40 }), 0.5, 1.2); this.pie = 0; this.monta(tam, FO); }
+  // En pie: el cuerpo gira sobre la grupa, las manos cuelgan delante del pecho y la cabeza sigue mirando al frente
+  gesto(n, u, G) {
+    const alza = (b) => { G.alz = -1.06 * b; G.sub = -0.015 * b; G.ade = 0.02 * b; G.tra = 0.10 * b; G.cab = 0.80 * b; };
+    if (n === 'yergue') { const b = suave(0, 0.20, u) * suave(1, 0.88, u), m = Math.sin(u * 17) * b, r = suave(0.24, 0.34, u) * suave(0.72, 0.60, u); alza(b); G.yd = 0.42 * b + 0.05 * m; G.zd = -0.02 * b + 0.05 * m; G.boca = r * (0.9 + 0.1 * Math.sin(u * 130)); G.gir = 0.16 * Math.sin(u * 9) * b; G.lad = 0.03 * Math.sin(u * 11) * b; G.ore = r; }
+    else if (n === 'zarpa' || n === 'reves') { const s = n === 'zarpa' ? 1 : -1, a = suave(0, 0.34, u) * suave(0.52, 0.42, u), b = suave(0.40, 0.54, u) * suave(1, 0.66, u); G.alz = -0.34 * a - 0.10 * b; G.sub = 0.05 * a; G.ade = -0.06 * a + 0.22 * b; G.gir = s * (0.62 * a - 0.75 * b); G.lad = s * (0.10 * a - 0.10 * b); G.boca = 0.5 * a + 0.8 * b; G.yd = 0.52 * a + 0.14 * b; G.zd = 0.10 * a + 0.42 * b; G.cab = 0.22 * a - 0.10 * b; G.ore = 1; }
+    else if (n === 'choca') { const b = suave(0, 0.12, u) * suave(1, 0.5, u); G.sub = -0.12 * b; G.ade = -0.16 * b; G.cab = 0.7 * b; G.gir = 0.4 * Math.sin(u * 13) * b; G.lad = 0.14 * Math.sin(u * 9) * b; G.boca = 0.5 * b; }
+    else super.gesto(n, u, G);
+  }
+  cola() { this.hueso(5, 0.05, 0, 0); this.hueso(6, 0, 0, 0); }
+  orejas(i, a, tic, co) { this.hueso(i, -0.55 * this.ore, a * tic * 0.4, a * (-0.06 * co - 0.3 * this.ore)); }
 }
 // ---------------------------------------------------------------- león
 const LEONES = [{ man: '#b07f45', osc: '#3d2412', cla: '#dcc190', cri: '#9a6432' }, { man: '#a5774a', osc: '#2e1c11', cla: '#d3b88c', cri: '#553724' }, { man: '#bb8e55', osc: '#4b2f18', cla: '#e4cda0', cri: '#b17a3e' }];

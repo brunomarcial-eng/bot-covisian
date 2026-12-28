@@ -19,7 +19,8 @@ import { uMundo, materialMundo, materialTerreno } from '../graficos/materiales.j
 import { uGlobal } from '../personajes/modelo.js';
 import { vn } from './antro.js';
 import { levantaRodal, enMoly } from './rodal.js';
-import { NIVEL, ORILLA, REGATO, CASA, SALA7, PATIO7, CORRAL, PORTAL, CANCELA, ARROYOS, ABREVADERO, OTERO, POZA, COSTA_GLSL, SENDA, altura, fuera, aSenda, enObra, enRegato, enPoza, ejeA, anchoA, costa, limite, baseNav } from './eea.js';
+import { levantaOsera, cima } from './osera.js';
+import { NIVEL, ORILLA, REGATO, CASA, SALA7, PATIO7, CORRAL, PORTAL, CANCELA, ARROYOS, ABREVADERO, OTERO, POZA, COSTA_GLSL, SENDA, OSERA, enGruta, altura, fuera, aSenda, enObra, enRegato, enPoza, ejeA, anchoA, costa, limite, baseNav } from './eea.js';
 
 const MAD = [0.78, 0.70, 0.62], MUSGO = [0.74, 0.80, 0.62], MARMOL = [1, 0.985, 0.95], BRO = [1.25, 1.02, 0.72], UNO = [1, 1, 1], CAL7 = [1.02, 0.98, 0.90], AZUL = [0.30, 0.42, 0.62], ROJO = [0.62, 0.20, 0.13], VERDE = [0.62, 0.80, 0.50];
 const h3 = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); };
@@ -39,7 +40,7 @@ export async function creaCirce(M0, renderer, cal, avisa) {
   const piedra = (x, z, s, op = {}) => roca(C, 'roca', x, altura(x, z), z, s, { hunde: 0.42, grano: s < 1 ? 0.42 : 0.8, tinte: MUSGO, ...op });
 
   // ------------------------------------------------------------ terreno
-  { const fz = [], fx = []; for (let z = -215; z < 150;) { fz.push(z); z += z < -150 ? 9 : z < -124 ? 3.5 : z < -80 ? 1.6 : z < -20 && z > -31 ? 0.8 : z < 60 ? 1.35 : 8; } for (let x = -130; x < 128;) { fx.push(x); const d = x < -48 ? -48 - x : x > 44 ? x - 44 : 0; x += d > 30 ? 7 : d > 8 ? 3.4 : d > 0 ? 2.2 : 1.35; }
+  { const fz = [], fx = []; for (let z = -215; z < 150;) { fz.push(z); z += z < -150 ? 9 : z < -124 ? 3.5 : z < -80 ? 1.6 : z < -20 && z > -31 ? 0.8 : z < 60 ? 1.35 : 8; } for (let x = -130; x < 128;) { fx.push(x); const d = x < -48 ? -48 - x : x > 60 ? x - 60 : 0; x += d > 30 ? 7 : d > 8 ? 3.4 : d > 0 ? 2.2 : 1.35; }
     const cual = (x, z) => (enObra(x, z) ? null : 'terreno');
     const pesos = (x, z, pe) => { const s = aSenda(x, z), f = fuera(x, z), pl = suave(24, 33, z + 3.5 * Math.sin(x * 0.17) + 2 * Math.sin(x * 0.41 + 1)) * suave(0.9, 0.4, pe), corral = suave(1.2, -0.6, Math.max(CORRAL.x0 - x, x - CORRAL.x1, CORRAL.z0 - z, z - CORRAL.z1)), are = Math.max(pl, suave(-7, 1, costa(x, z)) * suave(40, 30, z), corral * 0.55), cam = suave(0.9, 3.0, s + 1.2 * (vn(x * 0.5, z * 0.5) - 0.5)), hum = Math.max(suave(51.5, 55.5, z), suave(0.9, -0.2, enRegato(x, z)) * (x > -48 && x < 40 ? 1 : 0), suave(1.9, 1.0, enPoza(x, z)), corral * (0.62 + 0.6 * vn(x * 0.6, z * 0.6)));
       return [limita((0.36 + 0.85 * vn(x * 0.15 + 3, z * 0.15) + 0.25 * suave(6, -1, f)) * cam * suave(1.1, 0.55, pe) * (1 - corral * 0.9), 0, 1), are, limita(hum, 0, 1)]; };
@@ -91,8 +92,9 @@ export async function creaCirce(M0, renderer, cal, avisa) {
   const lona = (x, z, giro, w, d, h, tn) => { const K = Math.cos(giro), S = Math.sin(giro), y = altura(x, z), P = (a, k, b) => [x + a * K + b * S, y + k, z - a * S + b * K]; for (const s of [-1, 1]) { C.viga('madera', P(s * w / 2, -0.2, d / 2), P(s * w / 2, h, d / 2), 0.05, { tinte: OSCURA }); col.caja(P(s * w / 2, 0, d / 2)[0], P(s * w / 2, 0, d / 2)[2], 0.06, 0.06, y, y + h, 0, { vista: false, son: 'madera' }); } for (const c of [1, -1]) C.manto('tela', 14, 9, (u, v) => P((u - 0.5) * w * 1.08, mezcla(h, 0.02, Math.pow(v, 1.15)) - 0.16 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI) - c * 0.006, mezcla(d / 2, -d / 2 - 0.4, v)), { cara: c, uv: (u, v) => [u * w / 2.4, v * d / 2.4], tinte: tn }); };
   T.zonas.fogata = fog(-6.2, 40.6, true); T.zonas.fogata2 = fog(9.6, 39.4, false); lona(-12.4, 39.0, 0.9, 3.6, 3.0, 2.1, [1.15, 1.02, 0.84]); lona(13.6, 41.0, -0.8, 3.4, 3.0, 2.1, [0.95, 0.42, 0.28]);
   for (const [x, z, e, t] of [[-10.4, 42.8, 1, 0], [-9.6, 43.4, 0.9, 0], [12.2, 43.4, 1, 0], [11.2, 43.8, 0.85, 1]]) Z.anfora(x, z, e, altura(x, z) - 0.03, !!t); for (const [x, z, g] of [[-13.8, 42.6, 0.4], [15.2, 43.6, -0.3]]) Z.cajon(x, z, 0.95, 0.75, 0.8, g, altura(x, z));
-  for (const [x, z, s] of [[-29, 46, 2.6], [-32, 52, 3.4], [30, 47, 2.4], [33, 53, 3.6], [27.6, 38, 1.7], [-26.8, 37, 1.5], [-31.4, 40, 2.0]]) piedra(x, z, s, { col: true, tinte: [0.86, 0.84, 0.74] });
-  for (let i = 0; i < 30; i++) { const s = i % 2 ? 1 : -1, x = s * R.entre(33, 62), z = R.entre(34, 58); piedra(x, z, R.entre(1.0, 3.2), { tinte: [0.84, 0.83, 0.74] }); } for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = mezcla(38, -160, (i + R()) / 46), x = -2 + s * (R.entre(70, 82) + 6 * Math.sin(z * 0.045)); roca(C, 'roca', x, Math.max(NIVEL - 0.8, altura(x, z) - 0.4), z, R.entre(1.4, 4.0), { hunde: 0.45, tinte: [0.72, 0.72, 0.64] }); }
+  for (const [x, z, s] of [[-29, 46, 2.6], [-32, 52, 3.4], [29, 48.4, 2.0], [33, 53, 3.6], [27.0, 37.4, 1.5], [-26.8, 37, 1.5], [-31.4, 40, 2.0]]) piedra(x, z, s, { col: true, tinte: [0.86, 0.84, 0.74] });
+  for (let i = 0; i < 30; i++) { const s = i % 2 ? 1 : -1, x = s * R.entre(33, 62), z = R.entre(34, 58), e = R.entre(1.0, 3.2); if (enGruta(x, z) < e + 1) continue; piedra(x, z, e, { tinte: [0.84, 0.83, 0.74] }); }
+  const osera = levantaOsera({ C, R: azar(733), col, cal, raiz, Z }); for (const [x, z, e] of [[44.6, 45.2, 1.2], [37.4, 40.2, 1.0]]) A.laurel(x, cima(x, z) - 0.25, z, e, false); for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = mezcla(38, -160, (i + R()) / 46), x = -2 + s * (R.entre(70, 82) + 6 * Math.sin(z * 0.045)); roca(C, 'roca', x, Math.max(NIVEL - 0.8, altura(x, z) - 0.4), z, R.entre(1.4, 4.0), { hunde: 0.45, tinte: [0.72, 0.72, 0.64] }); }
 
   const casa = levantaCasa({ C, Z, R, T, col, horno, pieza, SV, A }), corral = levantaCorral({ C, Z, R, T, col, horno, pieza, piedra, SV, raiz }), rodal = levantaRodal(pieza, altura);
 
@@ -110,9 +112,9 @@ export async function creaCirce(M0, renderer, cal, avisa) {
   const haz = new Claros(raiz, [[0, CASA + 0.4, -110.2, 1.8, 6.4], [0.5, CASA + 0.4, -109.8, 1.1, 6.4], [-0.5, CASA + 0.4, -110.4, 2.6, 6.4]]), HAZ = { dir: new THREE.Vector3(0.12, 0.99, 0.08).normalize(), actual: { luz: new THREE.Color(1, 0.93, 0.78), fza: 4.2 } };
   escena.add(raiz); trocea(raiz, estatico, 22);
   const cx = (SALA7.x0 + SALA7.x1) / 2, cz = (SALA7.z0 + SALA7.z1) / 2, hx = (SALA7.x1 - SALA7.x0) / 2 + 0.5, hz = (SALA7.z1 - SALA7.z0) / 2 + 0.4;
-  const M = { ...M0, n: 7, llamas: [...T.antorchas], raiz, col, horno, T, mallas, hojas: [], barcas, propia: barcas[0], casa, corral, rodal, haces, haz, HAZ, humo: hu, faroles: [], flota: new THREE.Group(), bases: baseNav, mar: agua, agua: (x, z) => (x > -48 && x < 40 && enRegato(x, z) < 1.2 ? REGATO : enPoza(x, z) < 1.3 ? POZA.y : NIVEL), mojado: (p) => p.y < NIVEL + 0.02 || (enRegato(p.x, p.z) < 0 && p.x > -48 && p.x < 40 && p.y < REGATO - 0.08) || (enPoza(p.x, p.z) < 1 && p.y < POZA.y - 0.1), pisa: (p, c) => (c ? (c.mat === 'madera' ? 'madera' : c.mat === 'paja' ? 'tierra' : 'piedra') : enObra(p.x, p.z) || (p.z < -84 && p.z > -101 && Math.abs(p.x) < 2.6) ? 'piedra' : 'tierra'),
+  const M = { ...M0, n: 7, llamas: [...T.antorchas], raiz, col, horno, T, mallas, hojas: [], barcas, propia: barcas[0], casa, corral, rodal, osera, haces, haz, HAZ, humo: hu, faroles: [], flota: new THREE.Group(), bases: baseNav, mar: agua, agua: (x, z) => (x > -48 && x < 40 && enRegato(x, z) < 1.2 ? REGATO : enPoza(x, z) < 1.3 ? POZA.y : NIVEL), mojado: (p) => p.y < NIVEL + 0.02 || (enRegato(p.x, p.z) < 0 && p.x > -48 && p.x < 40 && p.y < REGATO - 0.08) || (enPoza(p.x, p.z) < 1 && p.y < POZA.y - 0.1), pisa: (p, c) => (c ? (c.mat === 'madera' ? 'madera' : c.mat === 'paja' ? 'tierra' : 'piedra') : enObra(p.x, p.z) || (p.z < -84 && p.z > -101 && Math.abs(p.x) < 2.6) ? 'piedra' : 'tierra'),
     matojos: matas, arboles: follaje, altura, nivelMar: NIVEL, cielo, fuego, ceniza, tex, campo, isla, uHorno: uMundo.uHorno, cueva: [cx, cz, -hx, -hz], adentro: null, rompibles: [], rompe: () => false, pieza, mudo, mats,
-    interior: (p) => (Math.abs(p.x) > hx || p.y > CASA + 6 ? 0 : suave(SALA7.z1 + 1.6, SALA7.z1 - 3, p.z) * suave(SALA7.z0 - 1, SALA7.z0, p.z)) };
+    interior: (p) => (p.x > 30 && p.z > 30 && p.y < 3.6 ? suave(33.0, 38.5, p.x) * suave(0.6, -0.6, enGruta(p.x, p.z)) : Math.abs(p.x) > hx || p.y > CASA + 6 ? 0 : suave(SALA7.z1 + 1.6, SALA7.z1 - 3, p.z) * suave(SALA7.z0 - 1, SALA7.z0, p.z)) };
   return M;
 }
 

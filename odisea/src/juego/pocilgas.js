@@ -1,8 +1,11 @@
 // Los que eran hombres. En las pocilgas de Circe hay veintidós cerdos, y cada uno conserva la costumbre del hombre que fue. Hay que mirar,
 // reconocer, llamarlo por su nombre mientras se le pasa el ungüento, y vérselas con los jabalíes del corral.
 //  pasos: 0 tomar el tarro · 1 buscar a los seis (n: cuántos van) · 2 los demás se levantan solos y se sale con ellos
+//  y después, en la playa (grutas.js): 3 la nave en seco · 4 la gruta de la osa · 5 los aparejos y la senda
 import { Etapa, PI, hyp, az } from './etapa.js';
 import { brilla } from './maga.js';
+import { Grutas } from './grutas.js';
+import { regreso } from './cine7.js';
 import { CASA, CORRAL, CANCELA } from '../mundo/eea.js';
 import { limita, suave, acerca, acercaAng, difAng } from '../nucleo/mates.js';
 
@@ -31,10 +34,11 @@ const DOSIS = 10, PIL = [-29.6, -103.2], ALCANCE = 1.95, FUERA = [[-13.6, -92.4]
 
 export class Pocilgas extends Etapa {
   constructor(S) { super(S); this.n = 0; this.dosis = DOSIS; this.piara = []; this.mudas = []; this.pie = 0; this.jab = []; this.ang = 0; this.intento = 0; this.vistos = 0; this.abre = []; }
-  donde(h, p) { return p ? [-22.2, -97, -PI / 2] : [-10.4, -97.6, -PI / 2]; }
-  oleaje() { return 0; }
+  donde(h, p) { return p > 2 ? Grutas.donde(p) : p ? [-22.2, -97, -PI / 2] : [-10.4, -97.6, -PI / 2]; }
+  oleaje() { return this.gr ? undefined : 0; }
   get quien() { return TUYOS[this.n]; }
   ini(h, p) {
+    if (p > 2) { this.S.cancion(false); this.gr = this.mia(new Grutas(this)); this.gr.ini(p, h); return; }
     const { J, S, M } = this, K = M.corral, baja = J.cal.rango < 1; this.n = h?.c || 0; this.dosis = Math.max(h?.d ?? DOSIS, Math.min(DOSIS, 7 - this.n)); this.rota = h?.b || 0; this.limpias = new Set(h?.x || []); this.jab = []; this.presos = {}; this.tV = 0; S.cancion(false); this.caja = [CORRAL.x0 - 1, CORRAL.x1 + 1, CORRAL.z0 - 1, CORRAL.z1 + 1]; this.mia({ quita: () => { K.puertas.forEach((q) => { q.pon(0); q.g.rotation.y = q.giro; }); K.cancela.pon(0); this.repasa(this.caja); } });
     K.cancela.pon(p ? 1 : 0); this.repasa(this.caja); this.circe = S.fig('circe', { x: -15.4, z: -95.5, g: 2.3, armas: p ? 'b' : 'u', pose: p ? 'dama' : 'damaCopa' });
     // los que ya están en pie, fuera, con ella; y los cerdos que quedan
@@ -99,7 +103,7 @@ export class Pocilgas extends Etapa {
     this.jab = v; this.jab.forEach((b, i) => J.luego(0.25 + i * 0.7, () => { if (!b.vivo || !this.va) return; b.control = null; b.estado = 'combate'; b.pon('mide'); b.bl = this.ju; b.det = 1; b.cd = 1.2 + i * 1.5; if (b.vidaT) { b.vida = b.vidaT; J.jefe = b; } b.suena('bufido', 1); })); J.son.estado('combate'); J.hud.pista('jabali'); S.di('jab' + c, c === 3 ? ['Odiseo', 'Ese no es de los míos.', 1.8] : c === 2 ? ['Euríbates', '¡Rompen la puerta!', 1.6] : ['Anfíalo', '¡El verraco viejo! ¡Cuidado!', 2.0]); S.interactua(); S.texto();
   }
   alCaer(g) {
-    const { J, S } = this; if (this.jab.includes(g)) { this.jab = this.jab.filter((b) => b !== g); if (this.jab.length) return; if (J.jefe === g) J.luego(1.2, () => { if (J.jefe === g) J.jefe = null; }); J.gloria(this.n > 5 ? 60 : 30, this.n > 5 ? 'El verraco viejo' : 'El corral, en calma'); this.calma(); return; }
+    if (this.gr) { this.gr.alCaer(g); return; } const { J, S } = this; if (this.jab.includes(g)) { this.jab = this.jab.filter((b) => b !== g); if (this.jab.length) return; if (J.jefe === g) J.luego(1.2, () => { if (J.jefe === g) J.jefe = null; }); J.gloria(this.n > 5 ? 60 : 30, this.n > 5 ? 'El verraco viejo' : 'El corral, en calma'); this.calma(); return; }
     // muerto antes de que rompiera la puerta: ya no saldrá
     const c = g.celda, v = this.presos[c]; if (!v || this.limpias.has(c) || v.some((b) => b.vivo)) return; this.limpias.add(c); J.gloria(20, 'Un peligro menos'); S.di('antes' + c, ['Odiseo', 'Ese ya no romperá la puerta.', 2.2]); if (S.paso_ === 1) this.guarda('un peligro menos');
   }
@@ -107,7 +111,7 @@ export class Pocilgas extends Etapa {
   guarda(n) { const p = this.ju.p; this.logra(n, { p: 1, c: this.n, d: this.dosis, b: this.rota, x: [...this.limpias], en: p.x < CORRAL.x1 - 0.5 && p.z > -110 && p.x > -38.4 ? [+p.x.toFixed(1), +p.z.toFixed(1)] : [-24, -98], g: +this.ju.g.toFixed(2) }); }
   // ------------------------------------------------------------ llamarlos
   usables() {
-    const { J, S, M } = this, p = S.paso_, U = []; if (p === 0) { const c = this.circe, P = () => { const m = c.ani && c.per.armas?.find((a) => a.name === 'tarro'); void m; return { x: c.p.x + Math.sin(c.g) * 0.42, y: CASA + 1.12, z: c.p.z + Math.cos(c.g) * 0.42 }; }; return [{ x: c.p.x, y: CASA + 1, z: c.p.z, r: 2.3, texto: 'Tomar el ungüento', mant: 1.0, cola: 0.4, ok: () => true, faena: { tipo: 'recibe', pie: true, punto: P, mira: P }, mientras: (k) => { if (k > 0.5 && !this.dado) { this.dado = true; this.toma(); } }, haz: () => { this.dado || this.toma(); this.dado = true; this.empieza(); } }]; }
+    if (this.gr) return this.gr.usables(); const { J, S, M } = this, p = S.paso_, U = []; if (p === 0) { const c = this.circe, P = () => { const m = c.ani && c.per.armas?.find((a) => a.name === 'tarro'); void m; return { x: c.p.x + Math.sin(c.g) * 0.42, y: CASA + 1.12, z: c.p.z + Math.cos(c.g) * 0.42 }; }; return [{ x: c.p.x, y: CASA + 1, z: c.p.z, r: 2.3, texto: 'Tomar el ungüento', mant: 1.0, cola: 0.4, ok: () => true, faena: { tipo: 'recibe', pie: true, punto: P, mira: P }, mientras: (k) => { if (k > 0.5 && !this.dado) { this.dado = true; this.toma(); } }, haz: () => { this.dado || this.toma(); this.dado = true; this.empieza(); } }]; }
     if (p !== 1 || this.jab.length) return U; M.corral.celdas.forEach((z, i) => { if (!ZONA[i] || M.corral.puertas[i].abierta > 0.5 || (this.n < 6 && this.quien.zona !== i)) return; const P = { x: z.px, y: CASA + 0.85, z: z.pz }, vx = z.sx - z.px, vz = z.sz - z.pz, l = hyp(vx, vz) || 1, L = (e) => ({ x: z.px + vz / l * 0.2 * e, y: CASA + 0.92, z: z.pz + vx / l * 0.2 * e }); U.push({ ...P, y: CASA + 1, r: 2.1, texto: 'Abrir la pocilga', mant: 0.7, cola: 0.3, ok: () => M.corral.puertas[i].abierta < 0.3 && !this.jab.length, faena: { tipo: 'empuja', pie: true, manos: () => [L(vx + vz > 0 ? -1 : 1), L(vx + vz > 0 ? 1 : -1)], mira: () => P }, haz: () => { this.abierta(i); J.son.toca('trinquete', { ...P, vol: 0.6, tono: 0.8 }); J.son.toca('crujido', { ...P, vol: 0.4, tono: 0.9 }); J.luego(0.5, () => S.interactua()); } }); });
     if (this.n < 6) for (const c of this.piara) if (!c.ido) U.push(this.llamar(c)); return U;
   }
@@ -153,17 +157,17 @@ export class Pocilgas extends Etapa {
     const { J, S } = this; if (this.fin1) return; this.fin1 = true; this.tT = 0; S.pasa(2); S.di('tod', ['Euríbates', '¡Estenelao! ¡Hipsenor! ¡Todos arriba!', 2.6], ['Circe', 'Veintidós entraron. Veintidós salen.', 2.8]); const p = this.ju.p, l = this.piara.filter((c) => !c.ido).sort((a, b) => hyp(a.p.x - p.x, a.p.z - p.z) - hyp(b.p.x - p.x, b.p.z - p.z)); l.forEach((c, i) => { c.alza = true; this.levanta(c, 0.8 + i * 0.55, -1); }); this.falta = 22 - this.pie - l.length; J.son.estado('gloria');
   }
   paso(dt) {
-    const { J, S, M } = this, p = S.paso_, K = M.corral; this.ang += dt * 0.33; this.puertas(dt); for (const q of K.puertas) if (q.golpe > 0) { q.golpe = Math.max(0, q.golpe - dt * 2.2); q.g.rotation.y = q.giro + 0.10 * q.golpe * Math.sin(this.t * 40); } this.mudas = this.mudas.filter((m) => this.muda(m, dt)); this.circe.ani.foco = { x: this.ju.p.x, y: this.ju.ojos(), z: this.ju.p.z }; this.acecha(dt);
+    if (this.gr) { this.gr.paso(dt); return; } const { J, S, M } = this, p = S.paso_, K = M.corral; this.ang += dt * 0.33; this.puertas(dt); for (const q of K.puertas) if (q.golpe > 0) { q.golpe = Math.max(0, q.golpe - dt * 2.2); q.g.rotation.y = q.giro + 0.10 * q.golpe * Math.sin(this.t * 40); } this.mudas = this.mudas.filter((m) => this.muda(m, dt)); this.circe.ani.foco = { x: this.ju.p.x, y: this.ju.ojos(), z: this.ju.p.z }; this.acecha(dt);
     // pase lo que pase, el corral nunca se queda esperando a un jabalí que no va a venir
     if (p === 1 && !this.mudas.length) { const pend = !this.jab.length && !this.rota && JAURIA.some((q) => q[0] === this.n); this.tS = pend || this.jab.length && this.jab.every((b) => !b.vivo) ? (this.tS || 0) + dt : 0; if (this.tS > 9) { this.tS = 0; if (pend) this.revienta(); else { this.jab = []; this.calma(); } } }
     if (p === 1) { if (this.can !== undefined && this.can < 1) { this.can = Math.min(1, this.can + dt / 0.9); K.cancela.pon(suave(0, 1, this.can)); if (this.can >= 1) this.repasa([CORRAL.x1 - 2, CORRAL.x1 + 2, -99.5, -94.5]); } }
-    if (p === 2) { this.tT += dt; if (this.falta > 0 && this.mudas.length < 3 && this.tT > 5) { this.pie += this.falta; this.falta = 0; } const j = this.ju.p; if (this.tT > 5 && !this.mudas.some((m) => m.t < 1.9) && j.x > CORRAL.x1 + 0.3) { this.pie = 22; S.acaba(); } } void J;
+    if (p === 2) { this.tT += dt; if (this.falta > 0 && this.mudas.length < 3 && this.tT > 5) { this.pie += this.falta; this.falta = 0; } const j = this.ju.p; if (this.tT > 5 && !this.mudas.some((m) => m.t < 1.9) && j.x > CORRAL.x1 + 0.3) { this.pie = 22; J.gloria(20, 'Los veintidós'); this.logra('los veintidós, en pie', { p: 3 }); S.enlaza(regreso); return; } } void J;
   }
   texto(E) {
-    const p = this.S.paso_; if (p === 0) return E('Toma el ungüento de Circe', 'Con él, y con su nombre, volverán'); if (p === 2) return E(this.pie >= 21 ? 'Sal con los tuyos' : 'En pie: ' + Math.min(22, this.pie) + ' de 22', this.pie >= 21 ? 'Los veintidós, en pie' : 'Se llaman unos a otros'); if (this.jab.length) return E(this.jab.length > 1 ? 'Jabalíes en el corral' : this.n > 5 ? 'El verraco viejo' : 'Un jabalí en el corral', 'Párale la embestida con el escudo, o que se estampe'); if (this.n < 6) E('Busca a ' + this.quien.n, this.quien.pista); else E('', '');
+    if (this.gr) return this.gr.texto(E); const p = this.S.paso_; if (p === 0) return E('Toma el ungüento de Circe', 'Con él, y con su nombre, volverán'); if (p === 2) return E(this.pie >= 21 ? 'Sal con los tuyos' : 'En pie: ' + Math.min(22, this.pie) + ' de 22', this.pie >= 21 ? 'Los veintidós, en pie' : 'Se llaman unos a otros'); if (this.jab.length) return E(this.jab.length > 1 ? 'Jabalíes en el corral' : this.n > 5 ? 'El verraco viejo' : 'Un jabalí en el corral', 'Párale la embestida con el escudo, o que se estampe'); if (this.n < 6) E('Busca a ' + this.quien.n, this.quien.pista); else E('', '');
   }
   marcas(l, m) {
-    const p = this.S.paso_, z = this.M.corral.celdas; if (p === 0) return m(this.circe.p.x, this.circe.p.z, 2.1); if (p === 2) return m(CORRAL.x1 + 1.4, -97, 2.2); if (this.jab.length || this.n > 5) return; const q = this.quien; if (q.zona === 'patio') { if (this.ju.p.x > CORRAL.x1 - 0.5) m(CORRAL.x1, -97, 2.2); return; } const c = z[q.zona]; if (this.M.corral.puertas[q.zona].abierta < 0.5 || hyp(c.x - this.ju.p.x, c.z - this.ju.p.z) > 5.5) l.push({ x: c.px, y: CASA + 1.9, z: c.pz });
+    if (this.gr) return this.gr.marcas(l, m); const p = this.S.paso_, z = this.M.corral.celdas; if (p === 0) return m(this.circe.p.x, this.circe.p.z, 2.1); if (p === 2) return m(CORRAL.x1 + 1.4, -97, 2.2); if (this.jab.length || this.n > 5) return; const q = this.quien; if (q.zona === 'patio') { if (this.ju.p.x > CORRAL.x1 - 0.5) m(CORRAL.x1, -97, 2.2); return; } const c = z[q.zona]; if (this.M.corral.puertas[q.zona].abierta < 0.5 || hyp(c.x - this.ju.p.x, c.z - this.ju.p.z) > 5.5) l.push({ x: c.px, y: CASA + 1.9, z: c.pz });
   }
-  medidor() { const p = this.S.paso_; if (p !== 1 || this.jab.length || this.n > 5) return null; const tac = this.J.ent.modo === 'tactil'; return { tipo: 'barra', fig: 'tarro', v: this.dosis / DOSIS, tope: (6 - this.n) / DOSIS, color: '#e6cf8c', dy: tac ? 0 : -34 }; }
+  medidor() { if (this.gr) return this.gr.medidor(); const p = this.S.paso_; if (p !== 1 || this.jab.length || this.n > 5) return null; const tac = this.J.ent.modo === 'tactil'; return { tipo: 'barra', fig: 'tarro', v: this.dosis / DOSIS, tope: (6 - this.n) / DOSIS, color: '#e6cf8c', dy: tac ? 0 : -34 }; }
 }

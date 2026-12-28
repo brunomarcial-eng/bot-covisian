@@ -14,7 +14,11 @@ export const SUBE = [[2, 35, 0], [14, 33, 0.8], [25, 27, 4.8], [34, 17, 9.4], [3
 export const RIBERA = [[14, -26], [4, -28], [-8, -27], [-21, -26]], VUELTA = [[-21, -26], [-25, -10], [-18, 10]], ARROYOS = { x: -29, z: -59, r: 7.4 }, ABREVADERO = { x: -21, z: -26, r: 6.4 }, OTERO = { x: 36, z: 4, r: 5.2 };
 export const SALA7 = { x0: -10, x1: 10, z0: -120, z1: -102 }, PATIO7 = { x0: -16, x1: 16, z0: -101, z1: -84 }, CORRAL = { x0: -45, x1: -19, z0: -118, z1: -91 }, PORTAL = { x: 0, z: -102, w: 1.7 }, CANCELA = { x: -17.6, z: -97 };
 export const CLAROS = [[-12, -3, 8], [16, -18, 7.2], [0, -41, 8.6], [-13, -57, 7.6], [2, 33, 7]];
-const FUERA = [caja(-30, 30, 33, 53.5), ...tira(SENDA.slice(1), 5.6), ...tira(SUBE, 4.2), ...tira(RIBERA, 4.4), ...tira(VUELTA, 4.8), dis(OTERO.x, OTERO.z, OTERO.r), dis(ABREVADERO.x, ABREVADERO.z, ABREVADERO.r), dis(ARROYOS.x, ARROYOS.z, ARROYOS.r), cap(-14, -52, -29, -59, 3.6), ...CLAROS.map((c) => dis(...c)),
+// La gruta de la osa, al levante de la playa: el pasillo, la sala con dos pilares y la guarida
+export const OSERA = { x: 45, z: 41.4, rx: 8.6, rz: 7.2, cub: { x: 55, z: 37.4, r: 3.5 }, paso: [[29.4, 43.0], [34, 42.4], [39, 41.8]], pilares: [[42.4, 38.0, 0.72], [47.4, 44.2, 0.78]], grieta: [46.2, 40.2] };
+const oval = (cx, cz, rx, rz) => (x, z) => (Math.hypot((x - cx) / rx, (z - cz) / rz) - 1) * Math.min(rx, rz), GRU = [oval(OSERA.x, OSERA.z, OSERA.rx, OSERA.rz), dis(OSERA.cub.x, OSERA.cub.z, OSERA.cub.r), ...tira(OSERA.paso, 2.2), cap(49, 39.8, 55, 37.4, 2.3)];
+export const enGruta = (x, z) => (x < 26 || z < 28 || z > 56 ? 99 : minimo(GRU, x, z)); // <0: dentro de la peña
+const FUERA = [oval(OSERA.x, OSERA.z, OSERA.rx - 1.15, OSERA.rz - 1.15), dis(OSERA.cub.x, OSERA.cub.z, 2.3), cap(49, 39.8, 55, 37.4, 1.5), ...tira([[27, 43.2], ...OSERA.paso], 1.45), caja(-30, 30, 33, 53.5), ...tira(SENDA.slice(1), 5.6), ...tira(SUBE, 4.2), ...tira(RIBERA, 4.4), ...tira(VUELTA, 4.8), dis(OTERO.x, OTERO.z, OTERO.r), dis(ABREVADERO.x, ABREVADERO.z, ABREVADERO.r), dis(ARROYOS.x, ARROYOS.z, ARROYOS.r), cap(-14, -52, -29, -59, 3.6), ...CLAROS.map((c) => dis(...c)),
   caja(PATIO7.x0, PATIO7.x1, PATIO7.z0, PATIO7.z1), caja(CORRAL.x0, CORRAL.x1, CORRAL.z0, CORRAL.z1), cap(-15, -97, -21, -97, 1.7)], DENTRO = [caja(SALA7.x0 + 0.1, SALA7.x1 - 0.1, SALA7.z0 + 0.1, SALA7.z1 - 0.1), caja(-PORTAL.w, PORTAL.w, -104, -99)];
 export const fuera = (x, z) => Math.min(minimo(FUERA, x, z), z < -98 ? minimo(DENTRO, x, z) : 1e9); // <0: se anda
 const pisada = tira(SENDA, 0), pisE = [...tira(SUBE, 0), ...tira(VUELTA, 0), cap(-14, -52, -29, -59, 0), cap(0, -92, -30, -97, 0)];
@@ -39,6 +43,7 @@ export function altura(x, z) {
   if (x > -48 && x < 40) { const d = Math.abs(z - ejeA(x)), a = anchoA(x), m = suave(40, 34, x) * suave(-48, -42, x); if (d < a + 4) h = mezcla(h, REGATO - 0.12 - 0.34 * suave(a, a - 1.3, d), suave(a + 3.4, a - 0.1, d) * m); }
   { const q = enPoza(x, z); if (q < 3.2) h = mezcla(h, POZA.y - 0.10 - 0.42 * suave(1.0, 0.3, q), suave(3.2, 1.05, q)); }
   { const e = costa(x, z); if (z < 40 && e > -26) h = mezcla(h, -8, suave(-26, 14, e) * suave(40, 26, z)); }
+  { const d = enGruta(x, z); if (d < 2.6) h = mezcla(h, mezcla(-1.55, -1.15, suave(32, 54, x)) + 0.05 * Math.sin(x * 1.3) * Math.sin(z * 1.7), suave(2.6, 0.2, d)); }
   return h;
 }
 export const baseNav = (x, z) => [altura(x, z), 0.35, fuera(x, z) > -0.35];

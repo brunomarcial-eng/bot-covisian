@@ -35,5 +35,7 @@ export class Hechizo extends Vientos {
   oleaje(p) { return this.et?.oleaje?.(p) ?? limita(0.06 + (p.z - 6) * 0.012, 0.02, 0.6); }
   get etapas() { return ETAPAS; }
   escena(f) { return ESCENA[f]; }
+  // Una escena corta en mitad de una misión: al acabar se sigue desde el último hito, que ya está guardado
+  enlaza(c) { const { J } = this, f = this.fase, e = this.et; J.ent.enJuego = false; this.g.usables = []; this.porte = this.accion = null; J.usando = false; J.hud.objetivo('', ''); this.et = null; e?.fin(); J.cine.empieza(c(J, this), () => { J.guion.borra(); this.prepara(f); J.entraJuego(); }); }
   get ultima() { return ULTIMA; }
 }
