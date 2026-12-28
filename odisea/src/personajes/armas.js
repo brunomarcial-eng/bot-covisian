@@ -25,13 +25,16 @@ export class Taller {
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('aColor', new THREE.BufferAttribute(new Uint8Array(this.c), 4, true)); const m = new THREE.BufferAttribute(new Uint8Array(this.m), 4); m.gpuType = THREE.FloatType; g.setAttribute('aMat', m); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
 }
 
+// Espada de lengüeta, de vientre ancho
+function hojaDe(largo, ancho) {
+  const t = new Taller(), p = [], L = largo; for (let i = 0; i <= 18; i++) { const u = i / 18, w = ancho * (u < 0.94 ? 0.0205 + 0.0075 * Math.sin(Math.max(0, u - 0.25) * 4.1) * (u > 0.25 ? 1 : 0) - 0.004 * Math.sin(u * 6) : 0); p.push([0.075 + L * u, u > 0.8 ? mezcla(p[p.length - 1]?.[1] ?? w, 0, suave(0.8, 1.02, u) * 0.75) : w, mezcla(0.0052, 0.0024, u) * (0.6 + 0.4 * ancho)]); } p[18][1] = 0.0006; p[18][2] = 0.0005; t.hoja(ORO, p);
+  t.hoja(ORO, p.map(([z, w, g]) => [z, w * 0.22, g * 1.55]).slice(0, 16), { s: 0.8 });
+  t.torno(ORO, [[0, 0.054], [0.0165, 0.0545], [0.0195, 0.0575], [0.0195, 0.0605], [0.0175, 0.0625], [0.0175, 0.0650], [0.0190, 0.0665], [0.0180, 0.0700], [0.0120, 0.0735], [0, 0.0745]], { ex: 2.25 * (0.4 + 0.6 * ancho), ey: 0.72, lados: 20 }); t.torno(CUERO, [[0.0100, -0.058], [0.0114, -0.03], [0.0106, 0.0], [0.0116, 0.03], [0.0102, 0.055]], { ex: 1.15, s: 0.9 }); for (let i = 0; i < 7; i++) t.torno(ORO, [[0.0104, -0.048 + i * 0.0155], [0.0122, -0.0465 + i * 0.0155], [0.0104, -0.045 + i * 0.0155]], { ex: 1.12, lados: 10, s: 0.7 });
+  t.torno(HUESO, [[0, -0.094], [0.010, -0.092], [0.0165, -0.084], [0.018, -0.075], [0.0145, -0.065], [0.011, -0.057]], { ex: 1.2 }); return t.geo();
+}
 const HACE = {
-  espada() { // hoja de lengüeta, de vientre ancho
-    const t = new Taller(), p = [], L = 0.60; for (let i = 0; i <= 18; i++) { const u = i / 18, w = u < 0.94 ? 0.0205 + 0.0075 * Math.sin(Math.max(0, u - 0.25) * 4.1) * (u > 0.25 ? 1 : 0) - 0.004 * Math.sin(u * 6) : 0; p.push([0.075 + L * u, u > 0.8 ? mezcla(p[p.length - 1]?.[1] ?? w, 0, suave(0.8, 1.02, u) * 0.75) : w, mezcla(0.0052, 0.0024, u)]); } p[18][1] = 0.0006; p[18][2] = 0.0005; t.hoja(ORO, p);
-    t.hoja(ORO, p.map(([z, w, g]) => [z, w * 0.22, g * 1.55]).slice(0, 16), { s: 0.8 });
-    t.torno(ORO, [[0, 0.054], [0.0165, 0.0545], [0.0195, 0.0575], [0.0195, 0.0605], [0.0175, 0.0625], [0.0175, 0.0650], [0.0190, 0.0665], [0.0180, 0.0700], [0.0120, 0.0735], [0, 0.0745]], { ex: 2.25, ey: 0.72, lados: 20 }); t.torno(CUERO, [[0.0100, -0.058], [0.0114, -0.03], [0.0106, 0.0], [0.0116, 0.03], [0.0102, 0.055]], { ex: 1.15, s: 0.9 }); for (let i = 0; i < 7; i++) t.torno(ORO, [[0.0104, -0.048 + i * 0.0155], [0.0122, -0.0465 + i * 0.0155], [0.0104, -0.045 + i * 0.0155]], { ex: 1.12, lados: 10, s: 0.7 });
-    t.torno(HUESO, [[0, -0.094], [0.010, -0.092], [0.0165, -0.084], [0.018, -0.075], [0.0145, -0.065], [0.011, -0.057]], { ex: 1.2 }); return t.geo();
-  },
+  espada: () => hojaDe(0.60, 1),
+  espadaPV: () => hojaDe(0.75, 1.34), // la de Odiseo en primera persona: la lente la encoge, así que se forja más larga y más ancha
   punal() { const t = new Taller(), p = []; for (let i = 0; i <= 10; i++) { const u = i / 10; p.push([0.062 + 0.225 * u, 0.0215 * Math.pow(1 - u, 0.62) + 0.0006, mezcla(0.0044, 0.0006, u)]); } t.hoja(BRONCE, p, { s: 0.75 }); t.hoja(ORO, p.map(([z, w, g]) => [z, w * 0.26, g * 1.35]).slice(0, 9)); t.torno(ORO, [[0, 0.046], [0.015, 0.047], [0.017, 0.056], [0.012, 0.064], [0, 0.065]], { ex: 1.7, ey: 0.8 }); t.torno(HUESO, [[0.0098, -0.052], [0.0112, -0.02], [0.0104, 0.01], [0.0112, 0.03], [0.0100, 0.048]], { ex: 1.12, s: 0.85 }); t.torno(ORO, [[0, -0.076], [0.014, -0.074], [0.019, -0.064], [0.014, -0.053], [0, -0.05]], { ex: 1.2 }); return t.geo(); },
   lanza() { const t = new Taller(); t.torno(CUERO, [[0.0, -1.0], [0.0118, -1.0], [0.0120, -0.4], [0.0122, 0.5], [0.0115, 1.12]], { lados: 9, s: 1.5 }); t.torno(BRONCE, [[0.0165, 1.02], [0.018, 1.06], [0.014, 1.20]], { lados: 10 }); const p = []; for (let i = 0; i <= 10; i++) { const u = i / 10; p.push([1.16 + 0.30 * u, 0.034 * Math.pow(Math.sin(Math.min(1, u * 0.93 + 0.07) * Math.PI), 0.7) * (1 - u * 0.35), mezcla(0.0085, 0.0012, u)]); } t.hoja(ORO, p); t.torno(BRONCE, [[0.0145, -0.98], [0.016, -1.02], [0, -1.14]], { lados: 8 }); t.torno(CUERO, [[0.0120, -0.09], [0.0136, -0.08], [0.0136, 0.08], [0.0120, 0.09]], { lados: 10, s: 0.6 }); return t.geo(); },
   arco() { // arco compuesto con palas de cuerno; la cuerda va aparte
@@ -47,8 +50,8 @@ const HACE = {
   },
   // Las armas de Aquiles: hoja labrada con el nervio en relieve y escudo con anillos de oro, como el que forjó Hefesto
   espadaAq() { // trenza de oro a lo largo de la hoja, por las dos caras, y guarda más ancha
-    const t = new Taller(), an = (u) => 0.0125 * (1 - 0.55 * u), gr = (z) => mezcla(0.0085, 0.0046, limita((z - 0.075) / 0.6)); for (const c of [1, -1]) for (const f of [0, Math.PI]) { const q = []; for (let i = 0; i <= 60; i++) { const u = i / 60, z = 0.088 + 0.45 * u, x = an(u) * Math.sin(u * TAU * 5.5 + f); q.push([x, c * (gr(z) * (1 - Math.abs(x) / 0.030) + 0.0004 + 0.0004 * Math.cos(u * TAU * 5.5 + f)), z]); } t.tubo(ORO, q, 0.00115, { tramos: 170, lados: 6, s: 1.9 }); }
-    t.torno(ORO, [[0.0120, 0.0560], [0.0225, 0.0590], [0.0120, 0.0625]], { ex: 2.25, ey: 0.80, lados: 22, s: 1.7 }); t.torno(ORO, [[0.010, -0.0975], [0.0195, -0.090], [0.0205, -0.080], [0.0165, -0.066]].reverse().reverse(), { ex: 1.2, s: 1.6 }); return t.geo();
+    const t = new Taller(), an = (u) => 0.0165 * (1 - 0.55 * u), gr = (z) => mezcla(0.0098, 0.0053, limita((z - 0.075) / 0.75)); for (const c of [1, -1]) for (const f of [0, Math.PI]) { const q = []; for (let i = 0; i <= 60; i++) { const u = i / 60, z = 0.088 + 0.565 * u, x = an(u) * Math.sin(u * TAU * 5.5 + f); q.push([x, c * (gr(z) * (1 - Math.abs(x) / 0.040) + 0.0004 + 0.0004 * Math.cos(u * TAU * 5.5 + f)), z]); } t.tubo(ORO, q, 0.00115, { tramos: 170, lados: 6, s: 1.9 }); }
+    t.torno(ORO, [[0.0120, 0.0560], [0.0225, 0.0590], [0.0120, 0.0625]], { ex: 2.72, ey: 0.80, lados: 22, s: 1.7 }); t.torno(ORO, [[0.010, -0.0975], [0.0195, -0.090], [0.0205, -0.080], [0.0165, -0.066]].reverse().reverse(), { ex: 1.2, s: 1.6 }); return t.geo();
   },
   escudoAq() { // anillos de oro por dentro y por fuera, con el sol en el centro y las estrellas alrededor
     const t = new Taller(), R = 0.40, g = (r) => 0.075 * (1 - (r / R) ** 2), aro = (r, a, z, s) => t.torno(ORO, [[r - a, g(r - a) + z], [r - a * 0.5, g(r) + z + s * 0.0045], [r + a * 0.5, g(r) + z + s * 0.0045], [r + a, g(r + a) + z]].sort((p, q) => s * (q[0] - p[0])), { lados: 40, s: 1.6 });
