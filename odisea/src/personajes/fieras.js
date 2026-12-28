@@ -4,7 +4,7 @@ import { despliega, materialBestia, suave, TAU } from './bestia.js';
 import { Cuadrupedo } from './rebano.js';
 const G = {}; // nombre → { geos, huesos }
 const pide = async (n, y, r) => { if (G[n]) return; const d = await import(`../datos/${n}.js`); G[n] = { h: d.HUESOS, o: d.OJO, g: await despliega(d.MALLA, d.BIN, y, r) }; };
-const TALLA = { lobo: [0.5, 1.1], leon: [0.5, 1.15], ciervo: [0.8, 1.5] };
+const TALLA = { lobo: [0.5, 1.1], leon: [0.5, 1.15], ciervo: [0.8, 1.5], vaca: [0.75, 1.5] };
 export const cargaFieras = (l = ['lobo', 'leon', 'ciervo']) => Promise.all(l.map((n) => pide(n, ...TALLA[n])));
 
 // Pelo en tres tonos: vCol.g va del oscuro del lomo (0) al propio (0,5) y al claro del vientre (1)
@@ -59,4 +59,19 @@ export class Ciervo extends Fiera {
   }
   cola(t, mov, os) { this.hueso(5, -0.5 * mov, 0.2 * Math.sin(t * 6) * suave(0.7, 0.95, Math.sin(t * 0.7)) * (os + 0.3), 0); this.hueso(6, -0.3 * mov, 0, 0); }
   orejas(i, a, tic, co) { this.hueso(i, 0.1 * tic, a * (0.35 * co + tic * 0.6), a * (tic * 0.5 - 0.35 * co - 0.6 * this.ore)); }
+}
+// ---------------------------------------------------------------- las vacas del Sol y su toro
+const FB = { gal: [2.6, 3.7], zanca: 0.40, cabeceo: 0.075, lomo: 0.10, resp: 0.0050, fr: 1.7, echa: 0.40, tumba: 0.215, baja: 1.15, hombro: 0.42, cadera: 0.48, muerde: 0.20, dura: { muge: 2.2, cornea: 0.70, escarba: 1.3, sacude: 0.9, tropieza: 1.4, herido: 0.5 } };
+const RESES = [{ man: '#cfc3ab', osc: '#6a5f52', cla: '#f3ecdd' }, { man: '#d8cdb8', osc: '#7c7062', cla: '#f7f1e4' }, { man: '#c4b69b', osc: '#5a4e42', cla: '#ece2cd' }, { man: '#d9b98a', osc: '#5b3b1f', cla: '#f6e2b8' }];
+export class Vaca extends Fiera {
+  constructor(tam = 1.40, capa = 0, op = {}) { super(G.vaca.g, G.vaca.h, pelaje('fiera', { ...RESES[capa % RESES.length], cri: '#e0a53a', iri: op.iri || '#2c1809', ojo: G.vaca.o, mira: [0.86, 0.02, 0.5], pup: 0.55, veta: 0.22 }), 0.8, 1.5); this.rumia = !op.bravo; this.monta(tam, FB); }
+  gesto(n, u, G) {
+    if (n === 'muge') { const b = suave(0.05, 0.25, u) * suave(1, 0.78, u); G.cab = -0.42 * b; G.boca = 0.9 * b; G.alz = -0.02 * b; G.ore = -0.2 * b; }
+    else if (n === 'cornea') { const a = suave(0, 0.26, u) * suave(0.42, 0.32, u), b = suave(0.32, 0.50, u) * suave(1, 0.66, u); G.cab = 0.95 * a - 0.55 * b; G.ade = -0.08 * a + 0.24 * b; G.sub = -0.05 * a + 0.03 * b; G.gir = 0.30 * b * Math.sin(u * 14); G.alz = 0.05 * a - 0.10 * b; }
+    else if (n === 'escarba') { const b = suave(0, 0.12, u) * suave(1, 0.9, u), c = Math.max(0, Math.sin(u * 19)); G.cab = 0.85 * b; G.sub = -0.03 * b; G.yd = 0.10 * c * b; G.zd = (0.10 * Math.cos(u * 19) - 0.05) * b; G.ore = 0.8 * b; }
+    else if (n === 'tropieza') { const b = suave(0, 0.18, u) * suave(1, 0.62, u); G.sub = -0.20 * b; G.alz = 0.22 * b; G.cab = 0.55 * b; G.lad = 0.10 * b * Math.sin(u * 9); G.tra = 0.10 * b; }
+    else super.gesto(n, u, G);
+  }
+  cola(t, mov, os, kg) { const m = suave(0.55, 0.92, Math.sin(t * 0.55 + (this.tam * 40) % 6)); this.hueso(5, -0.75 * mov * kg - 0.06 * os, 0.55 * m * Math.sin(t * 5.2) * (os + 0.2), 0); this.hueso(6, -0.35 * mov * kg, 0.60 * m * Math.sin(t * 5.2 - 0.9), 0); }
+  orejas(i, a, tic, co) { this.hueso(i, 0.1 * tic, a * (0.30 * co + tic * 0.7), a * (tic * 0.5 - 0.20 * co - 0.5 * this.ore)); }
 }
