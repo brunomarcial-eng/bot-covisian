@@ -33,6 +33,7 @@ const CAM = {
   pica: [[0, 0, 0, 0, 0, 0], [0.10, -0.02, 0, -0.01, -0.06, 0.03], [0.21, 0.01, -0.01, 0.01, 0.20, 0.08], [0.62, 0, 0, 0, 0, 0]],
   arcazo: [[0, 0, 0, 0, 0, 0], [0.10, 0.050, 0.010, 0.030, -0.05, 0], [0.21, -0.065, -0.020, -0.045, 0.13, 0.05], [0.52, 0, 0, 0, 0, 0]],
   lanzazo: [[0, -0.03, 0.02, -0.02, -0.05, 0], [0.12, 0.03, -0.035, 0.03, 0.14, 0.03], [0.50, 0, 0, 0, 0, 0]],
+  patada: [[0, 0, 0, 0, 0, 0], [0.18, 0.030, 0.050, 0.045, -0.13, 0.05], [0.26, -0.010, -0.045, -0.030, 0.10, 0.07], [0.34, -0.005, -0.020, -0.020, 0.06, 0.06], [0.66, 0, 0, 0, 0, 0]],
   ...CAM_H,
 };
 export const LLENO = 1.15; // segundos de carga para el golpe brutal
@@ -42,7 +43,7 @@ export class Jugador {
   coloca(x, y, z, g, cab = 0) { this.p.x = x; this.p.y = y; this.p.z = z; this.g = g; this.cab = cab; this.v.x = this.v.y = this.v.z = 0; this.suelo = true; this.modo = 'pie'; this.at = null; this.esq = null; this.caida = y; }
   get vivo() { return this.modo !== 'muerto'; }
   // La vista acompaña el golpe
-  gestoCam(dt) { const a = this.at, L = a && CAM[a.n], c = this.cam; for (let k = 0; k < 5; k++) { let q = 0; if (L) { let i = 0; while (i < L.length - 2 && a.t > L[i + 1][0]) i++; const u = suave(L[i][0], L[i + 1][0], a.t); q = mezcla(L[i][k + 1], L[i + 1][k + 1], u); } c[k] = acerca(c[k], q, L ? 30 : 12, dt); } }
+  gestoCam(dt) { const a = this.at || this.J.patada?.gesto, L = a && CAM[a.n], c = this.cam; for (let k = 0; k < 5; k++) { let q = 0; if (L) { let i = 0; while (i < L.length - 2 && a.t > L[i + 1][0]) i++; const u = suave(L[i][0], L[i + 1][0], a.t); q = mezcla(L[i][k + 1], L[i + 1][k + 1], u); } c[k] = acerca(c[k], q, L ? 30 : 12, dt); } }
   // El fuego quema: mientras se esté dentro de una llama se va la vida, y se corta al salir
   quema(dt) {
     const { J } = this, p = this.p; if (!this.vivo || J.bloqueo) return; this.tQueja -= dt; const f = this.modo === 'remate' ? null : J.M.fuego.toca(p, this.alto, 0.17); this.quemado = limita(this.quemado + (f ? dt * 5 : -dt * 3)); if (!f || this.esq) return;
@@ -71,7 +72,7 @@ export class Jugador {
     if (this.modo === 'cogido') return this.pasoCogido(dt, E);
     if (this.modo === 'guion') { this.ojo = acerca(this.ojo, OJO - (J.enFaena?.f.agacha?.() || 0), 6, dt); this.ladeo = acerca(this.ladeo, 0, 6, dt); return; }
     // ---------------------------------------------------------------- a pie
-    const fa = J.uso?.faena; let mx = manda && !fa ? E.mx : 0, my = manda && !fa ? E.my : 0; const emp = Math.hypot(mx, my);
+    const fa = J.uso?.faena || J.patada?.f; let mx = manda && !fa ? E.mx : 0, my = manda && !fa ? E.my : 0; const emp = Math.hypot(mx, my);
     if (manda && !fa && !J.enFaena?.f.ocupa) this.armas(dt, E); this.lean = acerca(this.lean || 0, J.enFaena?.f?.avance ? J.enFaena.f.avance() : 0, 12, dt);
     if (manda && !J.lastre && E.pulsa('agachar')) { if (this.agachado) { if (!J.col.ocupado(p.x, p.z, R * 0.8, p.y + 1.2, p.y + 1.72)) this.agachado = false; } else this.agachado = true; J.son.toca('cuerda', { vol: 0.12, tono: 0.7 }); }
     const quiere = E.mantiene('correr') && my > 0.35 && emp > 0.5 && this.res > (this.sprint ? 1 : 14) && !this.tirando && !this.alza && !(this.carga > 0.3) && !this.bloquea && !this.at && this.tCura <= 0; if (quiere && this.agachado && !J.col.ocupado(p.x, p.z, R * 0.8, p.y + 1.2, p.y + 1.72)) this.agachado = false; const H = this.hondo = J.vado.hondo(p); this.sprint = quiere && !this.agachado && H < 0.3; if (this.sprint) { this.res = Math.max(0, this.res - 10.5 * J.don.aliento * dt); this.tRes = 0.55; }

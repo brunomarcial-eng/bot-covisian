@@ -8,7 +8,7 @@ export const uMundo = {
   uDinP: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
   uDinC: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
   uNieblaLuz: { value: new THREE.Vector3(0, 0, 0) }, uNieblaDir: { value: new THREE.Vector3(0, 1, 0) },
-  uCueva: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uCueva: { value: new THREE.Vector4(0, 0, 0, 0) }, uTecho: { value: 28 }, // uTecho: hasta qué altura llega la sala rectangular
 };
 
 // Niebla con altura y brillo hacia la luna o el sol: afecta a todo lo que tenga niebla.
@@ -21,7 +21,7 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
  { float dF=length(vFogPos); vec3 rF=vFogPos/max(dF,.001); float yF=cameraPosition.y+vFogPos.y*.5; float hF=mix(1.,exp(-max(yF+4.,0.)*.055),.75);
    float fF=1.-exp(-dF*fogDensity*hF); float mF=pow(max(dot(rF,uNieblaDir),0.),6.); gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+uNieblaLuz*mF,fF); }
 #endif`;
-Object.assign(uMundoRef, { uDinP: uMundo.uDinP, uDinC: uMundo.uDinC, uNieblaLuz: uMundo.uNieblaLuz, uNieblaDir: uMundo.uNieblaDir, uCueva: uMundo.uCueva });
+Object.assign(uMundoRef, { uDinP: uMundo.uDinP, uDinC: uMundo.uDinC, uNieblaLuz: uMundo.uNieblaLuz, uNieblaDir: uMundo.uNieblaDir, uCueva: uMundo.uCueva, uTecho: uMundo.uTecho });
 export const conNiebla = (u) => { u.uNieblaLuz = uMundo.uNieblaLuz; u.uNieblaDir = uMundo.uNieblaDir; return u; };
 
 export function materialMundo(tex, op = {}) {

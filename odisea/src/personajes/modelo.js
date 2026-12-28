@@ -75,7 +75,7 @@ const COL = ['#a37050', '#1a1210', '#6d6252', '#4a1a14', '#3a2417', '#8f6338', '
 // Las rellena materiales.js para no crear una dependencia circular.
 export const uMundoRef = {};
 // Dentro de la cueva no llega el sol y el cielo apenas: uCueva es la elipse de la sala (centro x z, semiejes); con semieje 0, no hay cueva; con semiejes negativos, es una sala rectangular
-export const CUEVA = `uniform vec4 uCueva; float enCueva(vec3 p){ if(uCueva.z<0.){ vec2 q=abs(p.xz-uCueva.xy)+uCueva.zw; return smoothstep(.2,-.6,max(q.x,q.y))*step(p.y,28.); } if(uCueva.z==0.) return 0.; float d=length((p.xz-uCueva.xy)/uCueva.zw), k=max(smoothstep(1.17,1.09,d),smoothstep(5.6,4.9,abs(p.x-uCueva.x))*step(uCueva.y,p.z)); return k*smoothstep(-20.,-31.,p.z)*step(p.y,24.); }`;
+export const CUEVA = `uniform vec4 uCueva; uniform float uTecho; float enCueva(vec3 p){ if(uCueva.z<0.){ vec2 q=abs(p.xz-uCueva.xy)+uCueva.zw; return smoothstep(.2,-.6,max(q.x,q.y))*step(p.y,uTecho); } if(uCueva.z==0.) return 0.; float d=length((p.xz-uCueva.xy)/uCueva.zw), k=max(smoothstep(1.17,1.09,d),smoothstep(5.6,4.9,abs(p.x-uCueva.x))*step(uCueva.y,p.z)); return k*smoothstep(-20.,-31.,p.z)*step(p.y,24.); }`;
 export const uGlobal = { uBorde: { value: 1 }, uTiempo: { value: 0 }, uDetalle: { value: 1 }, uRelleno: { value: 1 } };
 
 // Ruido en una textura 3D con mipmaps: valor en alfa y pendiente en rgb. Al no calcular el relieve
@@ -288,6 +288,7 @@ export const VESTUARIO = {
   lotofago: { piezas: [...CUERPO, ...cara('e', 'pelo', 'barba'), 'guirnalda', 'cinturon'], paleta: { 0: '#ab7858', 1: '#8d857a', 2: '#c9bb99', 4: '#6d4c2c', 7: '#d8cdb8' }, otro: 'lotofagoB' },
   lotofagoB: { piezas: [...CUERPO, ...cara('d', 'pelo'), 'guirnalda', 'cinturon', 'capa'], paleta: { 0: '#a8745a', 1: '#3a2818', 2: '#b89bb0', 3: '#c7b78f', 4: '#5c4026', 7: '#d8cdb8' } },
   brazosPV: { piezas: ['brazos_pv', 'munequeras'], paleta: { 4: '#33221a' } },
+  pataPV: { piezas: ['piernas', 'sandalias', 'grebas', 'correas', 'tiras'], paleta: { 0: '#ab7a5b', 2: '#6e6350', 3: '#4a1026', 4: '#3a241a', 5: '#7a5630' }, limpio: true }, // su pierna, para echar abajo una puerta
 };
 
 // Emblemas del escudo (ver blasones.js): delfín, estrella, espirales y toro para los griegos; caballo, luna y rosa para Troya

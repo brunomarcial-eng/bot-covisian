@@ -9,6 +9,7 @@ import { piezas, OSCURA, PEZ, LADO } from './piezas.js';
 import { roca } from './ciudadela.js';
 import { mar, naves } from './playa.js';
 import { trocea } from './mundo.js';
+import { casaHueca, armeria, mercader, enCasa } from './casas.js';
 import { Arboleda, hierba } from './arboles.js';
 import { nave, jarcia, remos, cascoCol, seco, L2 } from './nave.js';
 import { ESCALA, pintaTexturas } from '../graficos/texturas.js';
@@ -79,10 +80,10 @@ export async function creaIsmaro(M0, renderer, cal, avisa) {
   const hogar = (x0, z0, x1, z1, h, op = {}) => { const y = op.y || 0; casa(x0, z0, x1, z1, h, { tinte: CAL.map((q) => q * R.entre(0.92, 1.03)), pretil: false, vigas: '', ...op }); const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; C.caja('adobe', cx, y + 0.72, cz, x1 - x0 + 0.05, 0.24, z1 - z0 + 0.05, { r: 0.02, amp: 0.055, mundo: true, tinte: ALMAGRE, col: false, base: true }); techo(x0, z0, x1, z1, y + h - 0.05, op.al ?? Math.min(x1 - x0, z1 - z0) * 0.42); };
 
   // ------------------------------------------------------------ ciudad baja
-  hogar(-14.2, -34, -5.4, -26.4, 3.3, { puertas: [['e', 0.4]], ventanas: [['e', 0.75, 1.9], ['s', 0.3, 1.9], ['s', 0.75, 1.9]] });
+  // las dos que se saquean por dentro: la armería y la casa del mercader
+  const KC = { C, Z, R, T, horno, pieza, techo, CAL, ALMAGRE, cuelga, raiz, nuevo: () => { const q = new Constructor(col); q.sub = 1.2; return q; } }, casas = [armeria(KC, casaHueca(KC, { n: 'armas', x0: -14.2, z0: -34, x1: -5.4, z1: -26.4, h: 3.3, puerta: ['e', 0.42], ventanas: [['e', 0.78, 1.75], ['s', 0.30, 1.75], ['s', 0.72, 1.75], ['o', 0.72, 1.8]], pies: [[-9.8, -30.2]] })), mercader(KC, casaHueca(KC, { n: 'mercader', x0: 5.6, z0: -42.6, x1: 13.4, z1: -34.2, h: 3.5, suelo: 'losas', puerta: ['o', 0.62], ventanas: [['o', 0.25, 1.85], ['s', 0.35, 1.85], ['s', 0.72, 1.85], ['e', 0.75, 1.9]], pies: [[9.3, -39.4]] }))];
   hogar(-14.6, -43.6, -5.6, -36.2, 3.5, { puertas: [['e', 0.55]], ventanas: [['e', 0.2, 2.0], ['s', 0.5, 2.0]] });
   hogar(5.4, -31.4, 13.6, -25.6, 3.1, { puertas: [['o', 0.5]], ventanas: [['s', 0.5, 1.8], ['o', 0.15, 1.8]] });
-  hogar(5.6, -42.6, 13.4, -34.2, 3.7, { puertas: [['o', 0.35]], ventanas: [['o', 0.75, 2.1], ['s', 0.5, 2.1], ['e', 0.4, 2.1]] });
   hogar(-26.4, -34.4, -18.0, -25.6, 3.4, { puertas: [['s', 0.5], ['e', 0.6]], ventanas: [['s', 0.2, 1.9], ['e', 0.2, 2.0]] });
   hogar(-28.5, -45.6, -18.2, -37.6, 3.0, { puertas: [['s', 0.4]], ventanas: [['s', 0.75, 1.8]] }); hogar(18, -45.8, 28.2, -37.4, 3.4, { puertas: [['s', 0.6]], ventanas: [['s', 0.25, 1.9], ['o', 0.5, 2.0]] }); hogar(31, -46, 38.2, -35, 3.0, { puertas: [['o', 0.5]] });
   // terraza: muro de contención, rampa de losas y barandal
@@ -156,6 +157,6 @@ export async function creaIsmaro(M0, renderer, cal, avisa) {
   // el resto de la flota, fondeada
   const flota = new THREE.Group(), faroles = []; { const CN = new Constructor(mudo); naves(CN); const geos = CN.termina(), R2 = azar(12); for (let i = 0; i < 9; i++) { const n = new THREE.Group(); for (const [k, g] of Object.entries(geos)) { const m = new THREE.Mesh(g, mats[k]); n.add(m); } n.position.set(-92 + i * 23 + R2.entre(-6, 6), NIVEL + 0.2, 104 + Math.abs(i - 4) * 9 + R2.entre(-9, 14)); n.rotation.y = Math.PI + R2.entre(-0.5, 0.5); n.userData.f = R2() * 6; n.userData.y = NIVEL + 0.2; flota.add(n); } } raiz.add(flota);
   escena.add(raiz); trocea(raiz, estatico, 22);
-  return { ...M0, n: 3, llamas: [...T.antorchas], raiz, col, horno, T, mallas, hojas, ariete, corral, lotes, barcas, pieza, estacada, flota, faroles, pisa: (p, c) => (c ? (c.mat === 'madera' ? 'madera' : c.mat === 'paja' ? 'tierra' : 'piedra') : p.z < -17 && (Math.abs(p.x) < 8 || p.y > 1) ? 'piedra' : 'tierra'), mar: agua, matojos: matas, arboles: hojasA, altura, nivelMar: NIVEL, cielo, fuego, ceniza, tex, uHorno: uMundo.uHorno, adentro: null };
+  return { ...M0, n: 3, llamas: [...T.antorchas], raiz, col, horno, T, mallas, hojas, ariete, corral, lotes, casas, casa: null, interior(p) { return enCasa(this.casa, p); }, barcas, pieza, estacada, flota, faroles, pisa: (p, c) => (c ? (c.mat === 'madera' ? 'madera' : c.mat === 'paja' ? 'tierra' : 'piedra') : p.z < -17 && (Math.abs(p.x) < 8 || p.y > 1) ? 'piedra' : 'tierra'), mar: agua, matojos: matas, arboles: hojasA, altura, nivelMar: NIVEL, cielo, fuego, ceniza, tex, uHorno: uMundo.uHorno, adentro: null };
 }
 void L2;
