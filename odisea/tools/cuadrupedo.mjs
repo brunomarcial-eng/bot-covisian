@@ -1,5 +1,5 @@
 // Piezas comunes para esculpir animales de cuatro patas con tools/bestia.mjs: sistema de la cabeza, patas, pesos y pelo suelto.
-import { clamp, mix, smooth, smin, capsula, gradiente } from './sdf.mjs';
+import { clamp, mix, smooth, smin, capsula, gradiente, fbm } from './sdf.mjs';
 import { seg } from './bestia.mjs';
 export const hyp = Math.hypot;
 export const uni = (a) => { const l = hyp(...a) || 1; return a.map((v) => v / l); }, pto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -36,5 +36,14 @@ export function siembra({ capa, f, cuantos, azar, elige, k = 0 }) {
     out.push({ base: p, k, nivel: out.length % 5 === 0 ? 1 : 0, tri: [0, 1, 2, 1, 3, 2, 2, 3, 4], lados: [[x(ba, -0.4), no, [t * 0.84, d], 0.62], [x(ba, 0.4), no, [t * 0.84, d], 0.62], [x(m, -0.72), no, [t, d], 0.76], [x(m, 0.72), no, [t, d], 0.76], [fi, no, [t * 1.25, Math.min(1, d + 0.15)], 0.88]] });
   }
   return out;
+}
+// La horma: proporciones y musculatura que se dan al final, sobre la malla ya esculpida.
+// cabeza: { u: [desde, hasta], v: [desde, hasta], z, largo, alto, ancho } · masas: [[centro, radios, cuánto], …], a los dos lados · surco: hondura de las vetas del músculo
+export function horma({ U, W, YZ, u: [u0, u1] = [-0.06, 0.05], v: [v0, v1] = [-0.36, -0.20], z: z0 = 0.4, largo = 1, alto = 1, ancho = 1, masas = [], surco = 0 }) {
+  const cab = ([x, y, z]) => { if (z < z0) return [x, y, z]; const u = U(y, z), v = W(y, z), t = smooth(u0, u1, u) * smooth(v0, v1, v); if (t <= 0) return [x, y, z]; const [Y, Z] = YZ(u, v), [Y1, Z1] = YZ(u + (u - u0) * (largo - 1) * t, v * (1 + (alto - 1) * t)); return [x * (1 + (ancho - 1) * t), y + Y1 - Y, z + Z1 - Z]; };
+  const hincha = ([x, y, z]) => { const a = Math.abs(x); let d = 0; for (const [c, r, k] of masas) d += k * Math.exp(-(((a - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2 + ((z - c[2]) / r[2]) ** 2)); if (surco) d += surco * smooth(0.02, 0.05, a) * fbm(a * 9, y * 7.5, z * 11, 2); return d; };
+  const F = (p, n) => { const d = hincha(p); return cab(p.map((v, i) => v + n[i] * d)); };
+  const punto = (p, n) => { const a = uni(cruz(Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], n)), b = cruz(n, a), e = 0.004, q = F(p, n), s = (t) => { const A = F(p.map((v, i) => v + t[i] * e), n), B = F(p.map((v, i) => v - t[i] * e), n); return A.map((v, i) => v - B[i]); }, m = uni(cruz(s(a), s(b))); return { p: q, n: pto(m, n) < 0 ? m.map((v) => -v) : m }; };
+  return { cab, punto, hoja: (p, n) => ({ p: F(p, n), n }), ojo: ([x, y, z, r]) => [...cab([x, y, z]), r * Math.cbrt(largo * alto * ancho)] };
 }
 void mix;

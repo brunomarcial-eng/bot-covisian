@@ -2,7 +2,7 @@
 // Uso: node tools/carnero.mjs   → src/datos/carnero.js
 import { clamp, mix, smooth, smin, smax, elipsoide, capsula, fbm, ruido } from './sdf.mjs';
 import { curva, esculpe } from './bestia.mjs';
-import { hyp, sistema, elip, perfil, pata, huesos, repartePesos, siembra, dados } from './cuadrupedo.mjs';
+import { hyp, sistema, elip, perfil, pata, huesos, repartePesos, siembra, dados, horma as hormar } from './cuadrupedo.mjs';
 const { S0, C0, U, W, YZ } = sistema(0.905, 0.610, 0.62, [0.095, 1.34]);
 const DEL = [[0.100, 0.640, 0.285], [0.112, 0.505, 0.225], [0.104, 0.300, 0.255], [0.104, 0.092, 0.243], [0.104, 0.020, 0.280]], TRAS = [[0.100, 0.640, -0.330], [0.118, 0.480, -0.245], [0.104, 0.310, -0.415], [0.104, 0.092, -0.388], [0.104, 0.020, -0.350]];
 // ---------------------------------------------------------------- vellón: cuerpo ancho y rizos en racimos
@@ -40,7 +40,9 @@ function color(k, p) {
   const hue = rizo(p[0], p[1], p[2]); return [ma * mix(0.62, 1.08, smooth(0.0, 0.34, hue)), clamp(smooth(0.36, 0.70, p[1]) + 0.25 * fbm(p[0] * 4, p[1] * 4, p[2] * 4, 2), 0, 1), 0]; }
 const azar = dados(11), pelo = (L) => { const c = L.find((q) => q.k === LANA), l = siembra({ capa: c, f: lana0Abs, cuantos: 2600, azar, elige: (p, n, r) => p[1] > 0.52 && r() < 0.55 ? null : ({ largo: mix(0.020, 0.036, r()) * (p[1] < 0.5 ? 1.5 : 1), ancho: 0.0085 + 0.005 * r(), alza: 0.8 + 0.6 * r(), riza: -0.5, cae: 0.5, lio: 5, flujo: [0.2 * Math.sign(p[0]), -0.8, -0.3], tono: [mix(0.90, 1.08, r()), clamp(smooth(0.36, 0.70, p[1]), 0, 1)] }) }); console.log('mechones', l.length); return l; }, lana0Abs = (x, y, z) => lana0(Math.abs(x), y, z);
 void S0; void C0; void ruido; void corte;
-esculpe({ nombre: 'carnero', salida: '../src/datos/carnero.js', H, todo, color, pesos, pelo, partes: [
+// Testuz y morro más anchos; el resto es lana
+const horma = hormar({ U, W, YZ, z: 0.40, u: [-0.060, 0.045], v: [-0.30, -0.18], largo: 1.06, alto: 1.14, ancho: 1.24, surco: 0.0, masas: [[[0.10, 0.70, 0.30], [0.10, 0.16, 0.14], 0.012], [[0.10, 0.70, -0.30], [0.10, 0.16, 0.16], 0.014], [[0.10, 0.44, -0.30], [0.05, 0.06, 0.06], 0.006], [[0.11, 0.45, 0.24], [0.05, 0.06, 0.05], 0.005]] });
+esculpe({ nombre: 'carnero', salida: '../src/datos/carnero.js', H, todo, color, pesos, pelo, horma, partes: [
   { k: LANA, f: lana, paso: 0.0068, tris: [23000, 5600, 1100], mn: [-0.31, 0.32, -0.62], mx: [0.31, 1.07, 0.76], ea: 0.0025 },
   { k: PATA, f: patas, paso: 0.0050, tris: [2800, 760, 220], mn: [-0.21, 0.03, -0.50], mx: [0.21, 0.55, 0.33], ea: 0.001 },
   { k: CARA, f: cara, paso: 0.0030, tris: [6200, 1300, 260], mn: [-0.12, 0.62, 0.48], mx: [0.12, 1.03, 0.93], ea: 0.0006 },
@@ -50,3 +52,4 @@ esculpe({ nombre: 'carnero', salida: '../src/datos/carnero.js', H, todo, color, 
   { k: COLA_, f: cola, paso: 0.0065, tris: [700, 200, 60], mn: [-0.08, 0.44, -0.70], mx: [0.08, 0.82, -0.48], ea: 0.0015 },
   { k: PEZ, f: pez, paso: 0.0040, tris: [1200, 360, 100], mn: [-0.15, -0.01, -0.42], mx: [0.15, 0.10, 0.34], ea: 0.001 },
   { k: OJO, f: ojo, paso: 0.0028, tris: [420, 120, 0], mn: [-0.09, 0.84, 0.60], mx: [0.09, 0.95, 0.72], ea: 0.0006 }] });
+console.log('ojo', horma.ojo([OJ[0], ...YZ(OJ[1], OJ[2]), RO]).map((v) => +v.toFixed(4)).join(' ')); // a mano, en src/personajes

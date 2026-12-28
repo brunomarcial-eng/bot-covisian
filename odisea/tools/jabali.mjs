@@ -2,7 +2,7 @@
 // Uso: node tools/jabali.mjs   → src/datos/jabali.js
 import { clamp, mix, smooth, smin, smax, elipsoide, capsula, fbm, ruido, gradiente } from './sdf.mjs';
 import { curva, seg, esculpe } from './bestia.mjs';
-import { sistema } from './cuadrupedo.mjs';
+import { sistema, horma as hormar } from './cuadrupedo.mjs';
 const hyp = Math.hypot, S0 = 0.423, C0 = 0.906, OY = 0.765, OZ = 0.545;
 // ---------------------------------------------------------------- forma; la cabeza mira a +z y el suelo está en y=0
 const plano = (k, f) => (x, y, z) => f(x / k, y, z) * k;
@@ -87,7 +87,9 @@ function pelo(L) {
 }
 const enC = (y, z) => Math.max(0.02 - U(y, z), -0.24 - W(y, z)); // negativo: cabeza
 const sinCabeza = (x, y, z) => { const d = cuerpo0(x, y, z); return y > 0.3 && z > 0.44 ? Math.max(d + 0.008 * smooth(0.016, 0.030, U(y, z)), -0.020 - enC(y, z)) : d; }, soloCabeza = (x, y, z) => Math.max(cuerpo0(x, y, z), enC(y, z)); void ruido;
-esculpe({ nombre: 'jabali', salida: '../src/datos/jabali.js', H, todo, color, pesos, pelo, partes: [
+// Jeta más ancha y morrillo de músculo
+const horma = hormar({ U, W, YZ, z: 0.30, u: [-0.12, 0.03], v: [-0.36, -0.22], largo: 1.03, alto: 1.06, ancho: 1.16, surco: 0.0055, masas: [[[0.12, 0.66, 0.26], [0.08, 0.16, 0.12], 0.018], [[0.12, 0.56, -0.36], [0.08, 0.14, 0.11], 0.016], [[0.06, 0.88, 0.22], [0.10, 0.08, 0.16], 0.016]] });
+esculpe({ nombre: 'jabali', salida: '../src/datos/jabali.js', H, todo, color, pesos, pelo, horma, partes: [
   { k: PELO, f: sinCabeza, g: cuerpo0, paso: 0.0072, tris: [9500, 2600, 800], mn: [-0.27, 0.03, -0.68], mx: [0.27, 1.02, 0.70] },
   { k: PELO, f: soloCabeza, g: cuerpo0, paso: 0.0030, tris: [11500, 2300, 420], mn: [-0.16, 0.42, 0.44], mx: [0.16, 0.95, 1.07], ea: 0.0006 },
   { k: QUIJADA, f: mandibula, paso: 0.0030, tris: [2600, 600, 110], mn: [-0.13, 0.44, 0.50], mx: [0.13, 0.75, 1.02], ea: 0.0007 },
@@ -98,3 +100,4 @@ esculpe({ nombre: 'jabali', salida: '../src/datos/jabali.js', H, todo, color, pe
   { k: MARFIL, f: arriba, paso: 0.0024, tris: [1300, 260, 0], mn: [-0.09, 0.50, 0.62], mx: [0.09, 0.72, 1.02], ea: 0.0007 },
   { k: MARFILQ, f: abajo, paso: 0.0024, tris: [1700, 420, 90], mn: [-0.114, 0.50, 0.62], mx: [0.114, 0.75, 1.02], ea: 0.0006 },
   { k: OJO, f: ojo, paso: 0.0028, tris: [420, 120, 0], mn: [-0.10, 0.71, 0.63], mx: [0.10, 0.78, 0.71], ea: 0.0006 }] });
+console.log('ojo', horma.ojo([OJ[0], ...YZ(OJ[1], OJ[2]), RO]).map((v) => +v.toFixed(4)).join(' ')); // a mano, en src/personajes

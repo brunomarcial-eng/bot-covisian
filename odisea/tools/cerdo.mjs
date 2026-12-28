@@ -3,7 +3,7 @@
 import { appendFileSync } from 'node:fs';
 import { clamp, mix, smooth, smin, smax, elipsoide, capsula, fbm } from './sdf.mjs';
 import { curva, esculpe } from './bestia.mjs';
-import { hyp, uni, pto, cruz, sistema, elip, perfil, pata, huesos, repartePesos, siembra, dados } from './cuadrupedo.mjs';
+import { hyp, uni, pto, cruz, sistema, elip, perfil, pata, huesos, repartePesos, siembra, dados, horma as hormar } from './cuadrupedo.mjs';
 const { S0, C0, U, W, YZ } = sistema(0.752, 0.520, 0.36);
 // ---------------------------------------------------------------- cuerpo: barril largo sobre patas a la vista
 const plano = (k, f) => (x, y, z) => f(x / k, y, z) * k;
@@ -51,7 +51,9 @@ function color(k, p, n) {
   if (k === PELO && u > 0.299 && p[1] > 0.4) return [1.1 * (1 - 0.75 * smooth(0.005, -0.004, ollar(x, u, v))), 0, 0.25]; return [ma, rosa(p, n), 0]; }
 const azar = dados(11), pelo = (L) => siembra({ capa: L.find((q) => q.k === PELO), f: cuerpo0, cuantos: 2300, azar, elige: (p, n, r) => { const u = U(p[1], p[2]), v = W(p[1], p[2]), en = p[2] > 0.44 && p[1] > 0.35 && u > -0.02; if (p[1] < 0.15 || (en && (u > 0.20 || hyp(u - OJ[1], v - OJ[2]) < 0.034))) return null; const lo = smooth(0.80, 0.97, n[1]) * smooth(0.06, 0.0, Math.abs(p[0])), pat = smooth(0.42, 0.32, p[1]); if (r() > 0.62 + lo) return null; return { largo: (en ? 0.017 : mix(mix(0.034, 0.020, pat), 0.052, lo)) * (0.7 + 0.6 * r()), ancho: 0.0042 + 0.0012 * lo, alza: mix(0.16, 0.42, lo) + 0.10 * r(), flujo: en ? [Math.sign(p[0]) * 0.1, S0, -C0] : pat > 0.4 ? [0, -1, -0.12] : [0, -0.30 - 0.5 * Math.abs(n[0]), -1], tono: [1.06 + 0.25 * r(), 0.05] }; } });
 const cuB = (x, y, z) => { const d = cuerpo0(x, y, z); return y > 0.28 && z > 0.38 ? Math.max(d + 0.007 * smooth(-0.060, -0.045, U(y, z)), U(y, z) + 0.045) : d; }, cuH = (x, y, z) => Math.max(cuerpo0(x, y, z), -0.060 - U(y, z));
-esculpe({ nombre: 'cerdo', salida: '../src/datos/cerdo.js', H, todo, color, pesos, pelo, partes: [
+// Papada, jamones y cabeza ancha
+const horma = hormar({ U, W, YZ, z: 0.30, u: [-0.10, 0.03], v: [-0.34, -0.20], largo: 1.03, alto: 1.06, ancho: 1.14, surco: 0.0050, masas: [[[0.13, 0.50, 0.24], [0.08, 0.13, 0.10], 0.014], [[0.13, 0.50, -0.34], [0.09, 0.14, 0.12], 0.018], [[0.10, 0.62, 0.40], [0.09, 0.10, 0.10], 0.012]] });
+esculpe({ nombre: 'cerdo', salida: '../src/datos/cerdo.js', H, todo, color, pesos, pelo, horma, partes: [
   { k: PELO, f: cuB, g: cuerpo0, paso: 0.0070, tris: [8200, 2300, 720], mn: [-0.24, 0.03, -0.62], mx: [0.24, 0.92, 0.66] },
   { k: PELO, f: cuH, g: cuerpo0, paso: 0.0030, tris: [11500, 2300, 440], mn: [-0.21, 0.42, 0.36], mx: [0.21, 0.94, 0.89], ea: 0.0006 },
   { k: QUIJADA, f: mandibula, paso: 0.0030, tris: [2200, 520, 110], mn: [-0.17, 0.44, 0.48], mx: [0.17, 0.75, 0.86], ea: 0.0007 },
@@ -60,4 +62,4 @@ esculpe({ nombre: 'cerdo', salida: '../src/datos/cerdo.js', H, todo, color, peso
   { k: COLA_, f: cola, paso: 0.0034, tris: [700, 220, 50], mn: [-0.06, 0.60, -0.68], mx: [0.06, 0.78, -0.50], ea: 0.001 },
   { k: CUERNO, f: pez, paso: 0.0042, tris: [2000, 600, 160], mn: [-0.17, -0.01, -0.53], mx: [0.17, 0.11, 0.30], ea: 0.001 },
   { k: OJO, f: ojo, paso: 0.0030, tris: [460, 130, 0], mn: [-0.13, YZ(OJ[1], OJ[2])[0] - 0.03, YZ(OJ[1], OJ[2])[1] - 0.03], mx: [0.13, YZ(OJ[1], OJ[2])[0] + 0.03, YZ(OJ[1], OJ[2])[1] + 0.03], ea: 0.0006 }] });
-appendFileSync(new URL('../src/datos/cerdo.js', import.meta.url), `export const OJO = ${JSON.stringify([OJ[0], ...YZ(OJ[1], OJ[2]), RO].map((v) => +v.toFixed(4)))};\n`);
+appendFileSync(new URL('../src/datos/cerdo.js', import.meta.url), `export const OJO = ${JSON.stringify(horma.ojo([OJ[0], ...YZ(OJ[1], OJ[2]), RO]).map((v) => +v.toFixed(4)))};\n`);

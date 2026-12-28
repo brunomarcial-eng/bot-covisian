@@ -2,7 +2,7 @@
 // Uso: node tools/mastin.mjs   → src/datos/mastin.js
 import { clamp, mix, smooth, smin, smax, elipsoide, capsula, fbm } from './sdf.mjs';
 import { curva, seg, esculpe } from './bestia.mjs';
-import { hyp, sistema, elip, perfil, pata, huesos, repartePesos, siembra, dados } from './cuadrupedo.mjs';
+import { hyp, sistema, elip, perfil, pata, huesos, repartePesos, siembra, dados, horma as hormar } from './cuadrupedo.mjs';
 const { S0, C0, U, W, YZ } = sistema(0.790, 0.505, 0.30, [0.105, 1.28]);
 const DEL = [[0.080, 0.560, 0.235], [0.092, 0.415, 0.150], [0.084, 0.205, 0.185], [0.084, 0.060, 0.190], [0.084, 0.018, 0.245]], TRAS = [[0.070, 0.570, -0.330], [0.092, 0.415, -0.235], [0.082, 0.225, -0.425], [0.082, 0.058, -0.395], [0.082, 0.018, -0.340]];
 const tronco = [elipsoide([0, 0.505, 0.15], [0.122, 0.172, 0.235]), elipsoide([0, 0.545, -0.08], [0.104, 0.128, 0.240]), elipsoide([0, 0.560, -0.29], [0.098, 0.112, 0.160]), elipsoide([0, 0.615, 0.20], [0.082, 0.100, 0.150])], cuello = capsula([0, 0.610, 0.270], [0, 0.755, 0.455], 0.104, 0.084);
@@ -40,7 +40,9 @@ function color(k, p, n) {
   if (k === PELO && trufa(x, u, v) < 0.0035) return [1 - 0.7 * smooth(0.003, -0.003, ollar(x, u, v)), 0, 0.5]; const nv = n[1] * C0 + n[2] * S0, den = k === QUIJADA ? smooth(0.45, 0.75, nv) * smooth(-0.035, -0.020, v - boca(u)) : k === PELO && u > 0.085 && x < A(clamp(u, 0, 0.27)) - 0.010 && v - boca(u) < 0.009 && v - boca(u) > -0.02 ? smooth(-0.45, -0.75, nv) : 0; if (den > 0.5) return [1, 0.8, 0.5]; if ((k === QUIJADA || k === PELO) && p[2] > 0.5 && Math.abs(v - boca(u)) < 0.005 && u > 0.09) return [1.2, 0.05, 0.5]; const [t, g] = manto(p); return [ma * t * (k === OREJA ? 0.8 : 1), k === OREJA ? g * 0.35 : g, 0]; }
 const azar = dados(5), pelo = (L) => { const c = L.find((q) => q.k === PELO), l = siembra({ capa: c, f: cuerpo0, cuantos: 3000, azar, elige: (p, n, r) => { if (p[1] < 0.14 || (p[2] > 0.44 && p[1] > 0.6) || collar(...p) < 0.012) return null; const pat = smooth(0.42, 0.30, p[1]), cr = smooth(0.7, 0.95, n[1]) * smooth(0.04, 0.0, Math.abs(p[0]) - 0.02); if (r() > 0.8 - pat * 0.4 + cr) return null; const [t, g] = manto(p); return { largo: mix(mix(0.034, 0.018, pat), 0.062, cr) * (0.8 + 0.4 * r()), ancho: 0.0062, alza: mix(0.18, 0.9, cr) + 0.1 * r(), flujo: pat > 0.4 ? [0, -1, -0.15] : [0, -0.35 - 0.4 * Math.abs(n[0]), -1], tono: [t * (0.8 + 0.45 * r()), g * mix(1, 0.4, cr)] }; } }); console.log('pelos', l.length); return l; };
 void seg;
-esculpe({ nombre: 'mastin', salida: '../src/datos/mastin.js', H, todo, color, pesos, pelo, partes: [
+// Cabeza de moloso: más ancha y cuadrada; el collar no se toca. Pecho y muslo con músculo
+const horma = hormar({ U, W, YZ, z: 0.42, u: [-0.015, 0.060], v: [-0.30, -0.18], largo: 1.06, alto: 1.13, ancho: 1.24, surco: 0.0045, masas: [[[0.09, 0.58, 0.20], [0.06, 0.12, 0.08], 0.013], [[0.08, 0.56, -0.31], [0.07, 0.12, 0.09], 0.015], [[0.06, 0.70, 0.24], [0.09, 0.08, 0.12], 0.012], [[0.10, 0.44, 0.16], [0.05, 0.07, 0.05], 0.008], [[0.10, 0.43, -0.24], [0.05, 0.08, 0.06], 0.010]] });
+esculpe({ nombre: 'mastin', salida: '../src/datos/mastin.js', H, todo, color, pesos, pelo, horma, partes: [
   { k: PELO, f: (x, y, z) => { const d = cuerpo0(x, y, z); return y > 0.55 && z > 0.42 ? Math.max(d + 0.006 * smooth(-0.045, -0.030, U(y, z)), U(y, z) + 0.030) : d; }, g: cuerpo0, paso: 0.0056, tris: [9500, 2600, 700], mn: [-0.18, -0.01, -0.70], mx: [0.18, 0.92, 0.60] },
   { k: PELO, f: (x, y, z) => Math.max(cuerpo0(x, y, z), -0.045 - U(y, z)), g: cuerpo0, paso: 0.0027, tris: [10500, 2100, 380], mn: [-0.13, 0.58, 0.40], mx: [0.13, 0.92, 0.82], ea: 0.0005 },
   { k: QUIJADA, f: mandibula, paso: 0.0027, tris: [2200, 520, 110], mn: [-0.10, 0.58, 0.48], mx: [0.10, 0.82, 0.78], ea: 0.0006 },
@@ -52,3 +54,4 @@ esculpe({ nombre: 'mastin', salida: '../src/datos/mastin.js', H, todo, color, pe
   { k: MARFILQ, f: abajo, paso: 0.0021, tris: [1000, 220, 0], mn: [-0.06, 0.62, 0.56], mx: [0.06, 0.78, 0.79], ea: 0.0006 },
   { k: UNA, f: unas, paso: 0.0026, tris: [500, 120, 0], mn: [-0.13, -0.01, -0.36], mx: [0.13, 0.045, 0.30], ea: 0.0008 },
   { k: OJO, f: ojo, paso: 0.0024, tris: [420, 120, 0], mn: [-0.07, 0.77, 0.57], mx: [0.07, 0.84, 0.64], ea: 0.0006 }] });
+console.log('ojo', horma.ojo([OJ[0], ...YZ(OJ[1], OJ[2]), RO]).map((v) => +v.toFixed(4)).join(' ')); // a mano, en src/personajes

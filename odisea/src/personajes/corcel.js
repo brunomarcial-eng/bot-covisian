@@ -24,11 +24,11 @@ function materialCorcel(capa) {
       .replace('#include <color_fragment>', `vec3 q=vRest; q.x=abs(q.x); vec4 g=r4(q*4.),p=r4(vec3(q.x*180.,q.y*46.,q.z*70.)),h=r4(q*26.); float met=0.,rug=.62,mt=vCol.b*4.,ma=vCol.r*1.992,cu=0.; vec3 bas,gr;
        if(mt<.5){ // pelo corto: brilla a contrapelo y se oscurece con el sudor
         if(vCol.g<.004){ vec4 m=r4(vec3(q.x*150.,q.y*22.,q.z*60.)); bas=uCrin*ma*(.45+1.3*m.w*m.w); gr=m.xyz*vec3(150.,22.,60.)*.0011; rug=.58; }
-        else { float man=smoothstep(.36,.80,r4(q*9.).w)*uTordo*smoothstep(.7,1.,q.y)*.30; bas=mix(uCrin*1.15,uPelo*ma,vCol.g)*(.80+.32*g.w)*(.86+.28*p.w)*(1.+man); float sud=smoothstep(.38,.95,g.w*.6+h.w*.4); bas*=1.-.16*sud; rug=mix(.56,.44,sud); gr=p.xyz*vec3(180.,46.,70.)*.00016+h.xyz*26.*.0008; bas=mix(bas,vec3(.118,.095,.070),smoothstep(.70,.10,q.y)*smoothstep(.30,.95,h.w)*.5); } }
+        else { vec3 fc=mix(vec3(260.,190.,48.),vec3(260.,48.,190.),smoothstep(.95,.80,q.y)); vec4 c=r4((q+h.xyz*.0022)*fc); float me=smoothstep(.22,.78,c.w); float man=smoothstep(.36,.80,r4(q*9.).w)*uTordo*smoothstep(.7,1.,q.y)*.30; bas=mix(uCrin*1.15,uPelo*ma,vCol.g)*(.80+.32*g.w)*(.86+.28*p.w)*(.82+.28*me)*(1.+man); float sud=smoothstep(.38,.95,g.w*.6+h.w*.4); bas*=1.-.16*sud; rug=mix(.56,.44,sud); gr=p.xyz*vec3(180.,46.,70.)*.00016+h.xyz*26.*.0009+c.xyz*fc*.00017; bas=mix(bas,vec3(.118,.095,.070),smoothstep(.70,.10,q.y)*smoothstep(.30,.95,h.w)*.5); } }
        else if(mt<1.5){ bas=vec3(.085,.068,.052)*(.6+.8*p.w); gr=p.xyz*vec3(180.,46.,70.)*.0002; rug=.5; }
        else if(mt<2.5){ bas=vec3(.115,.050,.026)*(.6+.8*h.w); gr=h.xyz*26.*.0012; rug=.48; }
        else if(mt<3.5){ bas=vec3(.62,.36,.14)*(.55+.6*h.w); gr=h.xyz*26.*.0005; rug=.30; met=1.; }
-       else { vec3 o=q-vec3(.0705,1.7220,.9849); float n=dot(o,vec3(0.,-.373,.928)),l=dot(o,vec3(0.,.928,.373)),r=length(vec2(n,l))/.0165,pu=length(vec2(n*.62,l*1.35))/.0075; bas=mix(vec3(.052,.021,.008),vec3(.006,.004,.003),max(smoothstep(1.15,.75,pu),smoothstep(.72,1.02,r))); gr=vec3(0.); rug=.055; } // ojo castaño de pupila apaisada
+       else { vec3 o=q-vec3(0.0811,1.7244,0.9869); float n=dot(o,vec3(0.,-.373,.928)),l=dot(o,vec3(0.,.928,.373)),r=length(vec2(n,l))/.0165,pu=length(vec2(n*.62,l*1.35))/.0075; bas=mix(vec3(.052,.021,.008),vec3(.006,.004,.003),max(smoothstep(1.15,.75,pu),smoothstep(.72,1.02,r))); gr=vec3(0.); rug=.055; } // ojo castaño de pupila apaisada
        diffuseColor.rgb=bas;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rug;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
@@ -41,7 +41,7 @@ function materialCorcel(capa) {
 // La barda: escamas de bronce sobre el mismo cuerpo del caballo, un dedo por fuera de la piel. Cubre pecho, cuello, cara y lomo
 const BARDA = `vec3 q=vRest; q.x=abs(q.x); vec4 g=r4(q*4.),h=r4(q*26.); if(vCol.b*4.>.5||vCol.g<.004) discard;
  float ca=dot(q-vec3(0.,1.72,.86),vec3(0.,-.62,.785)), fr=q.z-(.985-(q.y-1.72)*.62); vec2 uv; float m; float cu=0.;
- if(q.y>1.36&&q.z>.80+.35*max(0.,q.y-1.80)){ float oj=length(q-vec3(.0705,1.7220,.9849)); m=min(min(q.y-1.44,1.905-q.y),min(oj-.036,.052+.030*smoothstep(1.55,1.75,q.y)-abs(q.x)+.030*smoothstep(.03,.0,abs(q.y-1.80)))); cu=1.; uv=vec2(q.x*20.,q.y*18.); }
+ if(q.y>1.36&&q.z>.80+.35*max(0.,q.y-1.80)){ float oj=length(q-vec3(0.0811,1.7244,0.9869)); m=min(min(q.y-1.44,1.905-q.y),min(oj-.036,.052+.030*smoothstep(1.55,1.75,q.y)-abs(q.x)+.030*smoothstep(.03,.0,abs(q.y-1.80)))); cu=1.; uv=vec2(q.x*20.,q.y*18.); }
  else if(q.z>.40&&q.y>1.22){ float a=dot(q-vec3(0.,1.24,.44),normalize(vec3(0.,.66,.50))); m=min(.60-a,1.); uv=vec2((q.z*.8-q.y*.6)*24.+q.x*10.,a*24.); }
  else if(q.z>.22){ m=min(q.y-(.80+.05*cos(q.x*22.)),1.); uv=vec2((q.x*1.15-q.z*.5)*22.,q.y*24.); }
  else { float fa=.93+.035*abs(sin(q.z*16.)); m=min(q.y-fa,q.z+1.02); uv=vec2(q.z*22.,q.y*24.); }

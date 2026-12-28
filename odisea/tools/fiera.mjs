@@ -3,7 +3,7 @@
 import { appendFileSync } from 'node:fs';
 import { clamp, mix, smooth, smin, smax, elipsoide, capsula, fbm } from './sdf.mjs';
 import { curva, esculpe } from './bestia.mjs';
-import { hyp, sistema, elip, perfil, pata, huesos, repartePesos, siembra, dados } from './cuadrupedo.mjs';
+import { hyp, sistema, elip, perfil, pata, huesos, repartePesos, siembra, dados, horma as hormar } from './cuadrupedo.mjs';
 export const PELO = 0, CRIN = 1, CARNE = 2, MARFIL = 3, OJO = 4, QUIJADA = 5, OREJA = 6, LENGUA = 7, UNA = 8, MARFILQ = 9;
 export function fiera(P) {
   const { S0, C0, U, W, YZ } = sistema(...P.cab), { DEL, TRAS, COLA, u0, u1 } = P, F = curva(P.F), Q = curva(P.Q), A = curva(P.A), g1 = P.gz ?? 1;
@@ -39,7 +39,8 @@ export function fiera(P) {
     const g = P.manto(q, u, v, x, medio); return [ma * (k === OREJA ? 0.85 : 1), k === OREJA ? P.tonoOreja(q, n) : g, 0]; }
   const azar = dados(5), pelo = (T) => { const l = []; for (const s of P.pelos({ U, W, cuerpo0, crin, mandibula, medio })) l.push(...siembra({ capa: T.filter((q) => q.k === (s.k ?? PELO))[s.capa || 0], k: s.k ?? 0, f: s.k ? crin : cuerpo0, cuantos: s.n, azar, elige: s.elige }).map((h) => ({ ...h, m: s.k === CRIN ? 0.25 : 0 }))); console.log('pelos', l.length); return l; };
   const cy = P.cab[0], cz = P.cab[1], z1 = cz + C0 * u1 + 0.03, m = P.detalle ?? 1;
-  esculpe({ nombre: P.nombre, salida: `../src/datos/${P.nombre}.js`, H, todo, color, pesos, pelo, partes: [
+  const horma = P.horma && hormar({ U, W, YZ, ...P.horma }); // proporciones y músculo del final
+  esculpe({ nombre: P.nombre, salida: `../src/datos/${P.nombre}.js`, H, todo, color, pesos, pelo, horma, partes: [
     { k: PELO, f: (x, y, z) => { const d = cuerpo0(x, y, z); return y > cy - 0.24 && z > cz - 0.09 ? Math.max(d + 0.006 * smooth(-0.045, -0.030, U(y, z)), U(y, z) + 0.030) : d; }, g: cuerpo0, paso: 0.0058, tris: [9000 * m, 2500, 680], mn: [-0.20, -0.01, COLA[2][2] - 0.08], mx: [0.20, cy + 0.14, cz + 0.10] },
     { k: PELO, f: (x, y, z) => Math.max(cuerpo0(x, y, z), -0.045 - U(y, z)), g: cuerpo0, paso: 0.0027, tris: [9800, 2000, 380], mn: [-0.14, cy - 0.21, cz - 0.11], mx: [0.14, cy + 0.14, z1], ea: 0.0005 },
     { k: QUIJADA, f: mandibula, paso: 0.0027, tris: [2100, 500, 110], mn: [-0.11, cy - 0.23, cz - 0.03], mx: [0.11, cy + 0.03, z1], ea: 0.0006 },
@@ -50,5 +51,5 @@ export function fiera(P) {
     { k: MARFILQ, f: abajo, paso: 0.0021, tris: [1000, 220, 0], mn: [-0.07, cy - 0.18, cz + 0.04], mx: [0.07, cy, z1], ea: 0.0006 },
     { k: UNA, f: unas, paso: 0.0026, tris: [500, 120, 0], mn: [-0.17, -0.01, t3[2] - 0.06], mx: [0.17, 0.055, d3[2] + 0.16], ea: 0.0008 },
     { k: OJO, f: ojo, paso: 0.0024, tris: [420, 120, 0], mn: [-OJ[0] - 0.025, YZ(OJ[1], OJ[2])[0] - 0.03, YZ(OJ[1], OJ[2])[1] - 0.03], mx: [OJ[0] + 0.025, YZ(OJ[1], OJ[2])[0] + 0.03, YZ(OJ[1], OJ[2])[1] + 0.03], ea: 0.0006 }] });
-  const e = YZ(OJ[1], OJ[2]); appendFileSync(new URL(`../src/datos/${P.nombre}.js`, import.meta.url), `export const OJO = ${JSON.stringify([OJ[0], ...e, RO].map((v) => +v.toFixed(4)))};\n`);
+  const e = YZ(OJ[1], OJ[2]); appendFileSync(new URL(`../src/datos/${P.nombre}.js`, import.meta.url), `export const OJO = ${JSON.stringify((horma ? horma.ojo([OJ[0], ...e, RO]) : [OJ[0], ...e, RO]).map((v) => +v.toFixed(4)))};\n`);
 }

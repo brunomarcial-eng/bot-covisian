@@ -1,6 +1,7 @@
 // Esculpe el caballo de tiro de los carros: volumen por funciones de distancia, 23 huesos y tres niveles de detalle.
 // Uso: node tools/corcel.mjs   → src/datos/corcel.js
 import { writeFileSync } from 'node:fs';
+import { horma as hormar } from './cuadrupedo.mjs';
 import { gzipSync } from 'node:zlib';
 import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import { clamp, mix, smooth, smin, smax, elipsoide, capsula, fbm, ruido, gradiente, mallar } from './sdf.mjs';
@@ -105,6 +106,9 @@ for (const q of partes) { const mapa = new Map(); q.t.forEach((l, n) => { for (c
   let o = 0, pt = 0; for (const [d, k] of [[0.015, 0.7], [0.04, 1], [0.09, 0.9], [0.18, 0.6]]) { o += k * clamp(1 - todo(p[0] + g[0] * d, p[1] + g[1] * d, p[2] + g[2] * d) / d, 0, 1.2); pt += k; } const ao = clamp(1 - 0.9 * o / pt, 0.12, 1);
   let c; const ma = 1 + 0.22 * fbm(p[0] * 5, p[1] * 5, p[2] * 5, 3); if (q.k === PELAJE) { const cu = U(p[1], p[2]), cv = W(p[1], p[2]), ax = Math.abs(p[0]), enC = p[1] > 1.38 && p[2] > 0.80, osc = Math.max(smooth(0.62, 0.40, p[1]), enC ? Math.max(0.94 * smooth(0.27, 0.40, cu + 0.12 * cv), 0.86 * smooth(0.017, 0.004, abre(cu, cv)) * smooth(0.040, 0.026, hyp(cu - OJ[1], cv - OJ[2])) * smooth(0.05, 0.06, ax), smooth(0.004, -0.004, Math.min(hoyo(ax, cu, cv), coma(ax, cu, cv)) - 0.004)) : 0, 0.8 * smooth(1.87, 1.945, p[1])), cla = smooth(0.95, 0.76, p[1]) * smooth(0.6, 0.3, Math.abs(p[2] + 0.1)) * 0.35; c = [ma * (1 + cla), 1 - osc, 0]; } else if (q.k === NEGRO) c = [0.8 + 0.5 * ruido(p[0] * 60, p[1] * 12, p[2] * 60), 0, 0]; else if (q.k === CASCO) c = [ma, 0.5, 0.25]; else if (q.k === CUERO) c = [ma, 0.5, 0.5]; else if (q.k === BRONCE) c = [ma, 0.5, 0.75]; else c = [1, 0.5, 1];
   col.push(clamp(c[0] * 128, 0, 255), clamp(c[1] * 255, 0, 255), clamp(c[2] * 255, 0, 255), ao * 255); const w = pesos(...p, q.k), s = w.reduce((x, y) => x + y[1], 0); for (let e = 0; e < 4; e++) { wi.push(w[e]?.[0] ?? 0); ww.push(w[e] ? Math.round(w[e][1] / s * 255) : 0); } const z = ww.length - 4; ww[z] += 255 - (ww[z] + ww[z + 1] + ww[z + 2] + ww[z + 3]); } T[n].push(j); } }); }
+// frente y quijada más anchas, cuello con más fuerza y músculo en pecho, brazo y grupa
+const horma = hormar({ U, W, YZ, z: 0.60, u: [-0.10, 0.05], v: [-0.36, -0.22], alto: 1.07, ancho: 1.15, surco: 0.0055, masas: [[[0.08, 1.40, 0.66], [0.10, 0.17, 0.15], 0.016], [[0.15, 1.06, 0.44], [0.08, 0.16, 0.10], 0.014], [[0.16, 1.10, -0.70], [0.09, 0.16, 0.13], 0.016], [[0.14, 0.84, 0.38], [0.06, 0.10, 0.07], 0.009], [[0.15, 0.84, -0.66], [0.06, 0.11, 0.09], 0.010]] });
+for (let i = 0; i < pos.length; i += 3) { const q = horma.punto(pos.slice(i, i + 3), nor.slice(i, i + 3)); for (let e = 0; e < 3; e++) { pos[i + e] = q.p[e]; nor[i + e] = q.n[e]; } } for (const h of H) h[0] = horma.cab(h[0]); { const o = horma.ojo([OJ[0], ...YZ(OJ[1], OJ[2]), 0.0165]); console.log('ojo', o[0].toFixed(4), o[1].toFixed(4), (o[2] - 0.07).toFixed(4)); }
 // el tronco se acorta entre las patas: de alto a largo, casi cuadrado, como un caballo de verdad
 const Z = (z) => (z < -0.42 ? z + 0.10 : z > 0.26 ? z - 0.07 : mix(-0.32, 0.19, (z + 0.42) / 0.68)); for (let i = 2; i < pos.length; i += 3) pos[i] = Z(pos[i]); for (const h of H) h[0][2] = Z(h[0][2]);
 const n = pos.length / 3; console.log('total v', n, 't', T.map((t) => t.length / 3).join(' ')); if (n > 65535) throw new Error('demasiados');

@@ -3,7 +3,7 @@
 import { appendFileSync } from 'node:fs';
 import { clamp, mix, smooth, smin, smax, elipsoide, capsula, fbm } from './sdf.mjs';
 import { curva, esculpe } from './bestia.mjs';
-import { hyp, sistema, elip, perfil, pata, huesos, repartePesos, siembra, dados } from './cuadrupedo.mjs';
+import { hyp, sistema, elip, perfil, pata, huesos, repartePesos, siembra, dados, horma as hormar } from './cuadrupedo.mjs';
 const { U, W, YZ } = sistema(1.330, 0.590, 0.50, [0.100, 1.24]);
 const DEL = [[0.092, 0.800, 0.270], [0.104, 0.640, 0.190], [0.092, 0.375, 0.235], [0.092, 0.110, 0.222], [0.092, 0.022, 0.262]], TRAS = [[0.088, 0.800, -0.400], [0.108, 0.610, -0.290], [0.092, 0.395, -0.510], [0.092, 0.112, -0.470], [0.092, 0.022, -0.428]];
 const tronco = [elipsoide([0, 0.770, 0.150], [0.140, 0.205, 0.290]), elipsoide([0, 0.800, -0.120], [0.130, 0.170, 0.320]), elipsoide([0, 0.835, -0.370], [0.122, 0.140, 0.200]), elipsoide([0, 0.890, 0.200], [0.098, 0.120, 0.200])], cuello = capsula([0, 0.900, 0.300], [0, 1.235, 0.520], 0.135, 0.076), papada = capsula([0, 0.790, 0.400], [0, 1.120, 0.545], 0.082, 0.056);
@@ -33,7 +33,9 @@ function color(k, p) { const ma = 1 + 0.18 * fbm(p[0] * 7, p[1] * 7, p[2] * 7, 3
 // lo gruesa que es la cuerna en cada punto: las puntas, pulidas, son más claras
 function grosor(x, y, z) { let b = 1, r = 0.02; for (const l of [VARA, ...RAMAS]) for (let i = 1; i < l.length; i++) { const a = l[i - 1], c = l[i], L = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], t = clamp(((x - a[0]) * L[0] + (y - a[1]) * L[1] + (z - a[2]) * L[2]) / (L[0] ** 2 + L[1] ** 2 + L[2] ** 2), 0, 1), d = hyp(x - a[0] - L[0] * t, y - a[1] - L[1] * t, z - a[2] - L[2] * t); if (d < b) { b = d; r = mix(a[3], c[3], t); } } return r; }
 const azar = dados(9), pelo = (L) => siembra({ capa: L.find((q) => q.k === PELO), f: cuerpo0, cuantos: 6400, azar, elige: (p, n, r) => { const u = U(p[1], p[2]); if (p[1] < 0.55 || (u > -0.03 && p[1] > 1.1 && p[2] > 0.48)) return null; const cr = smooth(0.24, 0.36, p[2]) * smooth(0.70, 0.80, p[1]) * smooth(0.75, 0.1, n[1]), co = smooth(-0.55, -0.60, p[2]); if (r() > 0.35 + cr + co) return null; return { largo: mix(0.024, 0.105, Math.max(cr, co * 0.7)) * (0.8 + 0.4 * r()), ancho: 0.0068 + 0.004 * cr, alza: mix(0.10, 0.40, cr) + 0.08 * r(), flujo: cr > 0.3 ? [0.2 * n[0], -1, -0.35] : [0.1 * n[0], -0.4 - 0.4 * Math.abs(n[0]), -1], tono: [1.05 + 0.35 * r(), clamp(manto(p) + 0.2 * (r() - 0.5), 0, 1)] }; } });
-esculpe({ nombre: 'ciervo', salida: '../src/datos/ciervo.js', H, todo, color, pesos, pelo, partes: [
+// Cabeza mayor y más ancha, cuello de berrea y músculo en paleta, grupa y muslo
+const horma = hormar({ U, W, YZ, z: 0.42, u: [-0.10, 0.03], v: [-0.30, -0.16], largo: 1.07, alto: 1.20, ancho: 1.30, surco: 0.0045, masas: [[[0.06, 1.02, 0.40], [0.12, 0.17, 0.13], 0.026], [[0.11, 0.80, 0.24], [0.07, 0.15, 0.09], 0.014], [[0.11, 0.80, -0.38], [0.08, 0.14, 0.11], 0.018], [[0.13, 0.70, -0.02], [0.06, 0.09, 0.20], 0.008], [[0.10, 0.62, 0.19], [0.05, 0.08, 0.05], 0.008], [[0.10, 0.62, -0.30], [0.05, 0.09, 0.07], 0.010]] });
+esculpe({ nombre: 'ciervo', salida: '../src/datos/ciervo.js', H, todo, color, pesos, pelo, horma, partes: [
   { k: PELO, f: (x, y, z) => { const d = cuerpo0(x, y, z); return y > 1.16 && z > 0.46 ? Math.max(d + 0.006 * smooth(-0.055, -0.040, U(y, z)), U(y, z) + 0.040) : d; }, g: cuerpo0, paso: 0.0068, tris: [9500, 2600, 700], mn: [-0.23, 0.03, -0.70], mx: [0.23, 1.46, 0.70] },
   { k: PELO, f: (x, y, z) => Math.max(cuerpo0(x, y, z), -0.055 - U(y, z)), g: cuerpo0, paso: 0.0031, tris: [6800, 1500, 300], mn: [-0.11, 1.08, 0.46], mx: [0.11, 1.45, 0.94], ea: 0.0006 },
   { k: QUIJADA, f: mandibula, paso: 0.0034, tris: [1100, 300, 60], mn: [-0.09, 1.04, 0.56], mx: [0.09, 1.34, 0.92], ea: 0.0008 },
@@ -41,4 +43,4 @@ esculpe({ nombre: 'ciervo', salida: '../src/datos/ciervo.js', H, todo, color, pe
   { k: CUERNO, f: cuerna, paso: 0.0044, tris: [7000, 1900, 620], mn: [-0.33, 1.37, 0.26], mx: [0.33, 2.16, 0.75], ea: 0.0009 },
   { k: PEZ, f: pez, paso: 0.0040, tris: [1000, 300, 80], mn: [-0.14, -0.01, -0.50], mx: [0.14, 0.10, 0.33], ea: 0.001 },
   { k: OJO, f: ojo, paso: 0.0028, tris: [420, 120, 0], mn: [-0.09, 1.28, 0.60], mx: [0.09, 1.38, 0.70], ea: 0.0006 }] });
-appendFileSync(new URL('../src/datos/ciervo.js', import.meta.url), `export const OJO = ${JSON.stringify([OJ[0], ...YZ(OJ[1], OJ[2]), RO].map((v) => +v.toFixed(4)))};\n`);
+appendFileSync(new URL('../src/datos/ciervo.js', import.meta.url), `export const OJO = ${JSON.stringify(horma.ojo([OJ[0], ...YZ(OJ[1], OJ[2]), RO]).map((v) => +v.toFixed(4)))};\n`);

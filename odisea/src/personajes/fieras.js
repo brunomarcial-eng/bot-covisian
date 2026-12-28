@@ -9,14 +9,14 @@ export const cargaFieras = (l = ['lobo', 'leon', 'ciervo']) => Promise.all(l.map
 
 // Pelo en tres tonos: vCol.g va del oscuro del lomo (0) al propio (0,5) y al claro del vientre (1)
 const PINTA = `vec4 g=r4(q*5.),h=r4(q*30.),p=r4(vec3(q.x*300.,q.y*190.,q.z*90.));
- if(mt<.5){ float k=clamp(vCol.g+(g.w-.5)*uVeta+(p.w-.5)*.30*uVeta,0.,1.); bas=k<.5?mix(uOsc,uMan,k*2.):mix(uMan,uCla,k*2.-1.); bas*=min(ma,1.35)*(.70+.34*g.w)*(.76+.42*p.w); gr=p.xyz*vec3(300.,190.,90.)*.00011+h.xyz*30.*.0008; rug=.62; }
+ if(mt<.5){ float pa=smoothstep(uPata,uPata*.72,q.y); vec3 fc=mix(vec3(250.,180.,46.),vec3(250.,46.,180.),pa); vec4 c=r4((q+h.xyz*.0022)*fc); float me=smoothstep(.22,.78,c.w); float k=clamp(vCol.g+(g.w-.5)*uVeta+(c.w-.5)*max(0.,.62*uVeta-.08)+(p.w-.5)*.30*uVeta,0.,1.); bas=k<.5?mix(uOsc,uMan,k*2.):mix(uMan,uCla,k*2.-1.); bas*=min(ma,1.35)*(.70+.34*g.w)*(.74+.42*p.w)*(.76+.36*me); gr=p.xyz*vec3(300.,190.,90.)*.00012+h.xyz*30.*.0009+c.xyz*fc*.00026; rug=.62; }
  else if(mt<1.5){ vec4 m=r4(vec3(q.x*90.,q.y*22.,q.z*60.)); bas=mix(uCri*.45,uCri,vCol.g)*min(ma,1.35)*(.55+.75*m.w)*(.8+.35*p.w); gr=m.xyz*vec3(90.,22.,60.)*.00042; rug=.58; }
  else if(mt<2.5){ bas=mix(vec3(.030,.024,.022),vec3(.40,.105,.090),smoothstep(.15,.6,vCol.g))*min(ma,1.3)*(.7+.5*h.w); gr=h.xyz*30.*.0008; rug=mix(.30,.18,vCol.g); }
  else if(mt<3.5){ bas=mix(vec3(.70,.62,.46),vec3(.34,.24,.13),clamp((1.02-ma)*3.,0.,1.))*(.75+.4*p.w); rug=.26; }
  else { float r=length(q-uOjo.xyz-uMira*uOjo.w*.95); bas=mix(uIri,vec3(.008,.006,.005),smoothstep(uOjo.w*uPup*1.15,uOjo.w*uPup*.85,r)); bas=mix(bas,vec3(.012,.008,.006),smoothstep(uOjo.w*.90,uOjo.w*1.02,r)); gr=vec3(0.); rug=.05; bas+=uIri*uHechizo*smoothstep(uOjo.w*.9,uOjo.w*.5,r)*3.; }`;
-const DECL = 'uniform vec3 uMan,uOsc,uCla,uCri,uIri,uMira; uniform vec4 uOjo; uniform float uPup,uVeta,uHechizo;';
+const DECL = 'uniform vec3 uMan,uOsc,uCla,uCri,uIri,uMira; uniform vec4 uOjo; uniform float uPup,uVeta,uHechizo,uPata;';
 const C = (c) => ({ value: new THREE.Color(c) });
-export const pelaje = (n, { man, osc, cla, cri = '#3a2412', iri, ojo, mira, pup = 0.45, veta = 0.5 }) => materialBestia(n, { uMan: C(man), uOsc: C(osc), uCla: C(cla), uCri: C(cri), uIri: C(iri), uOjo: { value: new THREE.Vector4(...ojo) }, uMira: { value: new THREE.Vector3(...mira).normalize() }, uPup: { value: pup }, uVeta: { value: veta }, uHechizo: { value: 0 } }, DECL, PINTA);
+export const pelaje = (n, { man, osc, cla, cri = '#3a2412', iri, ojo, mira, pup = 0.45, veta = 0.5, pata = 0.45 }) => materialBestia(n, { uMan: C(man), uOsc: C(osc), uCla: C(cla), uCri: C(cri), uIri: C(iri), uOjo: { value: new THREE.Vector4(...ojo) }, uMira: { value: new THREE.Vector3(...mira).normalize() }, uPup: { value: pup }, uVeta: { value: veta }, uPata: { value: pata }, uHechizo: { value: 0 } }, DECL, PINTA);
 
 // ---------------------------------------------------------------- lobo
 const LOBOS = [{ man: '#7a6a55', osc: '#26201b', cla: '#b8a684' }, { man: '#66605a', osc: '#1d1b1b', cla: '#a9a295' }, { man: '#86694a', osc: '#33241a', cla: '#bfa983' }, { man: '#4d4742', osc: '#12100f', cla: '#857b6d' }];
@@ -50,7 +50,7 @@ export class Leon extends Fiera {
 // ---------------------------------------------------------------- ciervo
 const FV = { gal: [3.0, 4.2], zanca: 0.55, cabeceo: 0.07, lomo: 0.14, resp: 0.0040, fr: 2.4, echa: 0.45, tumba: 0.150, baja: 1.9, hombro: 0.45, cadera: 0.52, muerde: 0.20, dura: { alerta: 1.6, brama: 2.4, sacude: 0.9, salta: 0.9, herido: 0.5 } };
 export class Ciervo extends Fiera {
-  constructor(tam = 1.12) { super(G.ciervo.g, G.ciervo.h, pelaje('fiera', { man: '#8a5a34', osc: '#3a2415', cla: '#d9c39c', cri: '#cdb592', iri: '#3a1f0c', ojo: G.ciervo.o, mira: [0.80, 0.05, 0.6], pup: 0.5, veta: 0.25 }), 0.95, 1.6); this.rumia = true; this.monta(tam, FV); }
+  constructor(tam = 1.12) { super(G.ciervo.g, G.ciervo.h, pelaje('fiera', { man: '#8a5a34', osc: '#3a2415', cla: '#d9c39c', cri: '#cdb592', iri: '#3a1f0c', ojo: G.ciervo.o, mira: [0.80, 0.05, 0.6], pup: 0.5, veta: 0.25, pata: 0.66 }), 0.95, 1.6); this.rumia = true; this.monta(tam, FV); }
   gesto(n, u, G) { if (n === 'alerta') { const b = suave(0, 0.12, u) * suave(1, 0.85, u); G.cab = -0.28 * b; G.ore = 0; G.gir = 0.5 * b * Math.sin(u * 5); } else if (n === 'brama') { const b = suave(0.05, 0.25, u) * suave(1, 0.8, u); G.cab = -0.55 * b; G.boca = b; G.alz = -0.03 * b; } else super.gesto(n, u, G); }
   // A hombros de quien lo lleva: el cuerpo curvado alrededor de su nuca, las cuatro patas atadas por delante y el cuello colgando
   hombros(dt, b = 0, w = 0) {
@@ -64,7 +64,7 @@ export class Ciervo extends Fiera {
 const FB = { gal: [2.6, 3.7], zanca: 0.40, cabeceo: 0.075, lomo: 0.10, resp: 0.0050, fr: 1.7, echa: 0.40, tumba: 0.215, baja: 1.15, hombro: 0.42, cadera: 0.48, muerde: 0.20, dura: { muge: 2.2, cornea: 0.70, escarba: 1.3, sacude: 0.9, tropieza: 1.4, herido: 0.5 } };
 export const RESES = [{ man: '#cfc3ab', osc: '#6a5f52', cla: '#f3ecdd' }, { man: '#d8cdb8', osc: '#7c7062', cla: '#f7f1e4' }, { man: '#c4b69b', osc: '#5a4e42', cla: '#ece2cd' }, { man: '#d9b98a', osc: '#5b3b1f', cla: '#f6e2b8' }];
 export class Vaca extends Fiera {
-  constructor(tam = 1.40, capa = 0, op = {}) { super(G.vaca.g, G.vaca.h, pelaje('fiera', { ...RESES[capa % RESES.length], cri: '#e0a53a', iri: op.iri || '#2c1809', ojo: G.vaca.o, mira: [0.86, 0.02, 0.5], pup: 0.55, veta: 0.22 }), 0.8, 1.5); this.rumia = !op.bravo; this.monta(tam, FB); }
+  constructor(tam = 1.40, capa = 0, op = {}) { super(G.vaca.g, G.vaca.h, pelaje('fiera', { ...RESES[capa % RESES.length], cri: '#e0a53a', iri: op.iri || '#2c1809', ojo: G.vaca.o, mira: [0.86, 0.02, 0.5], pup: 0.55, veta: 0.22, pata: 0.52 }), 0.8, 1.5); this.rumia = !op.bravo; this.monta(tam, FB); }
   gesto(n, u, G) {
     if (n === 'muge') { const b = suave(0.05, 0.25, u) * suave(1, 0.78, u); G.cab = -0.42 * b; G.boca = 0.9 * b; G.alz = -0.02 * b; G.ore = -0.2 * b; }
     else if (n === 'cornea') { const a = suave(0, 0.26, u) * suave(0.42, 0.32, u), b = suave(0.32, 0.50, u) * suave(1, 0.66, u); G.cab = 0.95 * a - 0.55 * b; G.ade = -0.08 * a + 0.24 * b; G.sub = -0.05 * a + 0.03 * b; G.gir = 0.30 * b * Math.sin(u * 14); G.alz = 0.05 * a - 0.10 * b; }

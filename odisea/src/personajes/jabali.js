@@ -12,7 +12,7 @@ const PINTA = `vec4 g=r4(q*5.),p=r4(vec3(q.x*260.,q.y*170.,q.z*62.)),h=r4(q*30.)
  else if(mt<1.5){ bas=vec3(.050,.040,.034)*(.6+.8*p.w); gr=h.xyz*30.*.0008; rug=.42; }
  else if(mt<2.5){ bas=mix(vec3(.090,.058,.050),vec3(.36,.115,.095),smoothstep(.15,.6,vCol.g))*min(ma,1.3)*(.7+.5*h.w); gr=h.xyz*30.*.0011+r4(q*110.).xyz*110.*.00022; rug=mix(.34,.22,vCol.g); }
  else if(mt<3.5){ bas=mix(vec3(.62,.52,.35),vec3(.33,.22,.11),clamp((1.02-ma)*3.2,0.,1.))*(.72+.5*p.w); gr=h.xyz*30.*.0005; rug=.30; }
- else { float r=length(q-vec3(.0845,.7469,.6689)-vec3(.0137,.0011,.0172)); bas=mix(vec3(.46,.17,.030),vec3(.008,.006,.005),smoothstep(.0112,.0092,r)); bas=mix(bas,vec3(.012,.008,.006),smoothstep(.0185,.0215,r)); rug=.04; }`;
+ else { float r=length(q-vec3(0.0980,0.7458,0.6764)-vec3(.0137,.0011,.0172)); bas=mix(vec3(.46,.17,.030),vec3(.008,.006,.005),smoothstep(.0112,.0092,r)); bas=mix(bas,vec3(.012,.008,.006),smoothstep(.0185,.0215,r)); rug=.04; }`;
 // Los cerdos de Circe: piel sonrosada con lunares y barro en las patas; vCol.g dice cuánto sonrosa (jeta, orejas por dentro, párpados)
 const LECHON = `vec4 g=r4(q*4.),h=r4(q*30.),p=r4(vec3(q.x*220.,q.y*150.,q.z*70.)),m=r4(vRest*2.1+uSem); float cara=smoothstep(.62,.72,q.z);
  if(mt<.5){ bas=mix(uMan,uPun,clamp((g.w-.35)*1.3,0.,1.))*(.84+.24*h.w)*(.93+.12*p.w)*mix(1.,min(ma,1.2),.6); float lu=smoothstep(uManc,uManc+.035,m.w-.30*cara); bas=mix(bas,uOsc*(.8+.4*p.w),lu); bas=mix(bas,bas*vec3(1.06,.66,.62),vCol.g*(1.-.7*lu)); float ba=max(smoothstep(.56,.10,q.y)*smoothstep(.30,.56,h.w*.5+g.w*.6),smoothstep(.70,.76,g.w*.6+m.x*.12+h.w*.22)*.7*(1.-cara)); bas=mix(bas,vec3(.120,.084,.054),ba*.85); gr=p.xyz*vec3(220.,150.,70.)*.00007+h.xyz*30.*.0009; rug=mix(.52,.80,ba); }
