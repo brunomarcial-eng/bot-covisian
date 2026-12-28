@@ -16,7 +16,7 @@ const PINTA = `vec4 g=r4(q*5.),h=r4(q*30.),p=r4(vec3(q.x*300.,q.y*190.,q.z*90.))
  else { float r=length(q-uOjo.xyz-uMira*uOjo.w*.95); bas=mix(uIri,vec3(.008,.006,.005),smoothstep(uOjo.w*uPup*1.15,uOjo.w*uPup*.85,r)); bas=mix(bas,vec3(.012,.008,.006),smoothstep(uOjo.w*.90,uOjo.w*1.02,r)); gr=vec3(0.); rug=.05; bas+=uIri*uHechizo*smoothstep(uOjo.w*.9,uOjo.w*.5,r)*3.; }`;
 const DECL = 'uniform vec3 uMan,uOsc,uCla,uCri,uIri,uMira; uniform vec4 uOjo; uniform float uPup,uVeta,uHechizo;';
 const C = (c) => ({ value: new THREE.Color(c) });
-const pelaje = (n, { man, osc, cla, cri = '#3a2412', iri, ojo, mira, pup = 0.45, veta = 0.5 }) => materialBestia(n, { uMan: C(man), uOsc: C(osc), uCla: C(cla), uCri: C(cri), uIri: C(iri), uOjo: { value: new THREE.Vector4(...ojo) }, uMira: { value: new THREE.Vector3(...mira).normalize() }, uPup: { value: pup }, uVeta: { value: veta }, uHechizo: { value: 0 } }, DECL, PINTA);
+export const pelaje = (n, { man, osc, cla, cri = '#3a2412', iri, ojo, mira, pup = 0.45, veta = 0.5 }) => materialBestia(n, { uMan: C(man), uOsc: C(osc), uCla: C(cla), uCri: C(cri), uIri: C(iri), uOjo: { value: new THREE.Vector4(...ojo) }, uMira: { value: new THREE.Vector3(...mira).normalize() }, uPup: { value: pup }, uVeta: { value: veta }, uHechizo: { value: 0 } }, DECL, PINTA);
 
 // ---------------------------------------------------------------- lobo
 const LOBOS = [{ man: '#7a6a55', osc: '#26201b', cla: '#b8a684' }, { man: '#66605a', osc: '#1d1b1b', cla: '#a9a295' }, { man: '#86694a', osc: '#33241a', cla: '#bfa983' }, { man: '#4d4742', osc: '#12100f', cla: '#857b6d' }];
@@ -62,7 +62,7 @@ export class Ciervo extends Fiera {
 }
 // ---------------------------------------------------------------- las vacas del Sol y su toro
 const FB = { gal: [2.6, 3.7], zanca: 0.40, cabeceo: 0.075, lomo: 0.10, resp: 0.0050, fr: 1.7, echa: 0.40, tumba: 0.215, baja: 1.15, hombro: 0.42, cadera: 0.48, muerde: 0.20, dura: { muge: 2.2, cornea: 0.70, escarba: 1.3, sacude: 0.9, tropieza: 1.4, herido: 0.5 } };
-const RESES = [{ man: '#cfc3ab', osc: '#6a5f52', cla: '#f3ecdd' }, { man: '#d8cdb8', osc: '#7c7062', cla: '#f7f1e4' }, { man: '#c4b69b', osc: '#5a4e42', cla: '#ece2cd' }, { man: '#d9b98a', osc: '#5b3b1f', cla: '#f6e2b8' }];
+export const RESES = [{ man: '#cfc3ab', osc: '#6a5f52', cla: '#f3ecdd' }, { man: '#d8cdb8', osc: '#7c7062', cla: '#f7f1e4' }, { man: '#c4b69b', osc: '#5a4e42', cla: '#ece2cd' }, { man: '#d9b98a', osc: '#5b3b1f', cla: '#f6e2b8' }];
 export class Vaca extends Fiera {
   constructor(tam = 1.40, capa = 0, op = {}) { super(G.vaca.g, G.vaca.h, pelaje('fiera', { ...RESES[capa % RESES.length], cri: '#e0a53a', iri: op.iri || '#2c1809', ojo: G.vaca.o, mira: [0.86, 0.02, 0.5], pup: 0.55, veta: 0.22 }), 0.8, 1.5); this.rumia = !op.bravo; this.monta(tam, FB); }
   gesto(n, u, G) {
