@@ -1,4 +1,5 @@
 // El primer canto: objetivos, guardias, oleadas y puntos de control.
+import { quitaTrozos } from './hacha.js';
 import { Guerra } from './guerra.js';
 import { Saqueo } from './saqueo.js';
 import { Loto } from './loto.js';
@@ -40,7 +41,7 @@ export class Guion {
   // Quien lleva la batalla en el escenario que está a la vista
   get guerra() { const n = this.J.M.n; return n === 9 ? this.solar ||= new Solar(this.J, this) : n === 8 ? this.hades ||= new Muertos(this.J, this) : n === 7 ? this.hechizo ||= new Hechizo(this.J, this) : n === 6 ? this.vientos ||= new Vientos(this.J, this) : n === 5 ? this.cueva ||= new Cueva(this.J, this) : n === 4 ? this.loto ||= new Loto(this.J, this) : n === 3 ? this.saqueo ||= new Saqueo(this.J, this) : this.troya; }
   lugares() { return this.guerra.activa ? this.guerra.lugares() : []; }
-  borra() { const { J } = this; for (const c of J.carros) c.quita(); J.carros.length = 0; J.guardias.forEach((g) => g.quita()); J.guardias.length = 0; J.cuerpos.length = 0; [...J.figurantes].forEach((f) => f.quita()); this.aliados = []; J.flechas.limpia(); J.lucesDin.length = 0; J.lampara(false); J.cuerno = false; J.jefe = null; J.citas = []; this.usables = []; this.ola = 0; this.giro = null; J.usoP = 0; J.usando = false; }
+  borra() { const { J } = this; for (const c of J.carros) c.quita(); J.carros.length = 0; J.guardias.forEach((g) => g.quita()); J.guardias.length = 0; J.cuerpos.length = 0; quitaTrozos(J); [...J.figurantes].forEach((f) => f.quita()); this.aliados = []; J.flechas.limpia(); J.lucesDin.length = 0; J.lampara(false); J.cuerno = false; J.jefe = null; J.citas = []; this.usables = []; this.ola = 0; this.giro = null; J.usoP = 0; J.usando = false; }
   pon(l) { const m = this.muertos || []; for (const o of l) { if (o.id && m.includes(o.id)) continue; const g = new Guardia(this.J, o); g.clave = o.clave; this.J.guardias.push(g); } }
   luces() { const { J } = this; for (const a of J.M.T.antorchas) { const on = !['senal', 'incendio', 'guerra', 'palacio'].includes(a.tipo); J.horno.enciende(a.luz, on); } J.M.faroles.forEach((f) => { f.luz.on = false; }); }
   // Prepara el mundo para empezar en una fase (también al reintentar)

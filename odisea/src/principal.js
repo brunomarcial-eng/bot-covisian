@@ -30,6 +30,7 @@ import { Voces, QUIEN } from './nucleo/voces.js';
 import { limita, mezcla, acerca, difAng, suave, ruido1 } from './nucleo/mates.js';
 import { Nav } from './juego/nav.js';
 import { Jugador } from './juego/jugador.js';
+import { pasaTrozos } from './juego/hacha.js';
 import { Brazos } from './juego/brazos.js';
 import { Proyectiles, adelanta } from './juego/flechas.js';
 import { Efectos } from './juego/efectos.js';
@@ -226,7 +227,7 @@ class Juego {
     if (!this.escenaMenu && !this.cine.activa && this.guion.fase >= 0) this.guion.paso(dt);
     if (!this.cine.activa && !this.escenaMenu) { if (this.batalla) this.manda(E, ju); this.interactua(dt); ju.paso(dt, giro); }
     const comb = []; let det = 0, sos = false; for (const g of this.guardias) { if (g.estado === 'combate') { comb.push(g); g._d = Math.hypot(g.p.x - ju.p.x, g.p.z - ju.p.z); } else if (g.estado !== 'muerto' && g.estado !== 'guion') { det = Math.max(det, g.det); if (g.estado === 'investiga' || g.estado === 'busca' || g.estado === 'sospecha') sos = true; } } this.turnos = comb.filter((g) => !g.k.lejos && !g.k.jefe && (!this.batalla || g.bl === ju)).sort((a, b) => a._d - b._d).slice(0, this.jefe && this.jefe.estado !== 'muerto' ? 1 : this.guion.guerra.turnos || 2); this.tension = Math.max(det, comb.length ? 1 : 0);
-    if (!this.cine.activa) for (const g of [...this.guardias]) g.paso(dt); else for (const g of this.guardias) if (g.estado === 'muerto') g.paso(dt); if (this.batalla) { if (this.cine.activa) for (const g of this.tropa.l) g.posa(dt); else { this.reparteTurnos(comb); this.tropa.paso(dt); this.ordenes.paso(dt); } } for (const f of [...this.figurantes]) f.paso(dt); this.flechas.paso(dt); this.fx.paso(dt); this.vado.paso(dt); M.fuego.paso(dtr); M.ceniza.paso(dtr);
+    pasaTrozos(this, dt); if (!this.cine.activa) for (const g of [...this.guardias]) g.paso(dt); else for (const g of this.guardias) if (g.estado === 'muerto') g.paso(dt); if (this.batalla) { if (this.cine.activa) for (const g of this.tropa.l) g.posa(dt); else { this.reparteTurnos(comb); this.tropa.paso(dt); this.ordenes.paso(dt); } } for (const f of [...this.figurantes]) f.paso(dt); this.flechas.paso(dt); this.fx.paso(dt); this.vado.paso(dt); M.fuego.paso(dtr); M.ceniza.paso(dtr);
     if (!this.cine.activa) { if (this.escenaMenu) this.camaraMenu(); else this.camara(dtr); }
     if (this.brazos.sentado) this.pegaAlCaballo(); this.brazos.visible = !this.escenaMenu && ju.vivo && (!this.cine.activa || !!this.brazos.sentado) && !(this.cine.activa && !this.adentro); if (this.brazos.visible) { this.brazos.paso(dt); this.luzBrazos(dt); if (!this.cine.activa) this.guion.guerra.trasBrazos?.(); }
     // luces móviles más próximas

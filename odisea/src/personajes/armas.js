@@ -7,7 +7,7 @@ import { mezcla, suave, limita, TAU } from '../nucleo/mates.js';
 const CUERO = 4, BRONCE = 5, HUESO = 7, ORO = 9, PELO = 1, TELA2 = 3;
 export class Taller {
   constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; }
-  v(x, y, z, a, b, c, mat, s = 1, ao = 1) { const e = this.cara || 0; this.p.push(x, y, z); this.n.push(a, b, c); this.c.push(Math.min(255, s * 128), Math.min(255, s * 128), Math.min(255, s * 128), ao * 255); this.m.push(mat, e, 0, 0); return this.p.length / 3 - 1; }
+  v(x, y, z, a, b, c, mat, s = 1, ao = 1) { const e = this.cara || 0; this.p.push(x, y, z); this.n.push(a, b, c); const [r, g, b2] = s.length ? s : [s, s, s]; this.c.push(Math.min(255, r * 128), Math.min(255, g * 128), Math.min(255, b2 * 128), ao * 255); this.m.push(mat, e, 0, 0); return this.p.length / 3 - 1; }
   // hoja de sección romboidal: perfil [[z, semiancho, semigrueso], ...]
   hoja(mat, per, op = {}) {
     for (const s of [1, -1]) for (const l of [1, -1]) { const o = this.p.length / 3; per.forEach(([z, w, g], j) => { const a = per[Math.max(0, j - 1)], b = per[Math.min(per.length - 1, j + 1)], pz = -(b[1] - a[1]) / (b[0] - a[0] || 1) * g / Math.max(w, 0.004); let nx = l * g, ny = s * w, nz = pz * 0.4 * w; const q = Math.hypot(nx, ny, nz) || 1; nx /= q; ny /= q; nz /= q; this.v(0, s * g, z, nx * 0.35, ny, nz, mat, op.s ?? 1); this.v(l * w, 0, z, nx, ny, nz, mat, (op.s ?? 1) * 1.25); }); for (let j = 0; j < per.length - 1; j++) { const a = o + j * 2; s * l > 0 ? this.i.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) : this.i.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
