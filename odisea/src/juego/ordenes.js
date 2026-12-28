@@ -40,9 +40,9 @@ export class Ordenes {
     this.pon({ tipo: 'blanco', obj: g, grupo, alto }, carro ? VOZ.carro : alto ? VOZ[J.M.n > 2 ? 'alto3' : 'alto'] : VOZ.blanco, carro ? 'Disparan al carro' : alto ? 'Disparan arriba' : 'Van a por él'); this.marca = { g, t: alto ? 'Disparad' : 'Atacad' }; return true;
   }
   aLugar(x, z, L, y = null) {
-    const { J } = this, k = J.nav.cerca(x, z, y !== null && (y > 1.2 || J.M.n > 2) ? y : L?.sy ?? (y !== null ? Math.max(0, y) : null), 9); if (k < 0) { J.hud.aviso('No pueden llegar ahí', 1.2); return false; } const q = J.nav.xz(k), sy = J.nav.h[k], s = J.tropa.suelo || J.jug.p, g = L?.g ?? Math.atan2(q[0] - s.x, q[1] - s.z);
-    const muro = (!L || L.nave && !L.nave.arde) && !!J.guion.guerra?.muro && J.tropa.nm > 1; if (muro) J.hud.visto('muro');
-    this.pon({ tipo: 'lugar', muro, x: L?.empuja ? x : q[0], y: sy, z: L?.empuja ? z : q[1], g, empuja: !!L?.empuja, movil: L?.movil, L }, L?.empuja ? VOZ[L.voz || 'empuja'] : VOZ.lugar, muro ? 'Muro de escudos' : L ? L.nombre : 'Van hacia allí'); this.marca = { x: q[0], y: sy, z: q[1], t: muro ? 'Muro' : L?.corto || 'Aquí', L }; this.aro.position.set(q[0], sy + 0.06, q[1]); return true;
+    const { J } = this, W = J.guion.guerra, hueco = !!W?.hueco; if (hueco) { [x, z] = W.centra(x, z); y = null; } const k = J.nav.cerca(x, z, y !== null && (y > 1.2 || J.M.n > 2) ? y : L?.sy ?? (y !== null ? Math.max(0, y) : null), 9); if (k < 0) { J.hud.aviso('No pueden llegar ahí', 1.2); return false; } const q = J.nav.xz(k), sy = J.nav.h[k], s = J.tropa.suelo || J.jug.p, g = L?.g ?? Math.atan2(q[0] - s.x, q[1] - s.z);
+    const muro = (!L || L.muro || L.nave && !L.nave.arde) && !!J.guion.guerra?.muro && J.tropa.nm > 1; if (muro) J.hud.visto('muro');
+    this.pon({ tipo: 'lugar', muro, hueco: hueco && muro, x: L?.empuja ? x : q[0], y: sy, z: L?.empuja ? z : q[1], g, empuja: !!L?.empuja, movil: L?.movil, L }, L?.empuja ? VOZ[L.voz || 'empuja'] : VOZ.lugar, muro ? 'Muro de escudos' : L ? L.nombre : 'Van hacia allí'); this.marca = { x: q[0], y: sy, z: q[1], t: muro ? hueco ? 'Tu sitio' : 'Muro' : L?.corto || 'Aquí', L }; this.aro.position.set(q[0], sy + 0.06, q[1]); return true;
   }
   pon(o, voz, txt) { const { J } = this; this.dadas++; this.apunta = false; this.tM = 0; J.tropa.ordena(o, this.voz(voz, 1.8)); J.hud.aviso(txt, 1.3); J.son.toca('tambor', { vol: 0.5, tono: 1.3 }); J.hud.visto?.('orden'); J.hud.visto?.('ordenT'); this.pinta(); }
   paso(dt) {

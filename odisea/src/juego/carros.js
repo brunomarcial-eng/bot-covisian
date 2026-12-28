@@ -2,7 +2,7 @@
 // dos caballos y dos hombres, y cada golpe tumba solo a quien le da. Con un caballo sigue, más lento; si cae el que lleva las riendas,
 // las coge el otro. Se acaba cuando no le queda caballo (vuelca) o no le queda nadie (los caballos huyen con él).
 import * as THREE from '../../vendor/three.min.js';
-import { Carro, TIRO } from './carro.js';
+import { Carro } from './carro.js';
 import { Guardia, TIPOS } from './guardia.js';
 import { Comandante } from './comandante.js';
 import { limita, mezcla, suave, difAng, acercaAng, acerca } from '../nucleo/mates.js';
@@ -18,8 +18,8 @@ let turno = 0;
 const J_golpe = (J, e) => { J.son.toca('crujido', { x: e.x, y: 0.5, z: e.z, vol: 0.9, tono: 0.7, ref: 10, max: 80 }); J.fx.polvo(e.x, J.col.altura(e.x, e.z), e.z, 14, 1.8); };
 
 export class CarroGuerra {
-  constructor(J, { x, z, g = 0, jefe = false, clave = 'c', capas = CAPAS[turno++ % 3], tela = '#8a6524', espera = 0, brio = 1 }) {
-    this.J = J; this.jefe = jefe; this.clave = clave; this.carro = new Carro(J.M.escena, J.col, { capas, tela }).pon(x, z, g); this.estado = 'lejos'; this.t = 0; this.tT = 0; this.tCarga = 3 + espera; this.gObj = g; this.tDir = 0; this.golpes = new Map(); this.meta = null; this.tCasco = 0; this.vol = 0; this.manos = [new THREE.Vector3(), new THREE.Vector3()]; this.pasadas = 0; this.tNo = 0; this.plan = null; this.brio = brio * (J.dif.vista < 1 ? 0.86 : 1); this.vidaC = jefe ? [112, 112] : [70, 70]; this.tDuele = 0; this.caido = -1; this.solo = -1; this.restos = []; this.tRel = 0;
+  constructor(J, { x, z, g = 0, jefe = false, clave = 'c', capas = CAPAS[turno++ % 3], tela = '#8a6524', espera = 0, brio = 1, grande = false }) {
+    this.J = J; this.jefe = jefe; this.clave = clave; this.carro = new Carro(J.M.escena, J.col, { capas, tela, jefe: grande }).pon(x, z, g); this.estado = 'lejos'; this.t = 0; this.tT = 0; this.tCarga = 3 + espera; this.gObj = g; this.tDir = 0; this.golpes = new Map(); this.meta = null; this.tCasco = 0; this.vol = 0; this.manos = [new THREE.Vector3(), new THREE.Vector3()]; this.pasadas = 0; this.tNo = 0; this.plan = null; this.brio = brio * (J.dif.vista < 1 ? 0.86 : 1); this.vidaC = jefe ? [112, 112] : [70, 70]; this.tDuele = 0; this.caido = -1; this.solo = -1; this.restos = []; this.tRel = 0;
     this.auriga = this.monta('auriga', -0.21, 0.04); this.lan = this.monta(jefe ? 'eufemo' : 'lancero', 0.22, -0.16); this.guia = this.auriga; this.gente(0);
   }
   get p() { return this.carro.p; }
@@ -80,13 +80,13 @@ export class CarroGuerra {
   paso_libre(x, z, g, L) { const s = Math.sin(g), c = Math.cos(g), N = this.J.nav; if (fuera(x + s * L, z + c * L) && !fuera(x, z)) return false; for (const o of [0, 1.15, -1.15]) if (!N.recta(x + c * o, z - s * o, x + c * o + s * L, z - s * o + c * L)) return false; return true; }
   // ¿Cabe el tiro en este sitio, mirando hacia g? gc: hacia dónde queda la caja que arrastra
   cabe(x, z, g, gc) {
-    const N = this.J.nav, l = N.lib, s = Math.sin(g), c = Math.cos(g); const solo = this.solo >= 0 ? this.carro.corceles[this.solo].raiz.userData.s * 0.55 : 0; for (const [a0, b] of HUELLA) { const a = solo ? solo + a0 * 0.2 : a0, k = N.i(x + c * a + s * b, z - s * a + c * b); if (k < 0 || !l[k]) return false; } if (this.carro.roto) return true;
-    const S = Math.sin(gc), C = Math.cos(gc), ex = x - S * TIRO, ez = z - C * TIRO; for (const a of [0.8, -0.8]) { const k = N.i(ex + C * a, ez - S * a); if (k < 0 || !l[k]) return false; } return true;
+    const N = this.J.nav, l = N.lib, s = Math.sin(g), c = Math.cos(g); const solo = this.solo >= 0 ? this.carro.corceles[this.solo].raiz.userData.s * 0.55 : 0; for (const [a0, b] of this.huella || HUELLA) { const a = solo ? solo + a0 * 0.2 : a0, k = N.i(x + c * a + s * b, z - s * a + c * b); if (k < 0 || !l[k]) return false; } if (this.carro.roto) return true;
+    const S = Math.sin(gc), C = Math.cos(gc), TIRO = this.carro.L, ex = x - S * TIRO, ez = z - C * TIRO; for (const a of [0.8, -0.8]) { const k = N.i(ex + C * a, ez - S * a); if (k < 0 || !l[k]) return false; } return true;
   }
   // Prueba una maniobra con el pensamiento: gira hacia g a esta marcha y dice cuántos segundos y metros hay hasta dar con algo
   sonda(g, v, giro, sal) {
     const q = this.carro, h = this.estado === 'huye'; let { x, z } = q.p, G = q.g, gc = q.gc, w = q.w, dentro = !this.cabe(x, z, G, gc), ya = fuera(x, z), m = 0; v = Math.max(1.2, v);
-    for (let t = PASO; t <= DUR + 1e-6; t += PASO) { const W = limita(difAng(G, g) * 3, -giro, giro) * Math.max(0.35, suave(0.2, 2.5, v)); w += (W - w) * Math.min(1, PASO * 5); G += w * PASO; x += Math.sin(G) * v * PASO; z += Math.cos(G) * v * PASO; gc += difAng(gc, G) * Math.min(1, v / TIRO * PASO * 1.15); m += v * PASO; const f = fuera(x, z), no = !this.cabe(x, z, G, gc); if (dentro) { if (!no) dentro = false; else if (t > (q.roto ? 1.2 : 0.45)) { sal.t = t - PASO; sal.m = m - v * PASO; return sal; } } else if (no || (f && !ya && !h)) { sal.t = t - PASO; sal.m = m - v * PASO; return sal; } ya &&= f; }
+    for (let t = PASO; t <= DUR + 1e-6; t += PASO) { const W = limita(difAng(G, g) * 3, -giro, giro) * Math.max(0.35, suave(0.2, 2.5, v)); w += (W - w) * Math.min(1, PASO * 5); G += w * PASO; x += Math.sin(G) * v * PASO; z += Math.cos(G) * v * PASO; gc += difAng(gc, G) * Math.min(1, v / q.L * PASO * 1.15); m += v * PASO; const f = fuera(x, z), no = !this.cabe(x, z, G, gc); if (dentro) { if (!no) dentro = false; else if (t > (q.roto ? 1.2 : 0.45)) { sal.t = t - PASO; sal.m = m - v * PASO; return sal; } } else if (no || (f && !ya && !h)) { sal.t = t - PASO; sal.m = m - v * PASO; return sal; } ya &&= f; }
     sal.t = DUR; sal.m = 99; return sal;
   }
   // Avanza sin pasar de la marcha a la que aún se puede frenar
@@ -111,7 +111,7 @@ export class CarroGuerra {
   e_lejos(dt) {
     if (this.tNo > 1.5) this.busca(dt); else if (!this.meta || Math.hypot(this.meta.x - this.p.x, this.meta.z - this.p.z) < 4.5 || this.tT > 8) { this.meta = this.elige(); this.tT = 0; } this.rumbo(this.meta.x, this.meta.z, dt); this.conduce(dt, (this.apuro ? 4 : this.tDuele > 0 ? 5 : 7.4) * this.brio, { giro: this.apuro ? 2.4 : 1.55 });
     if ((this.tCarga -= dt) > 0) return; const b = this.blanco(); if (!b) { this.tCarga = 1; return; } const p = this.p, d = Math.hypot(b.p.x - p.x, b.p.z - p.z), a = Math.atan2(b.p.x - p.x, b.p.z - p.z); if (d < 12 || d > 42 || Math.abs(difAng(this.carro.g, a)) > 0.8 || !this.paso_libre(p.x, p.z, a, Math.min(d, 30)) || !this.paso_libre(p.x, p.z, this.carro.g, 5)) { this.tCarga = 0.15; this.tNo += 0.15; return; } this.tNo = 0; this.plan = null;
-    if (this.J.carros.some((o) => o !== this && o.estado === 'carga' && o.bl === b)) { this.tCarga = 1; return; } this.pone('carga'); this.bl = b; this.fijo = 0; const s = this.J.son; s.toca('latigo', { x: p.x, y: 1.4, z: p.z, vol: 0.9, ref: 9, max: 90 }); s.toca('relincho', { x: p.x, y: 1.6, z: p.z, vol: 0.9, ref: 10, max: 90 }); for (const k of this.carro.corceles) k.susto = 0.6; if (b === this.J.jug) { const con = b.arma === 'lanza'; this.J.hud.pista(con ? 'planta' : 'carro', con); this.J.hud.aviso(con ? '¡Viene a por ti! ¡Planta la lanza!' : '¡Te embiste un carro!', 1.8); } else if (Math.random() < 0.4) this.J.tropa.dice('carro');
+    if (this.J.carros.some((o) => o !== this && o.estado === 'carga' && o.bl === b)) { this.tCarga = 1; return; } this.pone('carga'); this.bl = b; this.fijo = 0; const s = this.J.son; s.toca('latigo', { x: p.x, y: 1.4, z: p.z, vol: 0.9, ref: 9, max: 90 }); s.toca('relincho', { x: p.x, y: 1.6, z: p.z, vol: 0.9, ref: 10, max: 90 }); for (const k of this.carro.corceles) k.susto = 0.6; if (this.anuncia) this.anuncia(b); else if (b === this.J.jug) { const con = b.arma === 'lanza'; this.J.hud.pista(con ? 'planta' : 'carro', con); this.J.hud.aviso(con ? '¡Viene a por ti! ¡Planta la lanza!' : '¡Te embiste un carro!', 1.8); } else if (Math.random() < 0.4) this.J.tropa.dice('carro');
   }
   // Un bandazo: la caja se levanta de un lado y vuelve a caer
   e_tropieza(dt) {
@@ -166,7 +166,7 @@ export class CarroGuerra {
   atropella(dt) {
     const { J } = this, C = this.carro, v = Math.abs(C.v), p = this.p; if (v < 3.4) return; const s = Math.sin(C.g), c = Math.cos(C.g);
     for (const u of [J.jug, ...J.tropa.l]) { if (!u.vivo || u.estado === 'guion' || Math.abs(u.p.y - p.y) > 1.3) continue; const dx = u.p.x - p.x, dz = u.p.z - p.z, lz = dx * s + dz * c, lx = dx * c - dz * s; if (u !== J.jug && lz > 0 && lz < 11 && Math.abs(lx) < 1.7 && u.tMal <= 0 && !J.tropa.enMuro(u)) { const q = (lx >= 0 ? 1 : -1) * dt * 22; u.vx += c * q; u.vz -= s * q; }
-      if (Math.abs(lx) > 0.98 || lz < -TIRO - 0.4 || lz > 1.45) continue; const h = this.golpes.get(u) || -9; if (J.t - h < 1.4) continue; this.golpes.set(u, J.t); const la = lx >= 0 ? 1 : -1, de = { x: u.p.x - s - c * la * 0.8, z: u.p.z - c + s * la * 0.8 }, r = u.hiere((u === J.jug ? 34 * J.dif.dano : 17) * v / 10, de, 'romper', this.va(this.lan) ? this.lan : this.auriga); if (r === 'esquiva') continue; J.son.toca('cuerpo', { x: u.p.x, y: u.p.y + 0.6, z: u.p.z, vol: 1 }); J.fx.polvo(u.p.x, u.p.y, u.p.z, 10, 1.4); if (u === J.jug) { u.v.x += (s * 0.5 + c * la * 0.6) * v * 0.7; u.v.z += (c * 0.5 - s * la * 0.6) * v * 0.7; u.tiembla(0.14); J.cuenta.atropellos = (J.cuenta.atropellos || 0) + 1; } else { u.vx += (s * 0.4 + c * la * 0.7) * v * 0.7; u.vz += (c * 0.4 - s * la * 0.7) * v * 0.7; } }
+      if (Math.abs(lx) > (this.semi || 0.98) || lz < -C.L - 0.4 || lz > 1.45) continue; const h = this.golpes.get(u) || -9; if (J.t - h < 1.4) continue; this.golpes.set(u, J.t); const la = lx >= 0 ? 1 : -1, de = { x: u.p.x - s - c * la * 0.8, z: u.p.z - c + s * la * 0.8 }, r = u.hiere((u === J.jug ? 34 * J.dif.dano : 17) * v / 10, de, 'romper', this.va(this.lan) ? this.lan : this.auriga); if (r === 'esquiva') continue; J.son.toca('cuerpo', { x: u.p.x, y: u.p.y + 0.6, z: u.p.z, vol: 1 }); J.fx.polvo(u.p.x, u.p.y, u.p.z, 10, 1.4); if (u === J.jug) { u.v.x += (s * 0.5 + c * la * 0.6) * v * 0.7; u.v.z += (c * 0.5 - s * la * 0.6) * v * 0.7; u.tiembla(0.14); J.cuenta.atropellos = (J.cuenta.atropellos || 0) + 1; } else { u.vx += (s * 0.4 + c * la * 0.7) * v * 0.7; u.vz += (c * 0.4 - s * la * 0.7) * v * 0.7; } }
   }
   quita() { if (this.quitado) return; this.quitado = true; this.carro.quita(); if (this.caja) this.caja.activa = false; if (this.cajaC) this.cajaC.activa = false; for (const r of this.restos) if (r.caja) r.caja.activa = false; for (const g of [this.auriga, this.lan]) if (g.montado === this) g.montado = null; }
 }

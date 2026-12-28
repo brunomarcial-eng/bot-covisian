@@ -33,7 +33,7 @@ Después entra en `http://localhost:8000`. Abrir `index.html` con doble clic no 
 1. **El desembarco.** Despeja el llano y lleva el ariete hasta la puerta de Ísmaro bajo las flechas de la muralla.
 2. **Ísmaro.** Libera a los cautivos del corral, carga el botín de tres almacenes y respeta al sacerdote Marón, que te lo pagará en vino.
 3. **Las naves.** Al alba vuelven los cícones: defiende tres barcos de los hombres con teas y de los carros de guerra, y apaga lo que arda.
-4. **El jefe de los cícones.** Eufemo, primero en su carro y luego a pie.
+4. **El jefe de los cícones.** Eufemo llega en una cuadriga blindada: cuatro caballos cubiertos de bronce a los que ninguna lanza ni flecha les entra. Solo la frena el muro de escudos con Odiseo en el centro. Tres asaltos (formar, aguantar el choque y lancear al caballo que enseña el costado), con los de a pie intentando romper el muro entre uno y otro. Cuando vuelca, Eufemo sigue a pie.
 5. **Al mar.** Has ganado la batalla y no sirve de nada: baja un ejército entero. Pelea de verdad y no se acaba, así que quedarse a combatir contra todos es perder. Recoge a los rezagados (un herido, los cercados y los dos que siguen bebiendo), cierra la estacada con cuatro carros de leña y préndeles fuego, echa la nave al agua antes de que se apague y cubre a los tuyos mientras suben. Si corres directo a la nave, cargan por los huecos abiertos y te alcanzan en la popa.
 
 A un carro se le para de tres maneras, y el juego las enseña cuando llega el primero:
@@ -41,6 +41,8 @@ A un carro se le para de tres maneras, y el juego las enseña cuando llega el pr
 - **Lanza arrojada.** Hay haces de lanzas clavados en la playa. Coge una y arrójala adonde marca el aro. Los caballos también caen.
 - **Lanza plantada.** Con la lanza en la mano, mantén el botón de cubrirte: Odiseo clava la rodilla y espera la embestida tras el escudo. El caballo entra solo en la punta.
 - **Muro de escudos.** Da una orden sobre el suelo y tus hombres cierran filas mirando a la muralla. El carro que choque con ellos, vuelca.
+
+La cuadriga de Eufemo es la excepción: ahí la lanza sola no sirve. La pantalla enseña los tres pasos (forma el muro, aguanta, lancéala) y enciende el que toca.
 
 ## Canto cuarto: Los lotófagos (unos 10 a 15 minutos)
 
@@ -147,7 +149,7 @@ En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y 
 - `src/datos/frases.js`: lo que se grita en combate, solo en subtítulos.
 - `src/datos/voces.js`: las grabaciones de las cinemáticas, narrador y personajes. Se hacen con `tools/frases.mjs` y `tools/voces.py` (Odiseo, Polifemo y los de los cantos sexto y séptimo pasan además por la mesa de mezclas de `tools/mesa.py`); si cambias una frase, hay que volver a grabarla. Cada plano dura al menos lo que se dice en él.
 - `src/juego/guerra.js`, `tropa.js`, `ordenes.js` y `comandante.js`: el canto segundo, los hombres de Odiseo, las órdenes y el duelo final.
-- `src/juego/saqueo.js`, `retirada.js`, `carro.js`, `carros.js` y `cine3.js`: el canto tercero, la retirada del final, los carros y sus cinemáticas. Ísmaro se carga la primera vez que se entra.
+- `src/juego/saqueo.js`, `retirada.js`, `carro.js`, `carros.js`, `cuadriga.js` y `cine3.js`: el canto tercero, la retirada del final, los carros y sus cinemáticas. Ísmaro se carga la primera vez que se entra.
 - `src/juego/loto.js`, `loteros.js`, `jabali.js` y `cine4.js`: el canto cuarto, los guardianes, los hechizados, Leteo y el jabalí. La isla también se carga al entrar.
 - `src/juego/vado.js`: andar por el agua: frena según lo hondo, salpica y hace ondas; `src/juego/maleza.js`: maleza que se corta con la espada, tajo a tajo, y cae al suelo.
 - `src/juego/cueva.js`, `polifemo.js`, `rebano.js`, `faenas.js`, `cine5.js`, `roca.js`, `rodar.js`, `vino.js`, `oscuras.js` y `bogada.js`: el canto quinto, el cíclope, los carneros, los mastines y las acciones con las manos.

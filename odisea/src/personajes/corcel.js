@@ -38,19 +38,35 @@ function materialCorcel(capa) {
   };
   m.customProgramCacheKey = () => 'corcel'; return m;
 }
+// La barda: escamas de bronce sobre el mismo cuerpo del caballo, un dedo por fuera de la piel. Cubre pecho, cuello, cara y lomo
+const BARDA = `vec3 q=vRest; q.x=abs(q.x); vec4 g=r4(q*4.),h=r4(q*26.); if(vCol.b*4.>.5||vCol.g<.004) discard;
+ float ca=dot(q-vec3(0.,1.72,.86),vec3(0.,-.62,.785)), fr=q.z-(.985-(q.y-1.72)*.62); vec2 uv; float m; float cu=0.;
+ if(q.y>1.36&&q.z>.80+.35*max(0.,q.y-1.80)){ float oj=length(q-vec3(.0705,1.7220,.9849)); m=min(min(q.y-1.44,1.905-q.y),min(oj-.036,.052+.030*smoothstep(1.55,1.75,q.y)-abs(q.x)+.030*smoothstep(.03,.0,abs(q.y-1.80)))); cu=1.; uv=vec2(q.x*20.,q.y*18.); }
+ else if(q.z>.40&&q.y>1.22){ float a=dot(q-vec3(0.,1.24,.44),normalize(vec3(0.,.66,.50))); m=min(.60-a,1.); uv=vec2((q.z*.8-q.y*.6)*24.+q.x*10.,a*24.); }
+ else if(q.z>.22){ m=min(q.y-(.80+.05*cos(q.x*22.)),1.); uv=vec2((q.x*1.15-q.z*.5)*22.,q.y*24.); }
+ else { float fa=.93+.035*abs(sin(q.z*16.)); m=min(q.y-fa,q.z+1.02); uv=vec2(q.z*22.,q.y*24.); }
+ if(m<0.) discard; float fi=floor(uv.y); vec2 e=vec2(fract(uv.x+.5*mod(fi,2.))-.5,fract(uv.y)); float es=length(vec2(e.x,(e.y-.62)*.8)),bo=smoothstep(.40,.53,es); float idd=fract(sin(dot(vec2(floor(uv.x+.5*mod(fi,2.)),fi),vec2(12.9,78.2)))*43758.5);
+ vec3 bas=mix(vec3(.60,.36,.13),vec3(.78,.50,.20),idd)*(.55+.55*g.w)*(1.-.70*bo)*(.62+.38*e.y); float rug=mix(.30,.62,h.w),met=1.; vec3 gr=vec3(0.); gr.y=(.5-e.y)*.55; gr.x=e.x*.5;
+ if(cu>.5){ bas=vec3(.74,.48,.19)*(.62+.5*g.w); gr=h.xyz*.02; bas*=1.-.55*smoothstep(.012,.004,abs(q.x-.018))*step(1.50,q.y); }
+ float ri=smoothstep(.030,.024,m); bas=mix(bas,vec3(.30,.035,.022)*(.6+.7*h.w),ri*(1.-cu)); met*=1.-ri*(1.-cu); rug=mix(rug,.86,ri*(1.-cu)); bas*=1.-.6*smoothstep(.026,.031,m)*smoothstep(.040,.033,m); if(cu>.5) bas*=1.+.5*smoothstep(.012,.004,m);
+ bas=mix(bas,vec3(.10,.16,.12),smoothstep(.62,.80,g.w)*.35); if(!gl_FrontFacing){ bas=vec3(.07,.045,.03); met=0.; rug=.9; } diffuseColor.rgb=bas;`;
+function materialBarda() {
+  const m = materialCorcel('negro'), antes = m.onBeforeCompile; m.side = THREE.DoubleSide; m.onBeforeCompile = (s) => { antes(s); s.vertexShader = s.vertexShader.replace('vRest=position;', 'vRest=position; transformed+=normal*(.017+.030*smoothstep(1.02,.90,position.y)*step(position.z,.25));'); const i = s.fragmentShader.indexOf('vec3 q=vRest; q.x=abs(q.x); vec4 g=r4(q*4.),p='), j = s.fragmentShader.indexOf('diffuseColor.rgb=bas;', i) + 21; s.fragmentShader = s.fragmentShader.slice(0, i) + BARDA + s.fragmentShader.slice(j); }; m.customProgramCacheKey = () => 'barda'; return m;
+}
 const R = HUESOS.map((h) => new V3(h[0], h[1], h[2])), N = R.length, inv = R.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)), PA = HUESOS.map((h) => h[3]);
 // Cada pata: huesos y huella de reposo. En las delanteras la rodilla dobla hacia delante; en las traseras el corvejón, hacia atrás.
 const PATAS = [15, 19, 7, 11].map((i, k) => { const a = R[i], b = R[i + 1], c = R[i + 2], d = R[i + 3]; return { i, tras: k < 2, L1: Math.hypot(c.z - b.z, c.y - b.y), L2: Math.hypot(d.z - c.z, d.y - c.y), r1: Math.atan2(c.z - b.z, b.y - c.y), r2: Math.atan2(d.z - c.z, c.y - d.y), a, b, d }; });
 const FASE = { galope: [0, 0.12, 0.42, 0.54], trote: [0, 0.5, 0.5, 0], paso: [0, 0.5, 0.75, 0.25] }; // trasera izq., trasera der., delantera izq., delantera der.
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new V3(), _u = new V3(1, 1, 1), _o = new V3();
 export class Corcel {
-  constructor(capa = 'castano') {
+  constructor(capa = 'castano', barda = false) {
     this.raiz = new THREE.Group(); this.mat = materialCorcel(capa); this.M = R.map(() => new THREE.Matrix4()); this.huesos = this.M.map((m) => { const b = new THREE.Bone(); b.matrixWorld = m; return b; }); // los huesos viven en coordenadas del caballo
     const esq = new THREE.Skeleton(this.huesos, inv); this.malla = new THREE.SkinnedMesh(geos[0], this.mat); this.malla.bindMode = 'detached'; this.malla.bind(esq, new THREE.Matrix4()); this.malla.castShadow = this.malla.receiveShadow = true; this.malla.boundingSphere = new THREE.Sphere(new V3(0, 1.1, 0.1), 2.1); this.malla.computeBoundingSphere = () => {}; this.raiz.add(this.malla);
     this.malla.onBeforeShadow = (_r, _o2, _c, _s, ge) => { this.ix = ge.index; ge.index = geos[Math.max(1, this.nivel)].index; }; this.malla.onAfterShadow = (_r, _o2, _c, _s, ge) => { ge.index = this.ix; };
-    this.f = Math.random(); this.t = Math.random() * 9; this.v = 0; this.alza = 0; this.alzaQ = 0; this.susto = 0; this.nivel = 0; this.cae = 0; this.tumbado = 0; this.paso(0, 0);
+    this.f = Math.random(); this.t = Math.random() * 9; this.v = 0; this.alza = 0; this.alzaQ = 0; this.susto = 0; this.nivel = 0; this.cae = 0; this.tumbado = 0;
+    if (barda) { this.matB = materialBarda(); const b = this.barda = new THREE.SkinnedMesh(geos[0], this.matB); b.bindMode = 'detached'; b.bind(esq, new THREE.Matrix4()); b.receiveShadow = true; b.boundingSphere = this.malla.boundingSphere; b.computeBoundingSphere = () => {}; this.raiz.add(b); } this.lleva = []; this.paso(0, 0);
   }
-  detalle(d) { const n = d < 9 ? 0 : d < 26 ? 1 : 2; if (n !== this.nivel) { this.nivel = n; this.malla.geometry = geos[n]; } }
+  detalle(d) { const n = d < 9 ? 0 : d < 26 ? 1 : 2; if (n !== this.nivel) { this.nivel = n; this.malla.geometry = geos[n]; if (this.barda) this.barda.geometry = geos[n]; } }
   hueso(i, x, y = 0, z = 0) { // gira el hueso i sobre su posición de reposo, dentro de su padre
     const p = PA[i], r = R[i]; _q.setFromEuler(_e.set(x, y, z)); if (p < 0) _p.copy(_o); else _p.copy(r).sub(R[p]); _m.compose(_p, _q, _u); if (p < 0) this.M[i].copy(_m); else this.M[i].multiplyMatrices(this.M[p], _m);
   }
@@ -76,6 +92,9 @@ export class Corcel {
       const c0 = Math.cos(a0), s0 = Math.sin(a0), by = P.b.y - P.a.y, bz = P.b.z - P.a.z, jy = P.a.y + by * c0 - bz * s0, jz = P.a.z + by * s0 + bz * c0; let dz = _p.z - jz, dy = jy - _p.y; const D = acota(Math.hypot(dz, dy), 0.16, (P.L1 + P.L2) * 0.9985), be = Math.atan2(dz, dy), co = Math.acos(acota((P.L1 * P.L1 + D * D - P.L2 * P.L2) / (2 * P.L1 * D), -1, 1)), t1 = be + (P.tras ? -co : co), kz = P.L1 * Math.sin(t1), ky = P.L1 * Math.cos(t1); dz = Math.sin(be) * D - kz; dy = Math.cos(be) * D - ky; const t2 = Math.atan2(dz, dy), A1 = P.r1 - t1, A2 = P.r2 - t2;
       this.hueso(P.i, a0); this.hueso(P.i + 1, A1 - a0); this.hueso(P.i + 2, A2 - A1); this.hueso(P.i + 3, -dob - A2 - (al > 0 ? cab * al : 0) - cab * (1 - al));
     });
+    for (const m of this.lleva) { m.matrix.multiplyMatrices(this.M[m.userData.h], inv[m.userData.h]); m.matrixWorldNeedsUpdate = true; }
   }
+  // Algo atado a un hueso (la cresta en la cabeza); la geometría, en las medidas del caballo en reposo
+  ata(i, geo, mat) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.matrixAutoUpdate = false; m.userData.h = i; this.raiz.add(m); this.lleva.push(m); return m; }
   sobre(i, x, y, z, sal) { return sal.set(x, y, z).sub(R[i]).applyMatrix4(this.M[i]); } // punto del cuerpo en reposo → ya movido (en coordenadas del caballo)
 }
