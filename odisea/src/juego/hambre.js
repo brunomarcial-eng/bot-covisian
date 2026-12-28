@@ -27,7 +27,7 @@ export class Hambre extends Etapa {
   ini(h, p) {
     const { J, S } = this; this.v = VACAS.slice(0, J.cal.rango < 1 ? 5 : 8).map(([x, z], i) => { const r = this.mia(new ResSol(J, { x, z, r: 2.6, capa: i, tam: 1.34 + 0.05 * (i % 3) })); r.ix = i; return r; });
     this.hom = CORRO.map(([nom, mod, x, z, pose], i) => { const f = S.fig(mod, { x, z, g: Math.atan2(FUEGO9.x - x, FUEGO9.z - z), pose, papel: i === 4 ? null : undefined }); return { i, nom, f, pose, x, z, jura: p > 0 }; });
-    if (p % 2 === 1 && p < 5) this.amanece(p); else if (p === 2 || p === 4) this.anochece(p, true); else if (p === 5) this.alAlba(true); else { J.hud.dialogo([['Euríloco', 'Eres de hierro, Odiseo. Los demás no. Déjanos dormir en tierra.', 3.4], ['Odiseo', 'Una noche. Y jurad que nadie tocará una vaca de esta isla: son del Sol.', 3.8]]); J.hud.pista('jura9'); }
+    if (p % 2 === 1 && p < 5) this.amanece(p); else if (p === 2 || p === 4) this.anochece(p, true); else if (p === 5) this.alAlba(true); else { J.hud.dialogo([['Euríloco', 'Solo dormir, Odiseo. Al alba nos vamos.', 2.4], ['Odiseo', 'Una noche. Y jurad que nadie tocará una vaca de esta isla: son del Sol.', 3.8]]); J.hud.pista('jura9'); }
   }
   // ------------------------------------------------------------ 0: el juramento
   cabeza(f) { const m = f.per.esq.huesos[CAB].matrix.elements, s = Math.sin(f.g), c = Math.cos(f.g); return { x: f.p.x + m[12] * c + m[14] * s, y: f.p.y + m[13], z: f.p.z - m[12] * s + m[14] * c }; }
