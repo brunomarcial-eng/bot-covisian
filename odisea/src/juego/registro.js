@@ -13,6 +13,7 @@ const CASA = {
   armas: { titulo: 'La armería', puerta: 'Echar abajo la puerta', hecho: 'las armas de Ísmaro' },
   mercader: { titulo: 'El mercader', puerta: 'Echar abajo la puerta', hecho: 'el tesoro del mercader' },
 };
+CASA.antenor = { titulo: 'La casa de Anténor', puerta: 'Echar abajo la puerta', hecho: 'la casa de Anténor' };
 const arranca = (l, x) => { const i = l.indexOf(x); if (i >= 0) l.splice(i, 1); };
 
 export class Registro {
@@ -48,7 +49,7 @@ export class Registro {
   suelta(i, f) { const { J, P } = this, t = P.tablas[i]; J.M.raiz.attach(t); this.suelto.push({ t, vx: -P.nx * f + (Math.random() - 0.5) * 0.5, vy: 1.2, vz: -P.nz * f + (Math.random() - 0.5) * 0.5, w: -1.6 - Math.random(), q: 0 }); t.rotation.order = 'YXZ'; }
   abre() {
     const { J, P, c, S } = this; this.ab = true; P.col.activa = false; J.horno.enciende(c.luzP, true); this.repasa(); this.viste(); J.son.toca('derrumbe', { x: P.x, y: P.y, z: P.z, vol: 0.45, tono: 1.5 }); J.jug.tiembla(0.10); J.gloria(20, 'Puerta abajo'); J.hud.rotulo(this.k.titulo, '', 2.4);
-    /* al que estaba detrás le cae encima: queda vendido */ const g = this.tras; if (g?.vivo) { g.recibe(34, P.x, P.z, { de: J.jug }); if (g.vivo) { g.ani.haz('aturdido'); g.roto = 2.6; g.vendido = 2.6; } } this.tras = null; if (c.n === 'mercader') J.hud.subtitulo('Mercader', '¡Antes arde que sea de un griego!', 2.4); S.casaAbierta(this);
+    /* al que estaba detrás le cae encima: queda vendido */ const g = this.tras; if (g?.vivo) { g.recibe(34, P.x, P.z, { de: J.jug }); if (g.vivo) { g.ani.haz('aturdido'); g.roto = 2.6; g.vendido = 2.6; } } this.tras = null; if (c.n === 'mercader') J.hud.subtitulo('Mercader', '¡Antes arde que sea de un griego!', 2.4); S.casaAbierta?.(this);
   }
   // Los de dentro: uno pegado a la puerta y los demás al fondo
   puebla() {

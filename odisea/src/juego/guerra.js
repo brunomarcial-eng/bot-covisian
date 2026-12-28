@@ -4,6 +4,8 @@ import { Guardia } from './guardia.js';
 import { Comandante } from './comandante.js';
 import { mueveCuerpos } from '../mundo/cuerpos.js';
 import { Cabo } from '../mundo/cabo.js';
+import { Antenor } from './antenor.js';
+import { penumbra } from './registro.js';
 import { VAIVEN, hebras, tirones } from './faenas.js';
 import { hojas, casaDeDeifobo, victoriaFinal } from './cine.js';
 import { limita, mezcla, suave, acerca } from '../nucleo/mates.js';
@@ -21,15 +23,17 @@ export class Guerra {
     this.mat = mat;
   }
   get activa() { return this.fase >= 4; }
+  get an() { return (this.an_ ||= new Antenor(this, this.J.M.antenor)); } // la casa de Anténor, dentro de la zona tercera
+  medidor() { return this.fase === 6 && this.paso_ ? this.an.medidor() : null; }
   // ------------------------------------------------------------ el decorado
   entra() { // de la noche en silencio a la ciudad en llamas
     const { J } = this, { M } = J; J.batalla = true; document.body.classList.add('batalla'); J.noche = true; M.uHorno.value = 1; M.cielo.pon('incendio'); M.cielo.radioSombra(J.cal.radioSombra); M.caballo.position.set(0, 0, -61); M.caballo.rotation.set(0, 0, 0); hojas(J, 1.52); J.dentro = false; J.adentro = null; for (const c of M.vientre.cajas) c.activa = false; M.vientre.tapa.activa = false; M.tapa.rotation.x = 1.57; M.cuerda.visible = true; M.tranca.position.set(0.98, 4.44, 0); M.ceniza.meta = 1; M.fuego.espeso(true);
-    const G = M.guerra; for (const c of G.cajas) c.activa = true; G.grupo.visible = true; if (!this.dentro) { this.dentro = true; J.nav.construye(); } J.jug.escudo = true; J.M.flota.visible = false;
+    const G = M.guerra; for (const c of G.cajas) c.activa = true; for (const c of G.solidos) c.activa = false; G.grupo.visible = true; if (!this.dentro) { this.dentro = true; J.nav.construye(); } J.jug.escudo = true; J.M.flota.visible = false;
   }
   sale() { // y de vuelta, para el canto primero
-    const { J } = this, { M } = J, G = M.guerra; J.batalla = false; this.fase = 0; this.etJefe = 0; document.body.classList.remove('batalla'); J.tropa?.vacia(); J.ordenes?.limpia(); G.grupo.visible = G.barricada.g.visible = G.empalizada.g.visible = false; for (const q of G.empalizada.sogas) q.g.visible = false; for (const c of G.cajas) c.activa = false; for (const k in this.est) this.est[k].g.visible = false; this.puerta(0); M.ceniza.meta = 0; M.fuego.espeso(false); M.flota.visible = true; if (this.dentro) { this.dentro = false; hojas(J, 0); J.nav.construye(); } J.jug.escudo = false;
+    const { J } = this, { M } = J, G = M.guerra; J.batalla = false; this.fase = 0; this.porte = null; this.an.pon(-1); penumbra(J, []); this.etJefe = 0; document.body.classList.remove('batalla'); J.tropa?.vacia(); J.ordenes?.limpia(); G.grupo.visible = G.barricada.g.visible = G.empalizada.g.visible = false; for (const q of G.empalizada.sogas) q.g.visible = false; for (const c of G.cajas) c.activa = false; for (const c of G.solidos) c.activa = true; for (const k in this.est) this.est[k].g.visible = false; this.puerta(0); M.ceniza.meta = 0; M.fuego.espeso(false); M.flota.visible = true; if (this.dentro) { this.dentro = false; hojas(J, 0); J.nav.construye(); } J.jug.escudo = false;
   }
-  luces(f) { const { J } = this, l = []; for (const a of J.M.T.antorchas) { const on = a.tipo === 'senal' ? false : a.tipo === 'palacio' ? f >= 7 : true; l.push([a.luz, on]); } J.horno.varias(l); J.M.faroles.forEach((q) => { q.luz.on = false; }); }
+  luces(f) { const { J } = this, l = []; for (const a of J.M.T.antorchas) { const on = a.tipo === 'senal' ? false : a.tipo === 'palacio' ? f >= 7 : true; l.push([a.luz, on]); } for (const q of J.M.antenor.luces) l.push([q, true]); J.horno.varias(l); J.M.faroles.forEach((q) => { q.luz.on = false; }); }
   puerta(a) { this.aPuerta = a; for (const h of this.J.M.palacio) { h.g.rotation.y = -h.s * a; h.col.activa = a < 0.5; } }
   // La barricada: ya = caída de antes; si no, en pie
   barricada(ya) {
@@ -58,11 +62,11 @@ export class Guerra {
   prepara(f, seguido = false) {
     const { J } = this, ju = J.jug, T = J.tropa, h = seguido ? null : J.hitoDe(f), p = h?.p || 0; this.fase = f; this.g.fase = f; this.t = 0; this.paso_ = 0; this.g.usables = []; this.emp = 0; this.mas = 0; this.ritmo = 0; this.tFle = 0;
     this.etJefe = f === 8 ? h?.et || 0 : 0; if (!seguido) {
-      this.entra(); this.luces(f); T.vacia(); J.ordenes.limpia(); const v = J.arma0; ju.nuevo(); if (v) ju.arma = v; ju.escudo = true; ju.vino = f > 5 ? 3 : 2; J.repone(h); T.tope = J.cal.rango < 1 ? 5 : 6;
+      this.entra(); this.porte = null; this.an.pon(f > 6 ? 5 : -1); this.luces(f); T.vacia(); J.ordenes.limpia(); const v = J.arma0; ju.nuevo(); if (v) ju.arma = v; ju.escudo = true; ju.vino = f > 5 ? 3 : 2; J.repone(h); T.tope = J.cal.rango < 1 ? 5 : 6;
       const abajo = f > 7 || (f === 7 && p > 2); this.barricada(f > 4 || p > 2); J.nav.repasa(-5.5, 5.5, -39, -34.6); this.empalizada(abajo ? 2.18 : 0); for (const [i, q] of J.M.guerra.empalizada.sogas.entries()) { q.on = !abajo && !(f === 7 && h?.s && !h.s[i]); q.g.visible = q.on; if (q.on) this.cabo(q).nuevo(); } J.nav.repasa(-6, 6, -88.4, -86.4); this.puerta(0); if (f !== 8) this.entreabre = 0; for (const k in this.est) { const e = this.est[k]; e.on = false; e.alza = 0; e.g.visible = false; } if (f > 4) this.iza('calle', true); if (f > 5) this.iza('plaza', true); if (f > 7 || h?.gr) this.iza('gradas', true);
-      const [x0, z0] = { 4: [0.4, -8.5], 5: [0.3, -42.5], 6: [1.6, -64.5], 7: [0, -71.5], 8: [0, -90.2] }[f], [x, z] = h?.en || [x0, z0]; ju.coloca(x, J.col.suelo(x, z, 5, 0.1, 0.5), z, PI); T.refuerza(x0, z0 + 2.5); T.coloca(x, z, PI); if (h?.alto) ju.coloca(...h.alto);
+      const [x0, z0] = { 4: [0.4, -8.5], 5: [0.3, -42.5], 6: [1.6, -64.5], 7: [0, -71.5], 8: [0, -90.2] }[f], [x, z] = h?.en || [x0, z0]; ju.coloca(x, J.col.suelo(x, z, f > 6 ? 5 : 1, 0.1, 0.5), z, PI); T.refuerza(x0, z0 + 2.5); T.coloca(x, z, PI); if (h?.alto) ju.coloca(...h.alto);
     }
-    if (!h) J.punto(f); this['ini' + f](h, p); this.interactua(); this.texto(); J.son.estado('combate');
+    if (seguido && f > 7) this.an.quita(); if (!h) J.punto(f); this['ini' + f](h, p); this.interactua(); this.texto(); J.son.estado('combate');
   }
   sigue(f) { const { J } = this, T = J.tropa, d = { 5: [0, -31], 6: [0, -44], 7: [0, -58], 8: [0, -79] }[f]; J.jug.vino = Math.min(4, J.jug.vino + 2); J.jug.vida = Math.min(100, J.jug.vida + 45); J.jug.flechas = Math.max(J.jug.flechas, Math.min(20, Math.max(J.jug.flechas, 10) + 4)); if (T.orden.tipo !== 'sigue') J.ordenes.vuelve(false); for (const g of [...J.guardias]) if (g.vivo && g.estado !== 'guion') g.recibe(999, J.jug.p.x, J.jug.p.z, { de: T.l[0] || g, cab: true }); /* los rezagados de la zona tomada los acaban tus hombres */ const n = T.refuerza(d[0], d[1]); if (n) J.luego(2.2, () => J.hud.aviso(n === 1 ? 'Llega un hombre de refuerzo' : `Llegan ${n} hombres de refuerzo`, 2.2)); this.prepara(f, true); J.hud.rotulo(...TITULO[f], 3.8); }
   // Una zona tomada: se clava el estandarte, suena el cuerno y se gana terreno
@@ -108,17 +112,17 @@ export class Guerra {
     if (this.paso_ === 1 && this.vivos() === 0) { this.paso_ = 2; this.logra('el estandarte de la plaza', { p: 2, en: [0.3, -50] }); this.interactua(); this.texto(); J.hud.subtitulo('Euríloco', 'Diez años mirando esta plaza desde fuera…', 2.8); }
   }
   // --- 3. el contraataque: dos estandartes que defender
-  ini6(h) { const { J } = this; this.ola = h?.ola || 0; this.tOla = 3.4; if (this.ola) return; J.hud.dialogo([['Diomedes', '¡Odiseo! ¡Vienen por los callejones, a tu espalda!', 2.8], ['Odiseo', 'Dos estandartes y un puñado de hombres. Bastará.', 2.8]]); J.hud.pista('manda2'); J.luego(3, () => { J.son.toca('cuerno', { x: 14, y: 3, z: -24, vol: 1, ref: 24, max: 200, tono: 0.8 }); }); }
+  ini6(h) { const { J } = this; this.ola = h?.ola || 0; this.tOla = 3.4; if (this.ola > 3) { this.paso_ = 1; this.an.pon(h.an, h); } if (this.ola) return; J.hud.dialogo([['Diomedes', '¡Odiseo! ¡Vienen por los callejones, a tu espalda!', 2.8], ['Odiseo', 'Dos estandartes y un puñado de hombres. Bastará.', 2.8]]); J.hud.pista('manda2'); J.luego(3, () => { J.son.toca('cuerno', { x: 14, y: 3, z: -24, vol: 1, ref: 24, max: 200, tono: 0.8 }); }); }
   oleada(n) {
     const c = this.est.calle, p = this.est.plaza, C = (tipo, x, z) => ({ tipo, x, z, clave: 'c', meta: [c.x, c.z] }), P = (tipo, x, z) => ({ tipo, x, z, clave: 'd', meta: [p.x, p.z] }), m = this.baja(0, 1);
     const L = [[C('guardia', -14.4, -22), C('espada', 14.4, -21), ...(m ? [C('guardia', 14.4, -24)] : []), P('espada', -17, -77.5), P('guardia', -16, -78.4)], [P('guardia', 18.8, -73), P('espada', 18.8, -76), P('oficial', -17, -77.5), C('espada', -14.4, -21), C('guardia', -14.4, -23.5)], [C('espada', 14.4, -21), C('guardia', 14.4, -23.5), C('guardia', -14.4, -22), P('espada', 0.5, -78.5), P('guardia', -1.2, -79)], [C('oficial', 14.4, -21), C('guardia', -14.4, -22), P('oficial', -17, -77.5), P('espada', 18.8, -74), ...(m ? [P('guardia', -16, -78.4)] : [])]][n];
     for (const g of this.nace(L)) { [g.op.x, g.op.z] = g.op.meta; g.op.radio = 11; g.op.tira = true; } this.J.hud.aviso(['Atacan la calle y la plaza', 'Segunda oleada', 'Bajan de la ciudadela', 'Su última carga'][n], 2.4); this.J.son.toca('tambor', { vol: 0.8, tono: 0.7 });
   }
   paso6(dt) {
-    const { J } = this; this.tOla -= dt; if (this.ola < 4) { if (this.tOla <= 0 || (this.ola > 0 && this.vivos() <= 1 && this.tOla > 3)) { if (this.tOla > 3) this.tOla = 2.5; if (this.tOla <= 0) { if (this.ola && J.hito?.ola !== this.ola) this.logra(['', 'segunda oleada', 'tercera oleada', 'la última carga'][this.ola], { ola: this.ola }); this.oleada(this.ola++); this.tOla = 34; } } }
+    const { J } = this; if (this.paso_) return; this.tOla -= dt; if (this.ola < 4) { if (this.tOla <= 0 || (this.ola > 0 && this.vivos() <= 1 && this.tOla > 3)) { if (this.tOla > 3) this.tOla = 2.5; if (this.tOla <= 0) { if (this.ola && J.hito?.ola !== this.ola) this.logra(['', 'segunda oleada', 'tercera oleada', 'la última carga'][this.ola], { ola: this.ola }); this.oleada(this.ola++); this.tOla = 34; } } }
     for (const k of ['calle', 'plaza']) { const e = this.est[k]; let en = 0, am = 0; for (const g of J.guardias) if (g.vivo && Math.hypot(g.p.x - e.x, g.p.z - e.z) < 4.2) en++; for (const g of J.tropa.l) if (g.tMal <= 0 && Math.hypot(g.p.x - e.x, g.p.z - e.z) < 6.5) am++; if (Math.hypot(J.jug.p.x - e.x, J.jug.p.z - e.z) < 6) am += 2; if (!e.on) continue; if (en > am) e.vida -= dt * 0.055 * Math.min(2, en - am); else if (!en) e.vida = Math.min(1, e.vida + dt * 0.05); if (e.vida < 0.55 && !e.grito) { e.grito = true; J.hud.subtitulo('Polites', k === 'calle' ? '¡El estandarte de la calle! ¡Lo están tumbando!' : '¡Se nos llevan el de la plaza!', 2.6); J.son.toca('alerta', { vol: 0.5 }); } if (e.vida <= 0) { e.on = false; e.grito = false; J.cuenta.estandartes = (J.cuenta.estandartes || 0) + 1; J.hud.aviso(k === 'calle' ? 'Ha caído el estandarte de la calle' : 'Ha caído el estandarte de la plaza', 2.8); J.tropa.anima(-0.15); J.son.toca('cuerpo', { x: e.x, y: 1, z: e.z, vol: 1 }); this.interactua(); } }
     this.tTx = (this.tTx || 0) - dt; if (this.tTx <= 0) { this.tTx = 0.4; this.texto(); }
-    if (this.ola >= 4 && this.tOla < 33.5 && this.vivos() === 0 && this.est.calle.on && this.est.plaza.on && this.paso_ === 0) { this.paso_ = 1; J.tropa.tFiesta = 3; J.tropa.anima(0.2); J.son.toca('cuerno', { vol: 0.8, tono: 1.12 }); J.hud.dialogo([['Euríloco', 'Se retiran. ¡Se retiran!', 2.2], ['Odiseo', 'A la ciudadela, entonces. Hasta el final.', 2.6]]); J.luego(4.6, () => { if (J.jug.vivo && this.fase === 6) this.sigue(7); }); this.texto(); }
+    if (this.ola >= 4 && this.tOla < 33.5 && this.vivos() === 0 && this.est.calle.on && this.est.plaza.on && this.paso_ === 0) { this.paso_ = 1; J.tropa.tFiesta = 3; J.tropa.anima(0.2); J.son.toca('cuerno', { vol: 0.8, tono: 1.12 }); this.an.empieza(); this.interactua(); this.texto(); }
   }
   // --- 4. las gradas: ellos aguantan abajo, tú trepas y cortas las sogas
   ini7(h, p) {
@@ -158,7 +162,7 @@ export class Guerra {
     const { J } = this, U = this.g.usables = [], E = J.M.guerra.empalizada, clava = (k, txt, haz) => { const e = this.est[k]; U.push({ x: e.x, y: e.y + 1, z: e.z, r: 2.2, texto: 'Clavar el estandarte', mant: 2.1, cola: 0.45, faena: this.asta(e), ok: () => !e.on, empieza: () => { e.g.visible = e.mano = true; e.golpe = false; this.alza(e, 0); }, mientras: (p) => this.alza(e, p), suelta: () => { e.mano = false; if (!e.on) { e.g.visible = false; e.alza = 0; } }, haz: () => { this.alza(e, 1); e.mano = false; e.alza = 1; this.tomada(k, txt); haz?.(); } }); };
     if (this.fase === 4) { if (this.paso_ === 2) U.push({ x: 0, y: 1, z: -34.9, r: 5.2, texto: 'Empujar la barricada', mant: 60, guarda: true, faena: this.contraMuro(), ok: () => J.jug.p.y < 1 && Math.abs(J.jug.p.x) < 4.8 && J.jug.p.z < -33.2, mientras: () => { this.arrima = 0.15; J.usoP = this.emp; }, haz() { } }); if (this.paso_ === 4) clava('calle', 'La calle es vuestra', () => J.luego(2.6, () => { if (J.jug.vivo) this.sigue(5); })); }
     if (this.fase === 5 && this.paso_ === 2) clava('plaza', 'La plaza es vuestra', () => J.luego(3, () => { if (J.jug.vivo) this.sigue(6); }));
-    if (this.fase === 6) for (const k of ['calle', 'plaza']) clava(k, 'Estandarte en pie', () => { this.est[k].grito = false; });
+    if (this.fase === 6) for (const k of ['calle', 'plaza']) clava(k, 'Estandarte en pie', () => { this.est[k].grito = false; }); if (this.fase === 6 && this.paso_) this.an.usables(U);
     if (this.fase === 7) { for (const q of E.sogas) U.push({ x: q.x, y: q.y, z: q.z, r: 1.9, texto: 'Cortar la soga', ...this.corte(q) }); if (this.paso_ === 4) { clava('gradas', 'Las gradas son vuestras', () => this.logra('las puertas de bronce', { p: 4, gr: 1, en: [0, -89] })); U.push({ x: 0, y: 5.8, z: -91.4, r: 2.4, texto: 'Abrir las puertas de bronce', mant: 2.6, guarda: true, faena: this.hojas(), ok: () => this.est.gradas.on, mientras: (p, dt, u) => this.abreHojas(p, u), suelta: () => { for (const h of J.M.palacio) h.col.activa = true; }, haz: () => { this.entreabre = this.aPuerta; this.sigue(8); } }); } }
   }
   corte(q) { // dónde ponerse, a dónde mirar y por dónde se corta
@@ -182,13 +186,13 @@ export class Guerra {
   }
   // Sitios que se pueden señalar con el silbido encendido
   lugares() {
-    const l = [], f = this.fase; if (f === 4 && this.paso_ === 2) l.push({ x: 0, y: 1.3, z: -36.4, sx: 0, sz: -35.62, r: 4.4, g: PI, nombre: 'Echar abajo la barricada', corto: 'Empujad', empuja: true }); if (f === 6) for (const k of ['calle', 'plaza']) { const e = this.est[k]; l.push({ x: e.x, y: e.y + 1.7, z: e.z, r: 1.6, g: k === 'calle' ? 0 : PI, nombre: k === 'calle' ? 'Defender la calle' : 'Defender la plaza', corto: 'Defended' }); } return l;
+    const l = [], f = this.fase; if (f === 4 && this.paso_ === 2) l.push({ x: 0, y: 1.3, z: -36.4, sx: 0, sz: -35.62, r: 4.4, g: PI, nombre: 'Echar abajo la barricada', corto: 'Empujad', empuja: true }); if (f === 6) for (const k of ['calle', 'plaza']) { const e = this.est[k]; l.push({ x: e.x, y: e.y + 1.7, z: e.z, r: 1.6, g: k === 'calle' ? 0 : PI, nombre: k === 'calle' ? 'Defender la calle' : 'Defender la plaza', corto: 'Defended' }); } if (f === 6 && this.paso_) this.an.lugares(l); return l;
   }
   texto() {
     const { J } = this, h = J.hud, f = this.fase, p = this.paso_, n = this.vivos();
     if (f === 4) p === 0 ? h.objetivo('Abre paso en el patio', `Quedan ${this.vivos('a')}`) : p === 1 ? h.objetivo('Acaba con los arqueros del tejado', 'Señálaselos a tus hombres o usa tu arco') : p === 2 ? h.objetivo('Derriba la barricada', this.emp > 0.01 ? `Cede: ${Math.round(this.emp * 100)} %` : 'Manda a tus hombres a empujar, o empuja con ellos') : p === 3 ? h.objetivo('Toma la calle', `Quedan ${this.vivos('b')}`) : h.objetivo('Clava el estandarte', 'Que toda Troya lo vea');
     if (f === 5) p < 2 ? h.objetivo('Toma la plaza', `Tejados: ${this.vivos('t')} · Abajo: ${this.vivos('p')}`) : h.objetivo('Clava el estandarte', 'Junto al caballo');
-    if (f === 6) { const e = this.est, s = (q) => (q.on ? Math.round(q.vida * 100) + ' %' : 'caído'); h.objetivo(p ? 'La plaza resiste' : 'Defiende los dos estandartes', p ? '' : `Calle: ${s(e.calle)} · Plaza: ${s(e.plaza)}`); }
+    if (f === 6 && p) this.an.texto((a, b) => h.objetivo(a, b)); else if (f === 6) { const e = this.est, s = (q) => (q.on ? Math.round(q.vida * 100) + ' %' : 'caído'); h.objetivo('Defiende los dos estandartes', `Calle: ${s(e.calle)} · Plaza: ${s(e.plaza)}`); }
     if (f === 7) p === 0 ? h.objetivo('Busca otra subida', 'Por los tejados del oeste, hasta la muralla') : p === 1 ? h.objetivo('Corta las sogas de la empalizada', `Quedan ${J.M.guerra.empalizada.sogas.filter((q) => q.on).length}`) : p < 4 ? h.objetivo('Toma las gradas', p === 3 ? `Quedan ${this.vivos('f')}` : '') : h.objetivo(this.est.gradas.on ? 'Abre las puertas de bronce' : 'Clava el estandarte', this.est.gradas.on ? 'La casa de Deífobo' : 'En lo alto de las gradas');
     if (f === 8 && p === 1) h.objetivo('Derrota a Deífobo', J.jefe?.etapa === 4 ? 'Está vencido. Acércate y remátalo.' : n > 1 ? 'Que tus hombres contengan a su guardia' : 'Es entre él y tú');
   }
@@ -196,13 +200,13 @@ export class Guerra {
     const { J } = this, l = [], f = this.fase, p = this.paso_, ju = J.jug, e = this.est, gs = (c, color = '#c4553c') => { for (const g of J.guardias) if (g.vivo && g.clave === c) l.push({ x: g.p.x, y: g.ojos() + 0.75, z: g.p.z, color, sec: true }); };
     if (f === 4) { if (p === 1) gs('o'); else if (p === 2) l.push({ x: 0, y: 2.3, z: -36.4 }); else if (p === 4) l.push({ x: e.calle.x, y: 1.6, z: e.calle.z }); if (p === 2 || p === 3) gs('e'); }
     if (f === 5) { if (p === 2) l.push({ x: e.plaza.x, y: 1.6, z: e.plaza.z }); else { gs('t'); if (this.vivos('p') < 3) gs('p'); } }
-    if (f === 6) for (const k of ['calle', 'plaza']) l.push({ x: e[k].x, y: 3.9, z: e[k].z, color: !e[k].on ? '#c4553c' : e[k].vida < 0.7 ? '#e08a3c' : '#ece3d0' });
+    if (f === 6 && p) this.an.marcas(l); else if (f === 6) for (const k of ['calle', 'plaza']) l.push({ x: e[k].x, y: 3.9, z: e[k].z, color: !e[k].on ? '#c4553c' : e[k].vida < 0.7 ? '#e08a3c' : '#ece3d0' });
     if (f === 7) { if (p === 0) { const q = ju.p.y < 3 ? [-20.0, 1.6, -65.6] : ju.p.z > -68.6 && ju.p.y < 5 ? [-24, 5.2, -68.2] : [-24, 6.4, -81.4]; l.push({ x: q[0], y: q[1], z: q[2] }); } else if (p === 1) for (const q of J.M.guerra.empalizada.sogas) { if (q.on) l.push({ x: q.x, y: q.y + 0.6, z: q.z }); } else if (p === 4) l.push(e.gradas.on ? { x: 0, y: 6.8, z: -91.9 } : { x: e.gradas.x, y: 6.4, z: e.gradas.z }); else gs('f'); }
     if (f === 8 && J.jefe?.vivo) l.push({ x: J.jefe.p.x, y: J.jefe.ojos() + 0.8, z: J.jefe.p.z, color: '#c4553c' }); return l;
   }
   alCaer(g) { this.texto(); if (g.k.duro) this.J.frena(0.16); }
   paso(dt) {
-    const { J } = this; this.t += dt; this['paso' + this.fase](dt);
+    const { J } = this; this.t += dt; this['paso' + this.fase](dt); if (this.fase === 6 && this.paso_ || this.fase === 7) this.an.paso(dt); penumbra(J, this.an.p > -1 && this.fase < 8 ? [this.an] : []);
     for (const k in this.est) { const e = this.est[k]; if (!e.g.visible || e.mano) continue; const o = e.on ? 1 : 0; e.alza = e.on ? Math.min(1, e.alza + dt * 1.6) : J.usando ? e.alza : Math.max(0, e.alza - dt * 0.8); const a = suave(0, 1, e.alza), incl = e.on ? (1 - e.vida) * 0.35 * Math.sin(J.t * 5) : 0; e.g.rotation.set((1 - a) * 1.45 + incl, 0.2, 0); e.g.position.x = e.x; e.g.position.z = e.z; e.g.position.y = e.y - (1 - a) * 0.05; void o; }
     this.mat.u.uTiempo.value = J.t; if (J.jug.flechas <= 0 && J.tropa.arqueros.length) { this.tFle += dt; if (this.tFle > 7) { this.tFle = 0; J.jug.flechas = 6; J.son.toca('cuerda', { vol: 0.5 }); J.hud.aviso(J.tropa.arqueros[0].nombre + ' te pasa seis flechas', 2); } } else this.tFle = 0;
     retiraCuerpos(J, this.baja(7, 11));

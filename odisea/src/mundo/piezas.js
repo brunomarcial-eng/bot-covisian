@@ -56,17 +56,19 @@ export function piezas(C, horno, T, R) {
   // ------------------------------------------------------------ casas
   function casa(x0, z0, x1, z1, h, op = {}) {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, y = op.y || 0, tin = op.tinte || [R.entre(0.86, 1.06), R.entre(0.86, 1.02), R.entre(0.84, 1.0)];
-    C.caja('adobe', cx, y - 0.2, cz, w, h + 0.2, d, { r: 0.09, amp: 0.055, tinte: tin, sub: op.sub, mundo: true });
-    if (op.zocalo !== false) C.caja('sillar', cx, y - 0.2, cz, w + 0.18, R.entre(0.85, 1.05), d + 0.18, { r: 0.05, amp: 0.05, sub: op.sub, mundo: true, colOp: { paso: false } });
+    // con hueco, la fachada del oeste se levanta a trozos alrededor de una puerta de verdad
+    const HU = op.hueco, solido = [], zh = HU ? z0 + d * HU[0] : 0, cara = (mat, x, alto, am) => { for (const [a, b, ya, yb] of [[z0 + 0.02, zh - HU[1] / 2, -0.2, alto - 0.2], [zh + HU[1] / 2, z1 - 0.02, -0.2, alto - 0.2], [zh - HU[1] / 2, zh + HU[1] / 2, HU[2], alto - 0.2]]) if (yb > ya) C.caja(mat, x + 0.15, y + ya, (a + b) / 2, 0.3, yb - ya, b - a, { r: 0, amp: am, tinte: mat === 'adobe' ? tin : undefined, sub: op.sub || 0.95, mundo: true, sin: [1], col: false, base: true }); };
+    solido.push(C.caja('adobe', cx, y - 0.2, cz, w, h + 0.2, d, { r: 0.09, amp: 0.055, tinte: tin, sub: op.sub, mundo: true, sin: HU ? [0] : undefined })); if (HU) cara('adobe', x0, h + 0.2, 0.055);
+    if (op.zocalo !== false) { const az = R.entre(0.85, 1.05); solido.push(C.caja('sillar', cx, y - 0.2, cz, w + 0.18, az, d + 0.18, { r: 0.05, amp: 0.05, sub: op.sub, mundo: true, sin: HU ? [0, 3] : undefined, colOp: { paso: false } })); if (HU) cara('sillar', x0 - 0.09, az, 0.05); }
     if (op.pretil !== false) { const p = 0.42; for (const [a, b, c, e, l] of [[cx, z0 + 0.14, w, 0.28, 'n'], [cx, z1 - 0.14, w, 0.28, 's'], [x0 + 0.14, cz, 0.28, d - 0.56, 'o'], [x1 - 0.14, cz, 0.28, d - 0.56, 'e']]) if (!(op.sinPretil || '').includes(l)) C.caja('adobe', a, y + h - 0.02, b, c, p, e, { r: 0.08, amp: 0.05, tinte: tin, mundo: true }); }
     const en = (lado, t) => { const g = LADO[lado], S = Math.sin(g), K = Math.cos(g); return [lado === 'e' ? x1 : lado === 'o' ? x0 : x0 + w * t, lado === 's' ? z1 : lado === 'n' ? z0 : z0 + d * t, g, S, K]; };
     for (const l of op.vigas || 'nseo') { const n = Math.floor(((l === 'n' || l === 's') ? w : d) / 0.95); for (let i = 1; i < n; i++) { const [px, pz, , S, K] = en(l, i / n + R.entre(-0.01, 0.01)); C.viga('madera', [px - 0.1 * S, y + h - 0.34, pz - 0.1 * K], [px + R.entre(0.26, 0.46) * S, y + h - 0.35, pz + R.entre(0.26, 0.46) * K], 0.075, { tinte: OSCURA, lados: 7 }); } }
     for (const [l, t, aw = 1.15, ah = 2.05] of op.puertas || []) {
       const [px, pz, g, S, K] = en(l, t), q = (a, b) => [px + a * K + b * S, pz - a * S + b * K];
-      C.caja('madera', ...ins(q(0, 0.03), y), aw, ah, 0.14, { giro: g, veta: 1, r: 0.01, tinte: [0.7, 0.66, 0.62], col: false, sub: 1 });
+      const hoja = !(HU && l === 'o' && t === HU[0]); if (hoja) C.caja('madera', ...ins(q(0, 0.03), y), aw, ah, 0.14, { giro: g, veta: 1, r: 0.01, tinte: [0.7, 0.66, 0.62], col: false, sub: 1 });
       for (const s of [-1, 1]) C.caja('madera', ...ins(q(s * (aw / 2 + 0.09), 0.06), y), 0.20, ah + 0.02, 0.24, { giro: g, veta: 0, r: 0.02, tinte: OSCURA, col: false, sub: 1.5 });
       C.caja('madera', ...ins(q(0, 0.07), y + ah), aw + 0.75, 0.24, 0.30, { giro: g, veta: 0, r: 0.025, tinte: OSCURA, col: false, sub: 1.5, base: true }); C.caja('sillar', ...ins(q(0, 0.26), y - 0.05), aw + 0.5, 0.19, 0.6, { giro: g, r: 0.05, col: false, sub: 1 });
-      for (const yy of [0.45, 1.55]) C.caja('bronce', ...ins(q(0, 0.105), y + yy), aw - 0.02, 0.07, 0.03, { giro: g, r: 0.005, col: false, sub: 2, base: true });
+      if (hoja) for (const yy of [0.45, 1.55]) C.caja('bronce', ...ins(q(0, 0.105), y + yy), aw - 0.02, 0.07, 0.03, { giro: g, r: 0.005, col: false, sub: 2, base: true });
     }
     for (const [l, t, wy = 2.2, luz = false, vw = 0.62, vh = 0.72] of op.ventanas || []) {
       const [px, pz, g, S, K] = en(l, t), q = (a, b) => [px + a * K + b * S, pz - a * S + b * K];
@@ -75,7 +77,7 @@ export function piezas(C, horno, T, R) {
       for (const e of [-0.10, vh]) C.caja('madera', ...ins(q(0, 0.05), y + wy + e), vw + 0.36, 0.11, 0.19, { giro: g, veta: 0, r: 0.015, tinte: OSCURA, col: false, sub: 2, base: true });
       for (let i = 1; i < 4; i++) C.caja('madera', ...ins(q((i / 4 - 0.5) * vw, 0.06), y + wy), 0.035, vh, 0.035, { giro: g, veta: 0, r: 0, tinte: PEZ, col: false, sub: 2 });
     }
-    return { x0, z0, x1, z1, h, en };
+    return { x0, z0, x1, z1, h, en, solido };
   }
   const ins = (p, y) => [p[0], y, p[1]];
   return { antorcha, anfora, tinaja, cajon, mesa, banco, rueda, carro, pajar, escala, brasero, tea, hoguera, columna, toldo, casa, ins };

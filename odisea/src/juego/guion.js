@@ -43,7 +43,7 @@ export class Guion {
   lugares() { return this.guerra.activa ? this.guerra.lugares() : []; }
   borra() { const { J } = this; for (const c of J.carros) c.quita(); J.carros.length = 0; J.guardias.forEach((g) => g.quita()); J.guardias.length = 0; J.cuerpos.length = 0; quitaTrozos(J); [...J.figurantes].forEach((f) => f.quita()); this.aliados = []; J.flechas.limpia(); J.lucesDin.length = 0; J.lampara(false); J.cuerno = false; J.jefe = null; J.citas = []; this.usables = []; this.ola = 0; this.giro = null; J.usoP = 0; J.usando = false; }
   pon(l) { const m = this.muertos || []; for (const o of l) { if (o.id && m.includes(o.id)) continue; const g = new Guardia(this.J, o); g.clave = o.clave; this.J.guardias.push(g); } }
-  luces() { const { J } = this; for (const a of J.M.T.antorchas) { const on = !['senal', 'incendio', 'guerra', 'palacio'].includes(a.tipo); J.horno.enciende(a.luz, on); } J.M.faroles.forEach((f) => { f.luz.on = false; }); }
+  luces() { const { J } = this; for (const a of J.M.T.antorchas) { const on = !a.dentro && !['senal', 'incendio', 'guerra', 'palacio'].includes(a.tipo); J.horno.enciende(a.luz, on); } for (const q of J.M.antenor.luces) J.horno.enciende(q, false); J.M.faroles.forEach((f) => { f.luz.on = false; }); }
   // Prepara el mundo para empezar en una fase (también al reintentar)
   prepara(f) {
     if (f >= 4) { this.borra(); this.J.hud.olvida(); this.t = 0; this.guerra.prepara(f); return; } this.guerra.sale();

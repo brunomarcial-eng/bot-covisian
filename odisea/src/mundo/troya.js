@@ -78,7 +78,7 @@ export function levantaTroya(C, horno) {
   casa(-30.5, -55, -22.5, -46, 2.6, { y: 4.8, zocalo: false, ventanas: [['e', 0.3, 0.9], ['e', 0.7, 0.9, true]] });
   // pórtico este: columnas que se estrechan hacia abajo
   for (let i = 0; i < 7; i++) columna(17.6, -78.2 + i * 5.0, 3.9); C.caja('madera', 17.6, 4.02, -63.2, 0.62, 0.42, 32, { veta: 2, r: 0.03, tinte: OSCURA, base: true, colOp: {} }); C.caja('adobe', 18.9, 4.40, -63.2, 3.7, 0.30, 32.4, { r: 0.06, amp: 0.04, base: true, mundo: true }); for (let i = 0; i < 30; i++) C.viga('madera', [16.75, 4.34, -78.7 + i * 1.07], [20.4, 4.34, -78.7 + i * 1.07], 0.085, { tinte: OSCURA, lados: 6 });
-  A.P4 = casa(20.4, -80, 33, -46.8, 6.4, { puertas: [['o', 0.2], ['o', 0.5, 1.7, 2.6], ['o', 0.82]], ventanas: [['o', 0.35, 1.9], ['o', 0.66, 1.9, true], ['o', 0.3, 4.9, true], ['o', 0.7, 4.9]] }); casa(20.4, -46.2, 30, -43.8, 4.2, { zocalo: true });
+  A.P4 = casa(20.4, -80, 33, -46.8, 6.4, { hueco: [0.5, 1.7, 2.6], puertas: [['o', 0.2], ['o', 0.5, 1.7, 2.6], ['o', 0.82]], ventanas: [['o', 0.35, 1.9], ['o', 0.66, 1.9, true], ['o', 0.3, 4.9, true], ['o', 0.7, 4.9]] }); casa(20.4, -46.2, 30, -43.8, 4.2, { zocalo: true });
   // ciudadela al norte: muro, gradas y propileo cerrado
   C.caja('sillar', -13, -0.2, -81.4, 15, 5.2, 2.6, { r: 0.05, amp: 0.05, mundo: true }); C.caja('sillar', 13, -0.2, -81.4, 15, 5.2, 2.6, { r: 0.05, amp: 0.05, mundo: true });
   for (let i = 0; i < 16; i++) C.caja('losas', 0, -0.1, -80.4 - i * 0.42, 11, (i + 1) * 0.30 + 0.1, 0.43, { r: 0.02, sub: 1.1, mundo: true }); C.caja('losas', 0, -0.1, -91, 40, 4.9, 8.0, { r: 0.03, sub: 1.6, mundo: true });
