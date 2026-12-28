@@ -7,8 +7,9 @@ const QUIEN = { comandante: ['Deífobo', 'de', 'Deífobo, hijo de Príamo'], euf
 export class Comandante extends Guardia {
   constructor(J, op) { super(J, op); this.k = { ...TIPOS[op.tipo] }; [this.nombre, this.voz, this.titulo] = QUIEN[op.tipo]; this.etapa = 1; this.inv = 0; for (const m of this.per.armas) if (m.userData.nombre === 'espada') { this.espada2 = m; m.visible = false; } }
   get minVida() { return this.etapa === 1 ? 0.66 * this.k.vida : this.etapa === 2 ? 0.33 * this.k.vida : 1; }
-  mira3() { if (this.estado !== 'muerto' && this.etapa < 4 && this.vida <= this.minVida + 0.01) { if (this.etapa === 3) this.vence(); else this.cambia(); } }
+  mira3() { if (this.montado) return; if (this.estado !== 'muerto' && this.etapa < 4 && this.vida <= this.minVida + 0.01) { if (this.etapa === 3) this.vence(); else this.cambia(); } }
   recibe(dano, x, z, op = {}) {
+    if (this.montado) { /* en el carro se cubre con el escudo: a Eufemo no se le mata ahí arriba, se le baja */ if (op.flecha) { const { J, p } = this; J.son.toca('escudo', { x: p.x, y: p.y + 1.2, z: p.z, vol: 1, ref: 8, max: 70 }); J.son.toca('choque', { x: p.x, y: p.y + 1.2, z: p.z, vol: 0.6, ref: 8, max: 70 }); J.fx.chispas(p.x, p.y + 1.25, p.z, 0, 0.5, 0, 12); if (!op.de) J.hud.aviso('Eufemo la para. ¡A los caballos!', 1.6); } return 'bloqueo'; }
     if (this.inv > 0 || this.etapa === 4) { if (!op.de && !op.flecha) this.J.son.toca('escudo', { x: this.p.x, y: this.p.y + 1.2, z: this.p.z, vol: 0.6 }); return; } if (op.escudazo) op = { ...op, escudazo: false, pesado: true }; // el empujón no lo tumba, pero le rompe la guardia
     super.recibe(dano, x, z, op); this.mira3();
   }

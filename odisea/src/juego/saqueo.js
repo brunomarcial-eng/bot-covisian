@@ -44,7 +44,7 @@ export class Saqueo extends Batalla {
   coge(h) { const { J } = this; h.n--; h.t = 0; h.m[h.n].visible = false; J.jug.coge(); this.cogio = true; this.texto(); }
   // Lo primero que se ve de un carro es cómo pararlo
   ensena(dt) { const { J } = this; for (const h of this.lz || []) if (h.n < 5 && (h.t += dt) > 9) { h.t = 0; h.m[h.n++].visible = true; } if (!(this.tEn > 0) || (this.tEn -= dt) > 0) return; const vivos = J.carros.some((c) => c.activo); if (!vivos) return; if (!this.cogio) { J.hud.pista('lanza', true); this.tEn = 16; if (this.nEn++ > 0) J.hud.pista('muro'); } else if (!J.hud.vistas.has('muro')) J.hud.pista('muro'); }
-  alVolcar() { const { J } = this; J.tropa.dice('bien'); if (this.fase === 11) J.luego(1.2, () => J.hud.aviso('¡A por ellos, antes de que se levanten!', 2)); this.texto(); }
+  alVolcar(c) { const { J } = this; J.tropa.dice('bien'); if (this.fase === 11 && [c?.auriga, c?.lan].some((g) => g?.vivo)) J.luego(1.6, () => J.hud.aviso('¡A por ellos, antes de que se levanten!', 2)); this.texto(); }
 
   // ------------------------------------------------------------ fases
   // seguido=true: se llega andando desde la anterior; si no, se reparte todo en su sitio
@@ -185,15 +185,15 @@ export class Saqueo extends Batalla {
     if (f === 9) p === 0 ? h.objetivo('Despeja el llano', `Quedan ${this.vivos('a')}`) : p === 1 ? h.objetivo('Lleva el ariete a la puerta', this.freno ? 'Quítales de encima a los que empujan' : A.v < -0.05 ? `Faltan ${Math.max(1, Math.round(A.z - PUERTA))} pasos` : 'Manda a tus hombres a empujar, o empuja con ellos') : p === 2 ? h.objetivo('Derriba la puerta', this.emp > 0.01 ? `Cede: ${Math.min(99, Math.round(this.emp * 100))} %` : 'Empuja para balancear el tronco') : p === 3 ? h.objetivo('Gana la puerta', `Quedan ${this.vivos('b')}`) : h.objetivo('Entra en Ísmaro', '');
     if (f === 10) { if (p === 0) { const q = this.vivos(), fal = [this.bot < 3 ? `Almacenes: ${this.bot} de 3` : '', this.libres ? '' : 'Libera a los cautivos'].filter(Boolean).join(' · '); h.objetivo(fal ? 'Saquea Ísmaro' : 'Acaba con los últimos', fal || `Quedan ${q}`); } else h.objetivo('Habla con el sacerdote', 'A la puerta del templo'); }
     if (f === 11) h.objetivo(p ? 'Las naves aguantan' : 'Defiende las naves', p ? '' : this.naves.map((n, i) => ['Oeste', 'Centro', 'Este'][i] + ': ' + (n.perdida ? 'perdida' : n.arde ? '¡arde!' : Math.round(n.vida * 100) + ' %')).join(' · '));
-    if (f === 12 && p < 2) h.objetivo('Derrota a Eufemo', p === 0 ? J.jug.arma === 'lanza' ? 'Arrójala a sus caballos, o plántala y aguanta la embestida' : 'Para su carro: coge una lanza' : J.jefe?.etapa === 4 ? 'Está vencido. Acércate y remátalo.' : this.vivos() > 1 ? 'Que tus hombres contengan a los suyos' : 'Es entre él y tú');
+    if (f === 12 && p < 2) h.objetivo('Derrota a Eufemo', p === 0 ? J.jug.arma === 'lanza' ? `Arrójala a sus caballos, o plántala: ${J.carros[0]?.solo >= 0 ? 'queda uno' : 'quedan dos'}` : 'Para su carro: una lanza por caballo' : J.jefe?.etapa === 4 ? 'Está vencido. Acércate y remátalo.' : this.vivos() > 1 ? 'Que tus hombres contengan a los suyos' : 'Es entre él y tú');
     if (f === 13 && p < 3) p === 0 ? h.objetivo('Vuelve a la playa', 'Son demasiados: no te pares') : p === 1 ? h.objetivo('Echa la nave al agua', this.emp > 0.01 ? `${Math.round(this.emp * 100)} %` : 'Manda a tus hombres a empujar, o empuja con ellos') : h.objetivo('Sube a bordo', '');
   }
   marcas() {
     const { J } = this, l = [], f = this.fase, p = this.paso_, A = J.M.ariete, gs = (c, color = '#c4553c') => { for (const g of J.guardias) if (g.vivo && (!c || g.clave === c)) l.push({ x: g.p.x, y: g.ojos() + 0.75, z: g.p.z, color, sec: true }); };
     if (f === 9) { if (p === 0) gs('a'); else if (p < 3) { l.push({ x: 0, y: this.y(0, A.z) + 3, z: A.z }); gs(p === 2 ? 't' : 'm'); } else if (p === 3) gs('b'); else l.push({ x: 0, y: 2, z: -24 }); }
     if (f === 10) { if (p === 0) { for (const q of J.M.lotes) if (q.on) l.push({ x: q.x, y: q.y + 1.9, z: q.z }); if (!this.libres) l.push({ x: 18.4, y: 2.6, z: -28.6 }); if (this.vivos() < 4 || (this.bot === 3 && this.libres)) gs(); } else if (this.mar) l.push({ x: 0, y: this.mar.p.y + 2.3, z: this.mar.p.z }); }
-    if (f === 11) { for (const n of this.naves) if (!n.perdida) l.push({ x: n.x, y: this.y(n.x, n.z) + 3.6, z: n.z - 2, color: n.arde ? '#ff5a30' : n.lumbre > 0 ? '#e08a3c' : '#ece3d0' }); for (const c of J.carros) if (c.activo && !fueraDe(c)) l.push({ x: c.auriga.p.x, y: c.auriga.ojos() + 0.8, z: c.auriga.p.z, color: '#c4553c', sec: true }); this.marcaHaces(l); for (const g of J.guardias) if (g.vivo && g.tea) l.push({ x: g.p.x, y: g.ojos() + 0.75, z: g.p.z, color: '#ff8a3c', sec: true }); }
-    if (f === 12) { const c = J.carros[0]; if (c?.activo) this.marcaHaces(l); if (c?.activo) l.push({ x: c.auriga.p.x, y: c.auriga.ojos() + 0.8, z: c.auriga.p.z, color: '#c4553c' }); else if (J.jefe?.vivo) l.push({ x: J.jefe.p.x, y: J.jefe.ojos() + 0.8, z: J.jefe.p.z, color: '#c4553c' }); }
+    if (f === 11) { for (const n of this.naves) if (!n.perdida) l.push({ x: n.x, y: this.y(n.x, n.z) + 3.6, z: n.z - 2, color: n.arde ? '#ff5a30' : n.lumbre > 0 ? '#e08a3c' : '#ece3d0' }); for (const c of J.carros) if (c.activo && !fueraDe(c)) l.push({ ...sobre(c), color: '#c4553c', sec: true, tiro: c.queda }); this.marcaHaces(l); for (const g of J.guardias) if (g.vivo && g.tea) l.push({ x: g.p.x, y: g.ojos() + 0.75, z: g.p.z, color: '#ff8a3c', sec: true }); }
+    if (f === 12) { const c = J.carros[0]; if (c?.activo) this.marcaHaces(l); if (c?.activo) l.push({ ...sobre(c), color: '#c4553c', tiro: c.queda }); else if (J.jefe?.vivo) l.push({ x: J.jefe.p.x, y: J.jefe.ojos() + 0.8, z: J.jefe.p.z, color: '#c4553c' }); }
     if (f === 13 && p < 3) { const n = this.mia, z = n.b.g.position.z - (p ? L2 * 0.8 : 4); l.push({ x: n.x, y: this.y(n.x, z) + 2.4, z }); } return l;
   }
   marcaHaces(l) { const { J } = this, ju = J.jug; if (ju.arma === 'lanza' || !this.lz || !J.carros.some((c) => c.activo)) return; const h = this.lz.filter((q) => q.n > 0).sort((a, b) => Math.hypot(a.x - ju.p.x, a.z - ju.p.z) - Math.hypot(b.x - ju.p.x, b.z - ju.p.z))[0]; if (h) l.push({ x: h.x, y: h.y + 2.5, z: h.z, color: '#ffd27a', txt: 'Lanzas' }); }
@@ -204,4 +204,5 @@ export class Saqueo extends Batalla {
   }
 }
 const fueraDe = (c) => c.p.x < CAMPO.x0 - 3 || c.p.x > CAMPO.x1 + 3; void TERRAZA;
+const sobre = (c) => { const g = c.va(c.auriga) ? c.auriga : c.lan; return { x: g.p.x, y: g.ojos() + 0.8, z: g.p.z }; }; // dónde va la marca de un carro
 const _v = new THREE.Vector3(), u0 = () => ({ x: 18.29, y: 1.13, z: -27.66, tx: 0, ty: 0, tz: 1 });
