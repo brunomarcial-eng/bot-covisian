@@ -98,7 +98,7 @@ export class Esqueleto {
       lee(a, s ? 'md' : 'mi', _G); _S.subVectors(R[b], R[2]); _D.subVectors(_G, _S); const l = _D.length() || 1, al = Math.min(1, l / 0.55), up = _D.y / l, ad = _D.z / l, cr = -sg * _D.x / l;
       const sube = 0.42 * sm(-0.35, 0.95, up) * al + a[OFS.ho + s], av = al * (0.30 * Math.max(0, ad) - 0.16 * Math.max(0, -ad) + 0.22 * Math.max(0, cr));
       _A.subVectors(R[cl], R[2]).applyQuaternion(q[2]); p[cl].copy(p[2]).add(_A); q[cl].copy(q[2]).multiply(_q.setFromEuler(_e.set(0, -sg * av, sg * sube, 'YXZ')));
-      _S.subVectors(R[b], R[cl]).applyQuaternion(q[cl]).add(p[cl]); p[b].copy(_S);
+      _S.subVectors(R[b], R[cl]); if (this.ancho) _S.x *= this.ancho; _S.applyQuaternion(q[cl]).add(p[cl]); p[b].copy(_S); // ancho: hombros más estrechos
       _G.applyQuaternion(q[2]).add(p[2]);
       lee(a, s ? 'wd' : 'wi', _W).applyQuaternion(q[2]).normalize();
       lee(a, s ? 'pd' : 'pi', _K).applyQuaternion(q[2]);

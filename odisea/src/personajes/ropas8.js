@@ -15,7 +15,7 @@ Object.assign(VESTUARIO, {
   sombraF: { piezas: [...TUNICA, ...cara('e', 'barba'), 'casco_colmillos', 'casco_colmillos_borde', 'coraza_escamas', ...GUERRA], paleta: { 0: '#92705c', 1: '#241a13', 2: '#57382e', 5: '#75603c', 8: '#6a5a44' } },
   // Los que tienen nombre
   tiresias: { piezas: [...LARGO, ...cara('c', 'pelo', 'barba'), 'cinta', 'capa'], paleta: { 0: '#ae8a70', 1: '#e2ded4', 2: '#b9ae97', 3: '#5c5a52', 4: '#7a6038', 6: '#e6ebe8', 9: '#dcae55' }, limpio: true },
-  anticlea: { piezas: [...LARGO, ...cara('d', 'pelo'), 'les_velo'], paleta: { 0: '#b08c74', 1: '#a7a099', 2: '#8f8a80', 3: '#4e4a52', 4: '#6a5a44', 6: '#5d7061' }, limpio: true },
+  anticlea: { piezas: ['cir_brazos', 'piernas', 'sandalias', 'cir_peplo', 'cir_cenidor', ...cara('g', 'pelo'), 'les_velo'], paleta: { 0: '#a98873', 1: '#aba69f', 2: '#8f8a80', 3: '#46424b', 4: '#6a5a44', 6: '#5d7061', 9: '#8a7a5c' }, limpio: true, ancho: 0.80 },
   aquiles: { piezas: [...TUNICA, ...cara('a', 'pelo'), 'coraza_placas', 'hombreras', ...GUERRA, 'capa'], paleta: { 0: '#b98a68', 1: '#a8742c', 2: '#6e2a20', 3: '#3a1c22', 5: '#b9893c', 6: '#5f7f8c', 9: '#d9a94a' } },
   agamenon: { piezas: [...LARGO, ...cara('e', 'pelo', 'barba'), 'corona', 'munequeras', 'capa'], paleta: { 0: '#a8775a', 1: '#2a1a10', 2: '#b7a98c', 3: '#5a1430', 4: '#8a6630', 6: '#4c4636', 9: '#d6a245' } },
   ayax: { piezas: [...TUNICA, ...cara('c', 'pelo', 'barba'), 'coraza_placas', 'hombreras', ...GUERRA], paleta: { 0: '#94674c', 1: '#17100c', 2: '#3d2a24', 5: '#6f5630', 6: '#4a4438' } },

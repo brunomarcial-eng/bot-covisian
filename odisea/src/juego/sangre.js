@@ -10,7 +10,7 @@ import { limita, suave, acerca, acercaAng } from '../nucleo/mates.js';
 const QUIEN = {
   madre: { m: 'anticlea', n: 'tu madre', x: -7.4, z: -26.2, pose: 'dama', armas: '', escena: bebeMadre, dice: ['Odiseo', 'Mi madre no me mira. Sin sangre no sabe quién soy.', 2.8] },
   aquiles: { m: 'aquiles', n: 'Aquiles', x: 7.8, z: -32.6, pose: 'libre', armas: 'es', escena: bebeAquiles, dice: ['Euríloco', 'Aquiles. Hasta aquí le hacen sitio.', 2.4] },
-  agamenon: { m: 'agamenon', n: 'Agamenón', x: -5.6, z: -37.4, pose: 'libre', armas: '', escena: bebeAgamenon, dice: ['Perimedes', 'Ese es el rey. ¿Quién ha podido con él?', 2.4] },
+  agamenon: { m: 'agamenon', n: 'Agamenón', x: -2.4, z: -38.4, pose: 'libre', armas: '', escena: bebeAgamenon, dice: ['Perimedes', 'Ese es el rey. ¿Quién ha podido con él?', 2.4] },
 };
 const ABRAZOS = [['Odiseo', 'Madre.', 1.4], ['Odiseo', '¿Por qué te me escapas?', 1.8], ['Anticlea', 'Porque ya no hay carne que abrazar. Vuelve con los vivos.', 3.2]];
 
@@ -37,7 +37,7 @@ export class Sangre extends Etapa {
     return l;
   }
   llena() {
-    const { J, S } = this; this.copa = 1; this.tDer = 0; J.son.toca('trago', { vol: 0.6, tono: 0.7 }); const n = 2 + this.dados.length, l = S.sombras(S.baja(Math.min(n, 3), n + 1), this.ju.p.x, this.ju.p.z, { arrojo: 1, reta: () => true }, 9, 12.5); void l; J.son.estado('combate'); S.di('c' + this.dados.length, this.dados.length ? ['Euríloco', '¡Vienen a por la copa!', 1.6] : ['Odiseo', 'Despacio. Si me golpean, se derrama.', 2.2]); this.P = S.porte = { f: { tipo: 'llevaC', ocupa: true, pulso: () => this.pulso }, p: 0, t: 0, fin: 0 }; S.texto();
+    const { J, S } = this; this.copa = 1; this.tDer = 0; J.son.toca('trago', { vol: 0.6, tono: 0.7 }); const n = 2 + this.dados.length, faltan = S.baja(Math.min(n, 3), n + 1) - S.vivos('s'); /* si la copa se derrama no se amontonan */ if (faltan > 0) S.sombras(faltan, this.ju.p.x, this.ju.p.z, { arrojo: 1, reta: () => true }, 9, 12.5); J.son.estado('combate'); S.di('c' + this.dados.length, this.dados.length ? ['Euríloco', '¡Vienen a por la copa!', 1.6] : ['Odiseo', 'Despacio. Si me golpean, se derrama.', 2.2]); this.P = S.porte = { f: { tipo: 'llevaC', ocupa: true, pulso: () => this.pulso }, p: 0, t: 0, fin: 0 }; S.texto();
   }
   derrama(k) { const { J, S } = this, ju = this.ju, s = Math.sin(ju.g), c = Math.cos(ju.g); for (let i = 0; i < 14 * k + 4; i++) J.fx.una(ju.p.x + s * 0.5 + az(0.15), ju.ojos() - 0.28, ju.p.z + c * 0.5 + az(0.15), s + az(1.4), 0.6 + Math.random(), c + az(1.4), 0.6, 0.012 + Math.random() * 0.014, 0.34, 0.03, 0.03, 0.95, 8); this.pulso = 1; this.copa = Math.max(0, this.copa - k); if (this.copa > 0) { J.son.toca('chapoteo', { vol: 0.25, tono: 1.5 }); return; } J.son.toca('chapoteo', { vol: 0.5, tono: 1.1 }); S.porte = null; J.hud.aviso('La copa se ha derramado', 1.6); S.di('der', ['Odiseo', 'Otra vez. La sangre sigue ahí.', 1.8]); S.interactua(); S.texto(); }
   lleva(dt) {

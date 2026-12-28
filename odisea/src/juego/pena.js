@@ -5,7 +5,7 @@ import { roca } from '../mundo/ciudadela.js';
 export const R_PENA = 1.32;
 const _q = new THREE.Quaternion(), _e = new THREE.Vector3(), hyp = Math.hypot, az = (k) => (Math.random() - 0.5) * k;
 export function creaPena(J, r = R_PENA) {
-  const { M } = J, g = M.pieza(0, -50, 0, (C) => { roca(C, 'roca', 0, 0, 0, r * 1.12, { ex: 1.02, ey: 0.96, ez: 1.0, hunde: 0, sem: 4.2, grano: 0.6, tinte: [0.78, 0.76, 0.74] }); }), o = {
+  const { M } = J, g = M.pieza(0, -50, 0, (C) => { roca(C, 'roca', 0, 0, 0, r * 1.12, { ex: 1.0, ey: 0.97, ez: 1.0, hunde: 0, sem: 4.2, det: 3, plano: 0.74, /* rueda: casi redonda */ grano: 0.6, tinte: [0.78, 0.76, 0.74] }); }), o = {
     g, r, x: 0, y: 0, z: 0, tS: 0, pon(x, z, y = M.altura(x, z)) { this.x = x; this.z = z; this.y = y + r; g.position.set(x, this.y, z); },
     // Rodar hasta otro punto: gira lo que avanza, y donde pesa, suena
     rueda(x, z, dt, y = M.altura(x, z), ruido = 0.8) { const dx = x - this.x, dz = z - this.z, d = hyp(dx, dz); if (d > 1e-5) { _q.setFromAxisAngle(_e.set(dz / d, 0, -dx / d), d / r); g.quaternion.premultiply(_q); } this.x = x; this.z = z; this.y = y + r; g.position.set(x, this.y, z); this.v = d / Math.max(dt, 1e-3); if ((this.tS -= d) <= 0 && ruido) { this.tS = 1.1; const v = Math.min(1, this.v / 6); J.son.toca('pisoton', { x, y, z, vol: ruido * (0.25 + 0.75 * v), tono: 0.75 + Math.random() * 0.3, ref: 10 }); if (this.v > 1.5) J.fx.polvo(x, y + 0.1, z, Math.round(2 + 4 * v), 0.6 + v); } },

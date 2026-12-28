@@ -295,7 +295,7 @@ const TRACIA = [8, 9, 10], GRECIA = [0, 1, 0, 2, 3], TROYA = [4, 5, 4, 6];
 export const EMBLEMA = { odiseo: [0], diomedes: [3], neoptolemo: [2], menelao: [1], griego: GRECIA, griegoB: GRECIA, capitan: [6], comandante: [7], brazosPV: [0], cicon: TRACIA, ciconE: TRACIA, ciconA: TRACIA, eufemo: [9] };
 let turno = 0, turnoE = 0;
 export function creaPersonaje(nombre, { detalle = true, sombra = true, Esq = Esqueleto } = {}) {
-  const v0 = VESTUARIO[nombre], par = v0.otro ? turno++ : 0, v = par % 2 ? VESTUARIO[v0.otro] : v0, g = geometria(v.piezas), e = new Esq(); e.conCapa = v.piezas.includes('capa');
+  const v0 = VESTUARIO[nombre], par = v0.otro ? turno++ : 0, v = par % 2 ? VESTUARIO[v0.otro] : v0, g = geometria(v.piezas), e = new Esq(); e.conCapa = v.piezas.includes('capa'); e.ancho = v.ancho || 0;
   const mat = materialPersonaje({ paleta: v.paleta, detalle, lana: !!v.lana, manchas: v.limpio ? -1 : 0 }), malla = new THREE.SkinnedMesh(g[0], mat); // material propio: cada uno recibe su luz
   if (v0.otro) { const k = 0.86 + 0.28 * ((turno * 0.618) % 1); mat.userData.u.uPal.value[0].multiplyScalar(k); mat.userData.u.uPal.value[2].multiplyScalar(1.7 - k * 0.7); } // nadie es idéntico a otro
   const L = EMBLEMA[nombre] || TROYA; mat.userData.u.uEsc.value = L[turnoE++ % L.length];
