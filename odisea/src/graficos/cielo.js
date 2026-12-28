@@ -35,6 +35,10 @@ export const MOMENTOS = {
   erebo: { dir: V(-0.46, 0.60, 0.50), cen: C(0.034, 0.048, 0.058), hor: C(0.155, 0.205, 0.205), sol: C(0.35, 0.48, 0.46), luz: C(0.60, 0.86, 0.88), fza: 1.8, amb: 1.25, est: 0, nub: 1.0, nie: C(0.098, 0.130, 0.132), den: 0.0205, nieL: C(0.070, 0.070, 0.060), exp: 1.30, luna: 0 },
   asfodelo: { dir: V(-0.34, 0.68, 0.44), cen: C(0.080, 0.088, 0.122), hor: C(0.320, 0.330, 0.385), sol: C(0.55, 0.58, 0.70), luz: C(0.80, 0.86, 1.0), fza: 1.9, amb: 1.30, est: 0, nub: 0.85, nie: C(0.215, 0.225, 0.268), den: 0.0235, nieL: C(0.080, 0.085, 0.110), exp: 1.28, luna: 0 },
   gorgona: { dir: V(0.10, 0.34, -0.90), cen: C(0.018, 0.040, 0.034), hor: C(0.090, 0.215, 0.140), sol: C(0.5, 1.5, 0.8), luz: C(0.46, 1.0, 0.66), fza: 2.1, amb: 1.10, est: 0, nub: 1.0, nie: C(0.040, 0.098, 0.066), den: 0.0190, nieL: C(0.10, 0.26, 0.15), exp: 1.36, luna: 0 },
+  // el canto noveno: el sol a plomo sin un soplo en el mar de las Sirenas, el estrecho cerrado bajo la nube que nunca se va de Escila y la isla del Sol
+  sirenas: { dir: V(-0.40, 0.72, 0.56), cen: C(0.105, 0.255, 0.43), hor: C(0.86, 0.86, 0.76), sol: C(3.3, 2.8, 2.0), luz: C(1, 0.90, 0.70), fza: 6.0, amb: 0.95, est: 0, nub: 0.35, nie: C(0.60, 0.61, 0.54), den: 0.0056, nieL: C(0.46, 0.38, 0.22), exp: 0.94, luna: 0 },
+  estrecho: { dir: V(-0.62, 0.46, 0.34), cen: C(0.070, 0.092, 0.118), hor: C(0.300, 0.330, 0.340), sol: C(0.9, 0.8, 0.65), luz: C(0.92, 0.86, 0.76), fza: 2.3, amb: 1.0, est: 0, nub: 1.0, nie: C(0.185, 0.210, 0.222), den: 0.0125, nieL: C(0.16, 0.14, 0.11), exp: 1.08, luna: 0 },
+  trinacia: { dir: V(-0.50, 0.62, 0.52), cen: C(0.085, 0.220, 0.43), hor: C(0.84, 0.78, 0.58), sol: C(3.5, 2.8, 1.7), luz: C(1, 0.87, 0.58), fza: 6.2, amb: 0.92, est: 0, nub: 0.65, nie: C(0.54, 0.52, 0.38), den: 0.0052, nieL: C(0.58, 0.44, 0.18), exp: 0.98, luna: 0 },
   incendio: { dir: V(0.40, 0.62, 0.52), cen: C(0.020, 0.017, 0.022), hor: C(0.30, 0.105, 0.036), sol: C(2.3, 1.45, 0.95), luz: C(0.72, 0.72, 0.86), fza: 1.35, amb: 1.25, est: 0.35, nub: 1.0, nie: C(0.066, 0.034, 0.021), den: 0.0125, nieL: C(0.060, 0.036, 0.024), exp: 1.42, luna: 1, fue: 1 },
 };
 

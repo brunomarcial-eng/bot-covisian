@@ -8,6 +8,7 @@ import { creaCiclope } from './mundo/ciclope.js';
 import { creaOdre } from './mundo/odre.js';
 import { creaCirce } from './mundo/circe.js';
 import { creaHades } from './mundo/hades.js';
+import { creaSol } from './mundo/sol.js';
 import { cargaFieras } from './personajes/fieras.js';
 import { XE, XM } from './mundo/telepilo.js';
 import { Imagen, CALIDADES } from './graficos/imagen.js';
@@ -77,9 +78,9 @@ class Juego {
   }
   // ------------------------------------------------------------ escenarios
   // Cada isla se levanta la primera vez que hace falta. Troya se queda siempre; de las islas, solo una a la vez en memoria
-  suelta(n) { const M = this.mundos[n]; if (!M) return; if (this.M === M) this.usaMundo(1); delete this.mundos[n]; this.guion[{ 3: 'saqueo', 4: 'loto', 5: 'cueva', 6: 'vientos', 7: 'hechizo', 8: 'hades' }[n]] = null; M.raiz.removeFromParent(); M.raiz.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+  suelta(n) { const M = this.mundos[n]; if (!M) return; if (this.M === M) this.usaMundo(1); delete this.mundos[n]; this.guion[{ 3: 'saqueo', 4: 'loto', 5: 'cueva', 6: 'vientos', 7: 'hechizo', 8: 'hades', 9: 'sol' }[n]] = null; M.raiz.removeFromParent(); M.raiz.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
   async levanta(n, avisa = () => {}) {
-    if (n < 3 || this.mundos[n]) return; for (const k of [3, 4, 5, 6, 7, 8]) this.suelta(k); if (n === 3) return this.levantaIsmaro(avisa); if (n === 5) return this.levantaCiclope(avisa); if (n === 6) return this.levantaOdre(avisa); if (n === 7) return this.levantaCirce(avisa); if (n === 8) return this.levantaHades(avisa);
+    if (n < 3 || this.mundos[n]) return; for (const k of [3, 4, 5, 6, 7, 8, 9]) this.suelta(k); if (n === 3) return this.levantaIsmaro(avisa); if (n === 5) return this.levantaCiclope(avisa); if (n === 6) return this.levantaOdre(avisa); if (n === 7) return this.levantaCirce(avisa); if (n === 8) return this.levantaHades(avisa); if (n === 9) return this.levantaSol(avisa);
     await cargaJabalies(); const M = await creaLoto(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -123, 60, 0.5, M.bases); avisa(0.96, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); nav.construye(); nav.moja(M.agua); M.nav = nav; M.raiz.visible = false; this.mundos[4] = M;
   }
   async levantaIsmaro(avisa) { await cargaCorceles(); const M = await creaIsmaro(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -79, 60, 0.5, baseNav); avisa(0.96, 'Formando a los hombres'); await new Promise((r) => setTimeout(r)); for (const h of M.hojas) h.col.activa = false; nav.construye(); for (const h of M.hojas) h.col.activa = true; nav.repasa(-3, 3, -21, -18.5); M.nav = nav; M.raiz.visible = false; this.mundos[3] = M; }
@@ -94,6 +95,10 @@ class Juego {
   }
   async levantaHades(avisa) {
     await Promise.all([cargaSiervos(), cargaRopas(), cargaRopas7(), cargaFieras(), cargaRebano(true)]); const M = await creaHades(this.mundos[1], this.r, this.cal, avisa), nav = new Nav(M.col, -46, 46, -106, 55, 0.5, M.bases); avisa(0.94, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); nav.construye(); M.nav = nav; avisa(0.98, 'Escuchando la niebla'); await this.son.ciclope(); await this.son.fieras(); M.raiz.visible = false; this.mundos[8] = M;
+  }
+  async levantaSol(avisa) {
+    await Promise.all([cargaSiervos(), cargaRopas(), cargaRopas7(), cargaFieras(), cargaFieras(['vaca'])]); const M = await creaSol(this.mundos[1], this.r, this.cal, avisa); avisa(0.94, 'Contando a los hombres'); await new Promise((r) => setTimeout(r)); M.puerta.pon(1);
+    M.navs = { isla: new Nav(M.col, -46, 42, -82, 58, 0.5, M.bases), mar: new Nav(M.col, XM - 4, XM + 4, -12, 12, 0.4, M.bases) }; for (const q of Object.values(M.navs)) q.construye(); M.nav = M.navs.mar; M.aSitio('mar'); avisa(0.98, 'Escuchando la calma'); await this.son.ciclope(); await this.son.fieras(); M.raiz.visible = false; this.mundos[9] = M;
   }
   usaMundo(n) { const M = this.mundos[n]; if (this.M === M) return; this.guion.borra(); this.guion.guerra.sale(); const V = this.M; V.raiz.visible = false; V.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.M = M; M.raiz.visible = true; this.col = M.col; this.horno = M.horno; this.nav = M.nav; this.cielo.mar = M.mar; uMundo.uCueva.value.set(...(M.cueva || [0, 0, 0, 0])); M.fuego.pon(M.llamas); if (this.cielo.actual) this.cielo.aplica(this.cielo.actual); }
   // Si se llega andando hasta los pies de alguien, aunque esté más alto (terrazas y cuestas de Ísmaro)

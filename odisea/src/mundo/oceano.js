@@ -7,11 +7,11 @@ import { NE } from './telepilo.js';
 
 // [dirección, longitud de onda, altura, velocidad, fase]
 const OLAS = [[0.10, 46, 0.42, 8.2, 0], [-0.55, 29, 0.26, 6.6, 1.7], [0.62, 17, 0.15, 5.0, 4.1], [-0.20, 9.5, 0.075, 3.9, 2.2], [1.25, 6.1, 0.040, 3.0, 5.3]].map(([a, l, h, v, f]) => { const k = 6.2832 / l; return [Math.sin(a) * k, Math.cos(a) * k, h, v * k, f]; });
-const SUMA = OLAS.map(([x, z, h, w, f]) => `${h.toFixed(4)}*sin(dot(q,vec2(${x.toFixed(5)},${z.toFixed(5)}))+uTiempo*${w.toFixed(4)}+${f.toFixed(2)})`).join('+');
+export const SUMA = OLAS.map(([x, z, h, w, f]) => `${h.toFixed(4)}*sin(dot(q,vec2(${x.toFixed(5)},${z.toFixed(5)}))+uTiempo*${w.toFixed(4)}+${f.toFixed(2)})`).join('+');
 export class Oceano {
   constructor(padre, x0, nivel = 0) {
     this.x0 = x0; this.nivel = nivel; const g = new THREE.PlaneGeometry(2, 2, 150, 150); g.rotateX(-Math.PI / 2); { const p = g.attributes.position, f = (v) => Math.sign(v) * Math.pow(Math.abs(v), 2.2); for (let i = 0; i < p.count; i++) { p.setX(i, 760 * f(p.getX(i))); p.setZ(i, 760 * f(p.getZ(i))); } }
-    const u = this.u = conNiebla({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTiempo: uGlobal.uTiempo, uAmp: { value: 0.5 }, uDes: { value: new THREE.Vector2() }, uFuria: { value: 0 }, uEstela: { value: 1 }, uAstro: { value: new THREE.Vector3(0, 1, 0) }, uAstroC: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCen: { value: new THREE.Color() } });
+    const u = this.u = conNiebla({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTiempo: uGlobal.uTiempo, uAmp: { value: 0.5 }, uDes: { value: new THREE.Vector2() }, uFuria: { value: 0 }, uEstela: { value: 1 }, uHoyo: { value: new THREE.Vector4(0, 0, 0, 0) }, uCasco: { value: 1 }, uAstro: { value: new THREE.Vector3(0, 1, 0) }, uAstroC: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCen: { value: new THREE.Color() } });
     const m = new THREE.ShaderMaterial({ uniforms: u, fog: true, vertexShader: `#include <common>
       #include <fog_pars_vertex>
       varying vec3 vP,vN,vL; varying float vH; uniform float uTiempo,uAmp; uniform vec2 uDes; float alto(vec2 q){ return ${SUMA}; }
@@ -19,10 +19,10 @@ export class Oceano {
       #include <fog_vertex>
       }`, fragmentShader: `#include <common>
       #include <fog_pars_fragment>
-      varying vec3 vP,vN,vL; varying float vH; uniform float uTiempo,uAmp,uFuria,uEstela; uniform vec2 uDes; uniform vec3 uAstro,uAstroC,uHor,uCen;
+      varying vec3 vP,vN,vL; varying float vH; uniform float uTiempo,uAmp,uFuria,uEstela,uCasco; uniform vec4 uHoyo; uniform vec2 uDes; uniform vec3 uAstro,uAstroC,uHor,uCen;
       float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       float ola(vec2 p){float t=uTiempo; return n(p*.35+vec2(t*.25,-t*.5))*.55+n(p*.9+vec2(-t*.4,-t*.7))*.27+n(p*2.3+vec2(t*.6,-t*.9))*.13+n(p*5.7-vec2(t*.9,t*.6))*.05;}
-      void main(){ vec2 l=vL.xz-uDes; float az=abs(l.y)/${(8.5 * NE[2]).toFixed(3)}, an=az<1.?${(1.52 * NE[0]).toFixed(3)}*pow(1.-pow(az,2.5),.62):0.; if(abs(l.x)<an*.90&&az<.97) discard;
+      void main(){ vec2 l=vL.xz-uDes; if(uHoyo.z>0.&&length(l-uHoyo.xy)<uHoyo.z) discard; float az=abs(l.y)/${(8.5 * NE[2]).toFixed(3)}, an=az<1.?${(1.52 * NE[0]).toFixed(3)}*pow(1.-pow(az,2.5),.62):0.; if(uCasco>.5&&abs(l.x)<an*.90&&az<.97) discard;
         vec3 V=normalize(cameraPosition-vP); float d=length(cameraPosition-vP), e=.05+d*.004; vec2 q=vL.xz; float a=ola(q),b=ola(q+vec2(e,0.)),c=ola(q+vec2(0.,e)); float k=(.85+.7*uFuria)/(1.+d*.006); vec3 N=normalize(vN+vec3((a-b)/e*k*.5,0.,(a-c)/e*k*.5));
         float F=.02+.98*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N); vec3 cielo=mix(uHor,uCen,pow(clamp(R.y,0.,1.),.55)); vec3 H=normalize(V+uAstro); float s=pow(max(dot(N,H),0.),380.)*9.+pow(max(dot(N,H),0.),60.)*.45;
         vec3 agua=vec3(.012,.030,.040)*(uHor*.8+uAstroC*.10)*(1.+1.4*smoothstep(.1,.8,vH)); vec3 col=mix(agua,cielo,F)+uAstroC*s;
