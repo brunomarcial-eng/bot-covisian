@@ -4,13 +4,15 @@ import * as THREE from '../../vendor/three.min.js';
 import { Vientos } from './vientos.js';
 import { Remeros } from './remeros.js';
 import { Cera } from './cera.js';
+import { Estrecho } from './escila.js';
+import { Etapa } from './etapa.js';
 import { cruce } from './cine9.js';
 import { XM, libre } from '../mundo/telepilo.js';
 import { cerco } from '../mundo/trinacia.js';
 import { Cancion, SIRENAS } from '../nucleo/canto.js';
 
 const TITULO = { 39: ['La cera y el mástil', 'Canto noveno'], 40: ['Las seis cabezas', 'El estrecho'], 41: ['La isla del Sol', 'Trinacia'], 42: ['Las pieles que andan', 'Lo que hicieron mientras dormías'], 43: ['El rayo', 'La higuera sobre el remolino'] };
-const ETAPAS = { 39: Cera }, SITIO = { 39: 'mar', 40: 'mar', 41: 'isla', 42: 'isla', 43: 'mar' }, CIELO = { 39: 'sirenas', 40: 'estrecho', 41: 'trinacia', 42: 'ocaso', 43: 'galerna' }, ESCENA = { 40: cruce };
+const ETAPAS = { 39: Cera, 40: Estrecho, 41: Etapa, 42: Etapa, 43: Etapa }, SITIO = { 39: 'mar', 40: 'mar', 41: 'isla', 42: 'isla', 43: 'mar' }, CIELO = { 39: 'sirenas', 40: 'estrecho', 41: 'trinacia', 42: 'ocaso', 43: 'galerna' }, ESCENA = { 40: cruce, 41: cruce, 42: cruce, 43: cruce, 44: cruce };
 const VE = { 39: 'sirenas', 40: 'estrecho', 43: '' };
 export class Solar extends Vientos {
   get activa() { return this.fase >= 39; }
