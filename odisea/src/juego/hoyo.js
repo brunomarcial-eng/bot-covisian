@@ -5,6 +5,7 @@ import { Etapa, hyp, az } from './etapa.js';
 import { Res } from './rebano.js';
 import { FOSO } from '../mundo/erebo.js';
 import { CAVA } from './faenas.js';
+import { Chorro } from './vino.js';
 import { limita, suave, acercaAng } from '../nucleo/mates.js';
 
 export const SANGRE = { x: FOSO.x, z: FOSO.z };
@@ -32,7 +33,7 @@ export class Hoyo extends Etapa {
     return l;
   }
   palada(p, u) { const { J, S } = this, y = this.M.altura(FOSO.x, FOSO.z), n = Math.floor(u.t / CAVA - 0.44); S.hoyo(Math.max(0.05, p)); if (n !== u.n && n >= 0) { u.n = n; J.son.toca('paso_tierra', { vol: 1, tono: 0.55 }); J.son.toca('blando', { vol: 0.4, tono: 1.3 }); for (let i = 0; i < 22; i++) J.fx.una(FOSO.x + az(0.5), y + 0.05, FOSO.z + az(0.5), az(2.2), 0.8 + Math.random() * 1.7, az(2.2), 0.5 + Math.random() * 0.4, 0.012 + Math.random() * 0.022, 0.10, 0.085, 0.07, 0.9, 7); this.ju.tiembla(0.02); } }
-  chorro(p, dt, u) { const { J } = this, B = u.faena.boca, C = LIBRA[Math.min(2, this.lib)][1]; if (!B) return; const p0 = this.ju.p, dx = FOSO.x - p0.x, dz = FOSO.z - p0.z, d = hyp(dx, dz) || 1; for (let i = 0; i < 14; i++) { const r = Math.random() * dt; J.fx.una(B.x + az(0.022), B.y - 0.2 * r, B.z + az(0.022), dx / d * 0.95 + az(0.06), -0.25 - 7 * r, dz / d * 0.95 + az(0.06), 0.55, 0.0035 + Math.random() * 0.005, ...C, 0.95, 7); } if ((this.tG = (this.tG || 0) - dt) < 0) { this.tG = 0.28; J.son.toca('trago', { vol: 0.35, tono: 0.8 + Math.random() * 0.3 }); } }
+  chorro(p, dt, u) { const { J } = this, B = u.faena.boca, C = LIBRA[Math.min(2, this.lib)][1]; if (!B) return; const p0 = this.ju.p, dx = FOSO.x - p0.x, dz = FOSO.z - p0.z, d = hyp(dx, dz) || 1; const H = this.hilo ||= this.mia(new Chorro(J)), M = H.m.material, y = this.M.altura(FOSO.x, FOSO.z) - 0.10, T = Math.sqrt(Math.max(0.05, B.y - y) / 4.9), vx = dx / d * 1.9, vz = dz / d * 1.9; M.color.setRGB(...C); M.emissive.setRGB(...C); M.emissiveIntensity = 0.35; H.pon(B, vx, vz, T, u.t || 0, 0.62); this.tH = 0.08; for (let i = 0; i < 3; i++) J.fx.una(B.x + vx * T + az(0.05), y + 0.03, B.z + vz * T + az(0.05), az(0.7), 0.5 + Math.random() * 0.5, az(0.7), 0.22, 0.003 + Math.random() * 0.004, ...C, 0.9, 7); if ((this.tG = (this.tG || 0) - dt) < 0) { this.tG = 0.28; J.son.toca('trago', { vol: 0.35, tono: 0.8 + Math.random() * 0.3 }); } }
   // Se cierran los ojos; cuando se abren, ya está hecho
   ofrenda(dt) {
     const { J, S } = this, a = this.tO, t = this.tO += dt, va = (x) => a < x && t >= x; S.guino = t < 0.5 ? suave(0, 0.5, t) : t < 2.0 ? 1 : 1 - suave(2.0, 2.7, t); if (va(0.55)) J.son.toca('silbido', { vol: 0.7, tono: 1.2 }); if (va(0.75)) { J.son.toca('carne', { vol: 0.8, tono: 0.8 }); J.son.toca('balido', { vol: 0.4, tono: 0.5 }); } if (va(1.2)) J.son.toca('chapoteo', { vol: 0.5, tono: 0.55 });
@@ -68,6 +69,7 @@ export class Hoyo extends Etapa {
   aparta(g) { const { S } = this; if (g.quieta) return; g.quieta = true; g.estado = 'guion'; const X = 7.2, Z = -36.2; S.di('m2', ['Odiseo', 'Todavía no, madre. Primero, el adivino.', 2.4]); g.control = (q, dt) => { q.pinta(dt); const d = hyp(X - q.p.x, Z - q.p.z); if (d > 0.6 && !q.lle) q.anda(X, Z, 1.2, dt, 0.4, q.p.y); else { q.lle = true; q.frena(dt); q.g = acercaAng(q.g, Math.atan2(FOSO.x - q.p.x, FOSO.z - q.p.z), 3, dt); } q.ani.postura('dama'); }; S.texto(); }
   // ------------------------------------------------------------ el paso del tiempo
   paso(dt) {
+    if (this.hilo && (this.tH -= dt) <= 0) this.hilo.m.visible = false;
     const { J, S } = this; this.res?.forEach((r) => { r.paso(dt); r.aparta(this.ju.p); }); const u = this.M.turba.rio.material.uniforms; if (u.uGrito.value > 0) u.uGrito.value = Math.max(0, u.uGrito.value - dt * 0.25); if (this.tO) this.ofrenda(dt); if (!this.va || S.guino > 0.5) return; const p = S.paso_;
     if (OLAS[p]) this.oleada(dt);
     else if (p === 4 && this.tE !== undefined) { this.tE += dt; if (this.tE > 13.2 && !this.ido) { this.ido = true; this.elp.humo(24); this.elp.seVa(); J.gloria(30, 'Una promesa'); } if (this.tE > 14.6) { this.tE = undefined; this.logra('la promesa', { p: 5, c: this.copas }); this.empieza(5); this.pasa(5); } }

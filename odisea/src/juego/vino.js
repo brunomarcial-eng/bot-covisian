@@ -17,9 +17,9 @@ const HUECOS = [[12.2, -58.9], [13.5, -57.9], [12.9, -60.0], [11.7, -57.6], [14.
 
 // El chorro: un hilo continuo que cae en arco, se afina y ondula
 const AN = 16, LA = 7;
-class Chorro {
+export class Chorro {
   constructor(J) { const g = new THREE.BufferGeometry(), ix = []; for (let i = 0; i < AN; i++) for (let k = 0; k < LA; k++) { const a = i * LA + k, b = i * LA + (k + 1) % LA; ix.push(a, a + LA, b, b, a + LA, b + LA); } this.P = new Float32Array((AN + 1) * LA * 3); this.N = new Float32Array((AN + 1) * LA * 3); g.setAttribute('position', new THREE.BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(this.N, 3)); g.setIndex(ix); this.m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x4a0716, roughness: 0.12, metalness: 0.05, emissive: 0x24030a, emissiveIntensity: 0.7 })); this.m.frustumCulled = false; this.m.visible = false; this.J = J; J.M.escena.add(this.m); }
-  pon(b, vx, vz, T, t) { const { P, N } = this; for (let i = 0, o = 0; i <= AN; i++) { const u = i / AN, s = u * T, r = mezcla(0.017, 0.0085, Math.sqrt(u)) * (1 + 0.22 * Math.sin(u * 17 - t * 26) + 0.12 * Math.sin(u * 41 - t * 47)), x = b.x + vx * s + 0.006 * u * Math.sin(t * 9 + u * 7), y = b.y - 4.9 * s * s, z = b.z + vz * s; for (let k = 0; k < LA; k++, o += 3) { const a = k / LA * 6.2832, c = Math.cos(a), d = Math.sin(a); P[o] = x + c * r; P[o + 1] = y; P[o + 2] = z + d * r; N[o] = c; N[o + 1] = 0; N[o + 2] = d; } } const g = this.m.geometry; g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; this.m.visible = true; }
+  pon(b, vx, vz, T, t, k0 = 1) { const { P, N } = this; for (let i = 0, o = 0; i <= AN; i++) { const u = i / AN, s = u * T, r = k0 * mezcla(0.017, 0.0085, Math.sqrt(u)) * (1 + 0.22 * Math.sin(u * 17 - t * 26) + 0.12 * Math.sin(u * 41 - t * 47)), x = b.x + vx * s + 0.006 * u * Math.sin(t * 9 + u * 7), y = b.y - 4.9 * s * s, z = b.z + vz * s; for (let k = 0; k < LA; k++, o += 3) { const a = k / LA * 6.2832, c = Math.cos(a), d = Math.sin(a); P[o] = x + c * r; P[o + 1] = y; P[o + 2] = z + d * r; N[o] = c; N[o + 1] = 0; N[o + 2] = d; } } const g = this.m.geometry; g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; this.m.visible = true; }
   quita() { this.J.M.escena.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); }
 }
 
