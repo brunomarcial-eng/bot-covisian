@@ -19,7 +19,7 @@ export class Galerna extends Etapa {
     this.rem = this.mia(new Remolino(M.escena, { x: XM + POPA[0], y: YP + 0.3, z: POPA[1], r: 1.1, h: 6.5, a: p < 4 ? 0.34 : 0, color: [0.60, 0.68, 0.74] })); this.ponOdre(); this.vela0(p); this.rayo = { x: XM + 12, y: 16, z: 20, f: 0, on: true, dia: true, c: [0.8, 0.9, 1] }; J.lucesDin.push(this.rayo); this.gente(); J.jug.tInv = 1.5;
     if (p === 0) { J.hud.dialogo([(J.cuenta.leales || 0) > 2 ? ['Euríloco', '¡Han sido ellos! ¡Lo han abierto mientras dormías!', 2.6] : ['Euríloco', '¡Creíamos que era oro! ¡Todos lo creíamos!', 2.6], ['Odiseo', '¡La jarcia! ¡Cortad la jarcia o nos hunde!', 2.2]]); J.hud.pista('cabo', true); } if (p === 1) this.alAgua(); if (p === 2) this.alTimon(); if (p > 2) this.ultimo();
   }
-  gente() { const { S, J } = this; const L = [['griegoB', -1.35, 1.9, 1.5, 'sentado'], ['griego', 0.35, 0.05, 0.2, 'cabrestante'], ['griego', 1.35, -1.6, -1.5, 'sentado'], ['griegoB', -0.6, 6.4, 0.3, 'agachado']].slice(0, J.cal.rango < 1 ? 2 : 3); for (const [m, x, z, g, pose] of L) { const f = S.fig(m, { x: XM + x, z, g, pose }); f.p.y = pose === 'sentado' ? YC - 0.1 : YC; } }
+  gente() { const { S, J } = this; const L = [['griegoB', -1.35, 1.9, 1.5, 'sentado'], ['griego', 0.35, 0.05, 0.2, 'cabrestante'], ['griego', 1.35, -1.6, -1.5, 'sentado'], ['griegoB', -0.6, 6.4, 0.3, 'cabrestante']].slice(0, J.cal.rango < 1 ? 2 : 3); for (const [m, x, z, g, pose] of L) { const f = S.fig(m, { x: XM + x, z, g, pose }); f.p.y = pose === 'sentado' ? YC - 0.1 : YC; } }
   ponOdre() { this.odre.pon(XM + POPA[0], YP + 0.70, POPA[1], 0.45 + 0.1 * Math.sin(this.t * 5), 0.9, 0.35 + 0.1 * Math.sin(this.t * 3.7)); this.odre.forma(0.016); }
   oleaje() { return 0.95; }
 

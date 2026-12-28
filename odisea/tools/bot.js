@@ -195,6 +195,19 @@ window.bot = async (op = {}) => {
       if (k === 2 || !T.cansado) { if (D(T) < 6 && T.modo !== 'embiste') return void lleva(dx, dz, 1); if (e.dentro(p, 0) || p.z < -52) return void ve(0, -38, null, { cerca: 2, corre: true }); mira(T.p.x, T.p.y + 1, T.p.z, 0.3); return; }
       if (e.dentro(T.p)) { const u = U.find((q) => /puerta/.test(q.texto)); return u ? haz(u) : void ve(4, -54.6, null, { cerca: 0.8, corre: true }); } if (dd(4, -73) > 2.2 && T.modo !== 'embiste') return void ve(4, -73, null, { cerca: 1.2, corre: true }); mira(T.p.x, T.p.y + 1, T.p.z, 0.4); if (D(T) < 22 && T.modo === 'mide' && J.accion && /Citar/.test(J.accion.texto) && !ant.usar) pulsa('usar'); return;
     }
+    if (f === 43) { // esquivar el mástil y los rayos, atar entre ola y ola, los perros, la higuera y remar sin que te vean
+      const tino = op.torpe ? 0.5 : 0.88, X = -1500;
+      if (k === 0) {
+        if (op.manso) return; if (!e.caido) return void ve(X + 1.2, -4.6, null, { cerca: 0.4 }); if (e.final) return;
+        const R = e.ra; if (R) { if (est.rR !== R) { est.rR = R; est.falla = Math.random() > tino; } if (!est.falla && dd(R.x, R.z) < 1.9 && R.t > 0.15) return void lleva(0.0001, (p.z >= R.z && p.z < 4 ? 1 : -1), 1); }
+        const u = U.filter((q) => /correa/.test(q.texto)).sort((a, b) => dd(a.x, a.z) - dd(b.x, b.z))[0]; return void haz(u);
+      }
+      if (k === 1) { const o = e.olas.find((q) => !q.dada); if (o) { if (est.oO !== o) { est.oO = o; est.fallaO = Math.random() > tino; } if (o.R < 9 && !est.fallaO) return; } if (e.agar > 0.3 && !est.fallaO) return; return void haz(U.filter((q) => /Atar/.test(q.texto)).sort((a, b) => dd(a.x, a.z) - dd(b.x, b.z))[0]); }
+      if (k === 2) { if (op.manso) return; const g = e.per.filter((q) => q.vivo && q.e !== 'vuelve').sort((a, b) => 'svemr'.indexOf(a.e[0]) - 'svemr'.indexOf(b.e[0]) || a.dc - b.dc)[0]; if (!g) return; const P = g.cu.g.position, a = mira(P.x, Math.max(0.6, P.y), P.z, 0.45); if (est.gE !== g.id + g.e) { est.gE = g.id + g.e; est.fallaG = Math.random() > tino; } if (g.e === 'salta' || g.e === 'encara' && g.t > g.dur - 0.25) { if (!est.fallaG) manten('apuntar'); return; } if (g.e === 'varado' && a < 0.6 && ju.res > 12) pulsa('atacar'); return; }
+      if (k === 3) { if (e.f3 === 'gira') return void (e.pide && pulsa('usar')); if (e.f3 !== 'cuelga') return; if (e.cerca_()) return void pulsa('usar'); const lim = op.torpe ? 0.06 : 0.3; if (e.m[e.mano] < lim || e.cruje && !e.cruje.ya && e.sw <= 0.05 && e.m[1 - e.mano] > 0.2) pulsa('usar'); return; }
+      if (k === 4) { if (e.mir) { if (est.mM !== e.mir) { est.mM = e.mir; est.fallaM = Math.random() > tino; } if (!est.fallaM) return; } else est.mM = 0; return void manten('usar'); }
+      return;
+    }
   };
   const inicio = op.fase ?? 0; if (op.hito) { window.__odisea.cierra(); J.cuentaNueva(); await J.viaja(inicio >= 39 ? 9 : inicio >= 34 ? 8 : inicio >= 29 ? 7 : inicio >= 24 ? 6 : inicio >= 19 ? 5 : inicio >= 14 ? 4 : 3); J.escenaMenu = false; J.pausado = false; J.brazos.per.raiz.visible = true; J.atras ||= []; J.fasePunto = inicio; J.hito = op.hito; J.guion.prepara(inicio); J.bloqueo = false; J.entraJuego(); } else if (inicio >= 9) { window.__odisea.cierra(); J.cuentaNueva(); await J.empieza(inicio); if (J.cine.activa) J.cine.salta(); } else if (inicio < 0) { window.__odisea.cierra(); J.empieza(0); } else { window.__odisea.cierra(); J.cuentaNueva(); J.empieza(Math.max(1, inicio)); if (inicio === 0) { J.guion.prepara(0); J.punto(0); } J.bloqueo = false; }
   const tope = op.tope || 1500; let cede = performance.now();
@@ -204,7 +217,7 @@ window.bot = async (op = {}) => {
     if (J.pausado) { L('se ha quedado en pausa'); break; }
     if (J.kPunto !== est.kp) { est.kp = J.kPunto; const n = `${J.fasePunto} ${J.hito?.n || (J.hito?.cine ? 'cinemática' : 'principio')}`; L(`  se guarda: ${n}`); if (op.mata && !(est.mh ||= new Set()).has(n)) { est.mh.add(n); est.tMata = est.t + 1.5; } } // mata: cae una vez en cada punto guardado, para probar que se sigue desde ahí
     if (est.tMata && est.t > est.tMata && ju.vivo && !J.cine.activa && !J.bloqueo) { est.tMata = 0; ju.tInv = 0; ju.bloquea = false; ju.hiere(999, null, 'caida'); L('  (cae a propósito)'); }
-    if (!ju.vivo) { est.tm = (est.tm || 0) + h; if (est.tm > 2.4) { muertes++; est.tm = 0; L(`cae en fase ${fase}, pos ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`); if (muertes >= (op.vidas ?? 6)) { L('demasiadas caídas'); break; } J.reintenta(); fase = -9; ruta = null; est.cam = 0; est.p2 = -1; } }
+    if (!ju.vivo) { est.tm = (est.tm || 0) + h; if (est.tm > 2.4) { muertes++; est.tm = 0; L(`cae en fase ${fase}, pos ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}${(document.querySelector("#fin-p")?.textContent || "") && " · " + document.querySelector("#fin-p").textContent}`); if (muertes >= (op.vidas ?? 6)) { L('demasiadas caídas'); break; } J.reintenta(); fase = -9; ruta = null; est.cam = 0; est.p2 = -1; } }
     else if (!J.cine.activa && !J.bloqueo) {
       const comb = J.guardias.filter((g) => g.estado === 'combate').map((g) => [g, Math.hypot(g.p.x - p.x, g.p.z - p.z) + Math.abs(g.p.y - p.y) * 2 + (g.k.lejos ? 6 : 0)]).sort((a, b) => a[1] - b[1]); if (comb.length && !alarma) { alarma = true; L(`le descubre ${comb[0][0].op.id || comb[0][0].tipo} a ${comb[0][1].toFixed(1)} m, exposición ${ju.vis.toFixed(2)}`); } if (!comb.length) alarma = false;
       if (['trepa', 'remate'].includes(ju.modo)) { /* espera */ } else if (ju.modo === 'escala') E.jy = 1; else if (ju.modo === 'cuerda') manten('usar');

@@ -48,14 +48,14 @@ const L2 = 8.5, ZP = -0.655 * L2 * NE[2], ZR = 0.635 * L2 * NE[2];
 export const medio = (z) => { const t = Math.abs(z / (L2 * NE[2])); return t > 0.96 ? 0 : 1.52 * NE[0] * Math.pow(Math.max(0, 1 - Math.pow(t, 2.5)), 0.62); };
 export const NAVE = { zp: ZP, zr: ZR, mastil: 0.4 * NE[2], popa: -0.9 * L2 * NE[2], proa: 0.88 * L2 * NE[2] };
 // Anda por la cubierta; con los hombres sentados al remo queda libre solo el pasillo
-export const fueraM = (x, z, pasillo = 0) => Math.max(Math.abs(x) - Math.max(0.12, medio(z) * (z < ZP || z > ZR ? 0.86 : 0.80) - (z > ZP && z < ZR ? pasillo : 0)), Math.abs(z) - 0.90 * L2 * NE[2]);
-export const alturaM = (x, z) => (Math.abs(x) > medio(z) + 0.05 || Math.abs(z) > L2 * NE[2] ? -5 : z < ZP || z > ZR ? YP : YC);
+export const fueraM = (x, z, pasillo = 0) => (libre.balsa ? Math.max(Math.abs(x) - 0.56, Math.abs(z) - 2.2) : Math.max(Math.abs(x) - Math.max(0.12, medio(z) * (z < ZP || z > ZR ? 0.86 : 0.80) - (z > ZP && z < ZR ? pasillo : 0)), Math.abs(z) - 0.90 * L2 * NE[2]));
+export const alturaM = (x, z) => (libre.balsa ? (Math.abs(x) > 0.95 || Math.abs(z) > 2.8 ? -5 : 0.34) : Math.abs(x) > medio(z) + 0.05 || Math.abs(z) > L2 * NE[2] ? -5 : z < ZP || z > ZR ? YP : YC);
 export const baseM = (x, z) => [alturaM(x, z), 0.35, fueraM(x, z) > -0.10];
 
 // ------------------------------------------------------------ todo junto
 export const zona = (x) => (x > 750 ? 'eolia' : x < -750 ? 'mar' : 'puerto');
 export const altura = (x, z) => (x > 750 ? alturaE(x - XE, z) : x < -750 ? alturaM(x - XM, z) : alturaP(x, z));
-export const libre = { pasillo: 0, borde: true }; // estrecha la cubierta, y deja o no asomarse al vacío en la terraza
+export const libre = { pasillo: 0, borde: true, balsa: false }; // estrecha la cubierta, y deja o no asomarse al vacío en la terraza
 export function limite(p, r) {
   if (p.x > 750) { const f = (x, z) => fueraE(x - XE, z); if (p.y > TERRAZA - 0.5 && Math.hypot(p.x - XE, p.z) > RT - 1.2 && libre.borde && f(p.x, p.z) > -0.02 && p.z - 0.45 * (p.x - XE) > -6 && bajada(p.x - XE, p.z)[0] > 2.6) return; if (p.y < 0) return; deriva(f, p, r); }
   else if (p.x < -750) deriva((x, z) => fueraM(x - XM, z, libre.pasillo), p, r * 0.4); else deriva(fueraP, p, r);
