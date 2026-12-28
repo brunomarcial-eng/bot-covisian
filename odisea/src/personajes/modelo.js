@@ -274,6 +274,7 @@ export const VESTUARIO = {
   eufemo: { piezas: [...TRACIO, ...cara('c', 'barba'), 'casco_capitan', 'porta_penacho', 'penacho_capitan', 'coraza_placas', 'hombreras', 'cinturon', 'tiras', 'munequeras', 'capa'], paleta: { 0: '#a4724f', 1: '#5c3216', 2: '#26402c', 3: '#a9761f', 5: '#b98a3a', 6: '#5a6a5e' } },
   maron: { piezas: [...CUERPO, ...cara('c', 'pelo', 'barba'), 'corona', 'cinturon', 'capa'], paleta: { 0: '#a9795a', 1: '#a8a095', 2: '#c9bfa6', 3: '#cfc6b0', 4: '#7a5a34', 6: '#57666b' } },
   antenor: { piezas: [...CUERPO, ...cara('c', 'pelo', 'barba'), 'cinta', 'cinturon', 'fibulas', 'capa'], paleta: { 0: '#a87a5c', 1: '#cfc8bb', 2: '#2c456c', 3: '#7a2230', 4: '#6a4a2a', 6: '#4c4636', 9: '#c79a3e' }, limpio: true },
+  anticlo: { piezas: [...CUERPO, ...cara('e', 'pelo', 'barba'), 'cinturon', 'munequeras', 'grebas'], paleta: { 0: '#a9704f', 1: '#4a2c18', 2: '#7a2a1c', 4: '#4a2f1c', 5: '#74512c' } },
   helicaon: { piezas: [...CUERPO, ...cara('d', 'pelo'), 'cinturon', 'munequeras'], paleta: { 0: '#a87455', 1: '#2a1a10', 2: '#4a6484', 4: '#4a2f1c' } },
   cautivo: { piezas: [...CUERPO, ...cara('d', 'barba'), 'pelo_d'], paleta: { 0: '#a5714f', 1: '#1c120c', 2: '#6f3a28' }, otro: 'cautivoB' },
   cautivoB: { piezas: [...CUERPO, ...cara('e', 'pelo', 'barba')], paleta: { 0: '#8f5d40', 1: '#2a1a10', 2: '#7d4636' } },
