@@ -15,14 +15,14 @@ function siluetas() { // cuatro figuras: guerrero con lanza y casco, mujer con v
   en(3, () => { elip(0, 98, 9, 11); forma([[-14, 116], [0, 110], [14, 116], [13, 150], [17, 186], [-17, 186], [-13, 150]]); linea(8, [-6, 182], [-8, 246]); linea(8, [7, 182], [9, 246]); linea(6, [-13, 120], [-18, 158]); linea(6, [13, 120], [18, 158]); });
   const t = new THREE.CanvasTexture(c); t.anisotropy = 2; return TEX = t;
 }
-// sitios: [x, y, z] de cada una. u.uGana: cuántas hay (0-1) · u.uGrito: se agitan y alzan · u.uCerca: a qué distancia se deshacen
+// sitios: [x, y, z] de cada una. u.uGana: cuántas hay (0-1) · u.uGrito: se agitan y alzan · u.uCerca: a qué distancia se deshacen · u.uVa: adónde se ha movido la multitud entera
 export function multitud(sitios, op = {}) {
   const n = sitios.length, R = azar(op.sem || 901), g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1, 1, 5); g.index = p.index; g.setAttribute('position', p.attributes.position); g.setAttribute('uv', p.attributes.uv); const S = new Float32Array(n * 4), D = new Float32Array(n * 4); sitios.forEach(([x, y, z], i) => { S.set([x, y, z, R.entre(1.72, 2.06)], i * 4); D.set([Math.floor(R() * 3.6), R() * TAU, R(), R() < 0.5 ? -1 : 1], i * 4); }); g.setAttribute('aSit', new THREE.InstancedBufferAttribute(S, 4)); g.setAttribute('aDat', new THREE.InstancedBufferAttribute(D, 4)); g.instanceCount = n;
-  const u = conNiebla({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTiempo: uGlobal.uTiempo, uTex: { value: siluetas() }, uGana: { value: op.gana ?? 1 }, uGrito: { value: 0 }, uCerca: { value: op.cerca ?? 9 }, uColor: { value: new THREE.Color(...(op.color || [0.150, 0.200, 0.205])) } });
+  const u = conNiebla({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTiempo: uGlobal.uTiempo, uTex: { value: siluetas() }, uGana: { value: op.gana ?? 1 }, uGrito: { value: 0 }, uCerca: { value: op.cerca ?? 9 }, uVa: { value: new THREE.Vector3() }, uColor: { value: new THREE.Color(...(op.color || [0.150, 0.200, 0.205])) } });
   const m = new THREE.ShaderMaterial({ uniforms: u, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: `#include <common>
     #include <fog_pars_vertex>
-    attribute vec4 aSit,aDat; uniform float uTiempo,uGrito,uCerca,uGana; varying vec2 vU; varying float vA,vS; varying vec3 vP;
-    void main(){ vec3 c=aSit.xyz; float t=uTiempo*(.35+.25*aDat.z)+aDat.y; c.x+=sin(t)*.35; c.z+=cos(t*.8)*.30; c.y+=.05+.05*sin(t*2.1)+uGrito*.35*aDat.z; vec3 v=cameraPosition-c; v.y=0.; float d=length(v); vec3 r=normalize(vec3(v.z,0.,-v.x)); float h=aSit.w; vU=vec2((aDat.x+.5+(uv.x-.5)*aDat.w)*.25,uv.y); vec3 p=c+r*(position.x*h*.5+sin(uTiempo*(1.3+uGrito*5.)+aDat.y*3.+uv.y*3.)*.04*(1.+uGrito*2.)*(1.-uv.y))+vec3(0.,(position.y+.5)*h,0.);
+    attribute vec4 aSit,aDat; uniform float uTiempo,uGrito,uCerca,uGana; uniform vec3 uVa; varying vec2 vU; varying float vA,vS; varying vec3 vP;
+    void main(){ vec3 c=aSit.xyz+uVa; float t=uTiempo*(.35+.25*aDat.z)+aDat.y; c.x+=sin(t)*.35; c.z+=cos(t*.8)*.30; c.y+=.05+.05*sin(t*2.1)+uGrito*.35*aDat.z; vec3 v=cameraPosition-c; v.y=0.; float d=length(v); vec3 r=normalize(vec3(v.z,0.,-v.x)); float h=aSit.w; vU=vec2((aDat.x+.5+(uv.x-.5)*aDat.w)*.25,uv.y); vec3 p=c+r*(position.x*h*.5+sin(uTiempo*(1.3+uGrito*5.)+aDat.y*3.+uv.y*3.)*.04*(1.+uGrito*2.)*(1.-uv.y))+vec3(0.,(position.y+.5)*h,0.);
       vP=p; vS=aDat.y; vA=smoothstep(uCerca,uCerca+6.,d)*step(aDat.z,uGana); vec4 mvPosition=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
     }`, fragmentShader: `#include <common>

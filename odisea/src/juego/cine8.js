@@ -106,6 +106,14 @@ export function griterio(J, S) {
     { dur: 5.4, sale: 0.4, ini() { R.quita(); oculta(J, true); o = R.pon('odiseo', { x: 5, z: -2.6, g: -0.3, armas: 'e', pose: 'espada' }); this.l = luz(J, 4.0, y0 + 2.2, -4.6, 6, [0.36, 1.5, 0.62]); hud.dialogo([['Odiseo', 'A la nave. Y no mires atrás.', 3]]); }, paso(t, u) { this.l.f = 5 + 3 * Math.sin(t * 7) * Math.sin(t * 3.1); mira(J, desde(o, ...L3([-0.62, 1.50, 1.40], [-0.46, 1.56, 1.14], e01(u))), desde(o, 0, 1.58, 0), 34); mano(J.cam, t, 1.0); }, fin() { apaga(J, this.l); fin(); }, siempre: fin },
   ]);
 }
+// ------------------------------------------------------------------ de vuelta en la isla, antes del alba. Va dentro de la misión: no la desmonta
+export function tornan(J, S) {
+  const { son, hud } = J, R = reparto(J, S, true), fin = () => { R.quita(); varada(J); oculta(J, false); };
+  return pule([
+    { dur: 8.8, entra: 1.0, ini() { S.cielo('rosada'); turba(J, 0, 0, 0); son.estado('viaje'); son.bucle('mar', 0.5); son.bucle('viento', 0.3); hud.dialogo([['', 'La corriente del Océano los devolvió a la isla de Circe antes de que amaneciera.', 5.6]]); }, paso(t, u) { aflote(J, mezcla(7, 2, u), mezcla(112, 84, u), PI + 0.05, t * 0.7, true); mira(J, L3([17, NIVEL + 2.6, 76], [13, NIVEL + 2.2, 70], e01(u)), L3([5, NIVEL + 4.6, 104], [2, NIVEL + 4.0, 82], u), 44); mano(J.cam, t, 0.7); }, siempre: fin },
+    { dur: 6.2, sale: 0.8, ini() { varada(J); const o = this.o = R.pon('odiseo', { x: -4.4, z: 43.6, g: -PI / 2 + 0.1, armas: 't', pose: 'tea', alumbra: true }), e = R.pon('griegoB', { x: -2.6, z: 44.9, g: -PI / 2, pose: 'libre' }); camina(S, o, [[-9.0, 43.0]], 0.9); camina(S, e, [[-7.4, 44.4]], 0.85); hud.dialogo([['Odiseo', 'Nadie duerme todavía. Falta enterrar a uno.', 3.6]]); }, paso(t, u) { const y = S.suelo(-6, 43); mira(J, L3([-9.6, y + 1.5, 40.6], [-10.6, y + 1.55, 40.9], e01(u)), [this.o.p.x, y + 1.35, this.o.p.z], 42); mano(J.cam, t, 0.6); }, fin, siempre: fin },
+  ]);
+}
 // ------------------------------------------------------------------ un remo sobre la tumba, y una diosa en la playa
 export const TUMBA = { x: -12.5, z: 42.5 };
 export function amanece(J, S) {

@@ -30,6 +30,7 @@ export const DONES = [
   { id: 'aliento', n: 'Aliento largo', t: (k) => `Correr, esquivar y golpear cansa un ${k * 15}% menos` },
   { id: 'elixir', n: 'Elixir puro', t: (k) => (k > 2 ? 'Un trago devuelve toda la vida' : `Cada trago devuelve un ${[27, 55][k - 1]}% más de vida`) },
   { id: 'tropa', n: 'Tropa curtida', t: (k) => `Tus hombres aguantan un ${k * 25}% más` },
+  { id: 'aviso', n: 'El aviso de Tiresias', t: (k) => ['Un destello te dice de dónde viene el próximo golpe', 'El destello llega antes, y también avisa de las flechas', 'El destello llega con tiempo de sobra para parar el golpe'][k - 1] },
 ];
 export const TOPE = 3, AQUILES = 20;
 // d: la partida guardada. d.lau[n] = { r: lo mejor en cada reto, g: laureles de gloria }; d.don = { l: { piel: 2… }, t }
@@ -50,5 +51,5 @@ export class Laureles {
   // Al terminar un canto: apunta lo mejor de esta vez y de las anteriores, y dice cuántos laureles son nuevos
   termina(n, c) { const antes = this.canto(n), q = this.de(n), r = RETOS[n].map((x, i) => Math.max(q?.r?.[i] || 0, cuenta(n, x, c))); this.mem.laurel(n, { r, g: Math.max(q?.g || 0, deGloria(n, c.gloria)), p: q?.p || 0 }); return this.canto(n) - antes; }
   // Lo que cambia en el juego
-  get efecto() { const g = (id) => this.grado(id); return { piel: 1 - 0.12 * g('piel'), brazo: 1 + 0.12 * g('brazo'), furia: 1 / (1 - 0.15 * g('furia')), aliento: 1 - 0.15 * g('aliento'), elixir: [55, 70, 85, 100][g('elixir')], tropa: 1 / (1 + 0.25 * g('tropa')), aquiles: this.aquiles }; }
+  get efecto() { const g = (id) => this.grado(id); return { piel: 1 - 0.12 * g('piel'), brazo: 1 + 0.12 * g('brazo'), furia: 1 / (1 - 0.15 * g('furia')), aliento: 1 - 0.15 * g('aliento'), elixir: [55, 70, 85, 100][g('elixir')], tropa: 1 / (1 + 0.25 * g('tropa')), aviso: g('aviso'), aquiles: this.aquiles }; }
 }

@@ -4,13 +4,15 @@ import { Vientos } from './vientos.js';
 import { Brumas } from './brumas.js';
 import { Hoyo } from './hoyo.js';
 import { Sangre } from './sangre.js';
+import { Sisifo } from './sisifo.js';
+import { Gorgona } from './gorgona.js';
 import { dosRios, adivino, condenados, griterio, amanece } from './cine8.js';
 import { cerco } from '../mundo/erebo.js';
 import { roca } from '../mundo/ciudadela.js';
 import { limita, acerca } from '../nucleo/mates.js';
 
 const TITULO = { 34: ['La tierra sin sol', 'Canto octavo'], 35: ['El hoyo', 'Una espada y un codo de tierra'], 36: ['Los que dejaste en Troya', 'Dales de beber'], 37: ['La cuesta de Sísifo', 'El prado de los asfódelos'], 38: ['No mires atrás', 'La nave, al otro lado del bosque'] };
-const ETAPAS = { 34: Brumas, 35: Hoyo, 36: Sangre }, CIELO = { 34: 'cimeria', 35: 'erebo', 36: 'erebo', 37: 'asfodelo', 38: 'gorgona' }, ULTIMA = 38, ESCENA = { 35: dosRios, 36: adivino, 37: condenados, 38: griterio, 39: amanece };
+const ETAPAS = { 34: Brumas, 35: Hoyo, 36: Sangre, 37: Sisifo, 38: Gorgona }, CIELO = { 34: 'cimeria', 35: 'erebo', 36: 'erebo', 37: 'asfodelo', 38: 'gorgona' }, ULTIMA = 38, ESCENA = { 35: dosRios, 36: adivino, 37: condenados, 38: griterio, 39: amanece };
 // Cuánta gente hay entre la niebla en cada misión: al otro lado de los ríos, en el prado y entre los árboles
 const TURBA = { 34: [0, 0, 0.15], 35: [0.7, 0, 0.35], 36: [1, 0, 0.5], 37: [0.6, 1, 0.3], 38: [1, 1, 1] };
 
@@ -49,6 +51,8 @@ export class Muertos extends Vientos {
   sombras(n, x, z, op = {}, r0 = 10, r1 = 12.6) { const l = []; for (let i = 0; i < n; i++) { const [X, Z] = this.puesto(x, z, r0, r1, 7); l.push({ tipo: Math.random() < 0.5 ? 'sombraL' : 'sombraE', x: X, z: Z, g: Math.atan2(x - X, z - Z), clave: 's', estado: 'combate', ...op }); } const r = this.nace(l); for (const g of r) { g.estado = 'combate'; g.bl = this.J.jug; } return r; }
   // Un sitio del que se pueda venir: a tal distancia de un punto, con suelo y sin salir encima de Odiseo
   puesto(x, z, r0, r1, lejos = 8) { const { J } = this, { nav } = J, ju = J.jug.p; let m = null, mc = -1; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, r = r0 + Math.random() * (r1 - r0), k = nav.cerca(x + Math.sin(a) * r, z + Math.cos(a) * r, null, 2.5); if (k < 0) continue; const [X, Z] = nav.xz(k), d = Math.hypot(X - ju.x, Z - ju.z), c = Math.min(d, lejos + 4) + Math.random() * 3 - Math.abs(Math.hypot(X - x, Z - z) - r) * 0.6; if (d > lejos * 0.7 && c > mc) { mc = c; m = [X, Z]; } } return m || [x, z]; }
+  // Los párpados de siempre; y, si se mira atrás, la piedra
+  velo(c, w, h) { super.velo(c, w, h); this.et?.velo?.(c, w, h); }
   // La llama de la tea se coloca cuando los brazos ya están en su sitio
   trasBrazos() { this.et?.trasBrazos?.(); }
   paso(dt) { this.fogatas?.forEach((f) => f.paso(dt)); super.paso(dt); }

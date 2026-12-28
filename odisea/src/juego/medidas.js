@@ -11,6 +11,7 @@ export const FIGURA = {
   ojo(c) { c.lineWidth = 2; c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(0, -11, 11, 0); c.quadraticCurveTo(0, 11, -11, 0); c.stroke(); c.beginPath(); c.arc(0, 0, 3.6, 0, 7); c.fill(); },
   tea(c) { c.beginPath(); c.moveTo(0, -15); c.bezierCurveTo(7, -7, 7, -2, 4, 2); c.bezierCurveTo(3, 4, -3, 4, -4, 2); c.bezierCurveTo(-7, -2, -4, -6, 0, -15); c.fill(); c.fillRect(-3, 4, 6, 2.4); c.fillRect(-1.6, 6, 3.2, 9); },
   copa(c) { c.beginPath(); c.moveTo(-8, -9); c.lineTo(8, -9); c.bezierCurveTo(8, 0, 4, 3, 1.4, 4); c.lineTo(1.4, 9); c.lineTo(5, 11); c.lineTo(-5, 11); c.lineTo(-1.4, 9); c.lineTo(-1.4, 4); c.bezierCurveTo(-4, 3, -8, 0, -8, -9); c.fill(); },
+  almas(c) { for (const [x, y, k] of [[-7, 2, 0.8], [7, 2, 0.8], [0, 0, 1]]) { c.save(); c.translate(x, y); c.scale(k, k); c.beginPath(); c.moveTo(-6, 11); c.bezierCurveTo(-7, 2, -5, 0, -2.4, -1.4); c.bezierCurveTo(-5.4, -4, -4.4, -12, 0, -12); c.bezierCurveTo(4.4, -12, 5.4, -4, 2.4, -1.4); c.bezierCurveTo(5, 0, 7, 2, 6, 11); c.lineTo(3, 8); c.lineTo(0, 11); c.lineTo(-3, 8); c.closePath(); c.fill(); c.restore(); } },
   mano(c) { c.beginPath(); c.moveTo(-6, 10); c.lineTo(-6, 0); c.bezierCurveTo(-8, -6, -3, -10, -1, -9); c.lineTo(-0.8, -2); c.lineTo(0.8, -2); c.lineTo(1, -9); c.bezierCurveTo(3, -10, 8, -6, 6, 0); c.lineTo(6, 10); c.closePath(); c.fill(); },
 };
 const S = {}; // valores suavizados entre fotogramas
