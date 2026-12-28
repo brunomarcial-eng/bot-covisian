@@ -16,6 +16,8 @@ const deriva = (f, p, r, tope = 0.6) => { for (let i = 0; i < 2; i++) { const d 
 
 // ------------------------------------------------------------ Telépilo
 export const SALA6 = { x0: -9.5, x1: 9.5, z0: -78, z1: -50 }, FUENTE = { x: 27, z: -13 }, REPISA = { x: 13.2, z: 57.6, r: 4.9 }, OTERO = { x: 12.5, z: 37.5 }, AMARRE = { x: 5.6, z: 64.2 };
+// La despensa, pegada al muro del fondo: dos vigas, cuatro postes y cuatro poleas. z de las vigas, x de postes y poleas
+export const DESPENSA = { x0: -9.5, x1: 9.5, z0: -93, z1: -79.08 }, HUECO = { x: -3.6, w: 2.6, h: 4.9 }, PORTON = { z: -86.2, w: 3.4, h: 5.3 }, VIGAS = [-83.6, -88.8], POSTE_D = 7.0, POLEA = 2.5, ALTO_V = 6.75;
 export const SUBIDA = [[13.2, 57.4, 0.95], [18.6, 57.2, 2.7], [24.4, 54.2, 5.5], [27.0, 48.6, 8.2], [23.2, 43.4, 11.2], [16.5, 39.8, 14.2]];
 export const BORDE = [[12.5, 37.5], [6.4, 31], [4.6, 20], [4.4, 6], [4.6, -8], [4.0, -20], [2.5, -32]], CARROS = [[13.5, 38], [22, 29], [25, 14], [24, 0], [25.5, -12], [17, -27], [6, -37], [0.5, -47]];
 const subida = senda(SUBIDA), bahia = (x, z) => { const u = (x + 20.5) / 19.5, v = (z - 3) / 25.5, a = Math.atan2(v, u), e = (Math.hypot(u, v) / (1 + 0.045 * Math.sin(a * 5 + 1) + 0.03 * Math.sin(a * 9)) - 1) * 21, c = boca(x, z); return e < c - 5 ? e : c < e - 5 ? c : (() => { const h = Math.max(0, 5 - Math.abs(e - c)) / 5; return Math.min(e, c) - h * h * 1.25; })(); }, boca = cap(-14.5, 22, -9.5, 62, 5.2);
@@ -23,13 +25,14 @@ const orilla = (x) => 50.5 + 2.2 * Math.sin(x * 0.075 + 1) + 1.4 * Math.sin(x * 
 // Metros tierra adentro (negativo: agua)
 export const tierra = (x, z) => { const [d] = subida(x, z); return Math.max(Math.min(bahia(x, z), orilla(x) - z), 2.5 - d, REPISA.r + 0.6 - Math.hypot(x - REPISA.x, z - REPISA.z)); };
 const llano = (x, z) => { const pl = suave(20, 8, Math.max(Math.abs(x - 2) - 6, Math.abs(z + 52) - 20)); return mezcla(14.4 + 1.6 * suave(20, -30, z) + 0.75 * (vn(x * 0.075, z * 0.075) - 0.5) * 2 + 0.35 * Math.sin(x * 0.23 + z * 0.11), PLAZA, pl); };
-const FUERA = [dis(REPISA.x, REPISA.z, REPISA.r - 0.5), ...tira(SUBIDA, 1.5), dis(OTERO.x, OTERO.z, 6.6), ...tira(BORDE, 3.7), ...tira([[25, -14], [21.5, -20.5], [17, -27], [11, -32.6], [6, -37]], 3.6), caja(9, 34, -24, 33), caja(4, 14, 14, 34), dis(2, -37, 11.5), caja(-7, 14, -42, -30), caja(-2.3, 2.3, -52, -44), caja(SALA6.x0, SALA6.x1, SALA6.z0, SALA6.z1)];
+const FUERA = [dis(REPISA.x, REPISA.z, REPISA.r - 0.5), ...tira(SUBIDA, 1.5), dis(OTERO.x, OTERO.z, 6.6), ...tira(BORDE, 3.7), ...tira([[25, -14], [21.5, -20.5], [17, -27], [11, -32.6], [6, -37]], 3.6), caja(9, 34, -24, 33), caja(4, 14, 14, 34), dis(2, -37, 11.5), caja(-7, 14, -42, -30), caja(-2.3, 2.3, -52, -44), caja(SALA6.x0, SALA6.x1, SALA6.z0, SALA6.z1), caja(DESPENSA.x0, DESPENSA.x1, DESPENSA.z0, DESPENSA.z1), caja(HUECO.x - HUECO.w / 2, HUECO.x + HUECO.w / 2, -81, -76), caja(8, 14.5, PORTON.z - PORTON.w / 2, PORTON.z + PORTON.w / 2)], TRAS = caja(-12, 15, -95, -78);
 export const fueraP = (x, z) => Math.max(minimo(FUERA, x, z), 0.9 - tierra(x, z));
 const cam = tira(CARROS, 0), cam2 = tira(BORDE, 0); export const aCamino = (x, z) => Math.min(minimo(cam, x, z), minimo(cam2, x, z) + 0.9);
 // El suelo sin cortarlo en el agua: lo usa quien dibuja el acantilado
 export function relieveP(x, z, ag = tierra(x, z)) {
   const L = subida(x, z), dS = L[0], hS = L[1]; let h = llano(x, z); if (z < 60) { const ax = Math.max(0, Math.abs(x - 5) - 34), nz = Math.max(0, -84 - z), l = Math.hypot(ax, nz); h += suave(0, 34, l) * (2 + 15 * monte(x + 40, z)) + suave(30, 120, l) * 34 * monte(x * 0.7 + 90, z * 0.7); const f = fueraP(x, z); if (f > 0.3) h += suave(0.3, 6, f) * 1.5 * vn(x * 0.16 + 4, z * 0.16) * suave(1, 5, ag); }
   if (z > 36) { const dr = Math.hypot(x - REPISA.x, z - REPISA.z) - REPISA.r, k = suave(1.7, 3.6, dS), q = suave(0.2, 2.2, dr); h = mezcla(hS, h, k); h = mezcla(0.95 + 0.06 * Math.sin(x * 2 + z), h, dS < 1.8 ? 1 : q); }
+  if (z < -72) { const q = TRAS(x, z); if (q < 6) h = mezcla(PLAZA - 0.02, h, suave(0.6, 6, q)); }
   return h;
 }
 export const alturaP = (x, z) => { const ag = tierra(x, z); return ag > 1.1 ? relieveP(x, z, ag) : ag < -1.6 ? -6 : mezcla(-6, relieveP(x, z, ag), suave(-1.6, 1.1, ag)); };

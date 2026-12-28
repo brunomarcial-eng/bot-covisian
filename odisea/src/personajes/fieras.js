@@ -4,7 +4,7 @@ import { despliega, materialBestia, suave, TAU } from './bestia.js';
 import { Cuadrupedo } from './rebano.js';
 const G = {}; // nombre → { geos, huesos }
 const pide = async (n, y, r) => { if (G[n]) return; const d = await import(`../datos/${n}.js`); G[n] = { h: d.HUESOS, o: d.OJO, g: await despliega(d.MALLA, d.BIN, y, r) }; };
-const TALLA = { lobo: [0.5, 1.1], leon: [0.5, 1.15], ciervo: [0.8, 1.5], vaca: [0.75, 1.5] };
+const TALLA = { lobo: [0.5, 1.1], leon: [0.5, 1.15], ciervo: [0.8, 1.5], vaca: [0.75, 1.5], rata: [0.55, 1.0] };
 export const cargaFieras = (l = ['lobo', 'leon', 'ciervo']) => Promise.all(l.map((n) => pide(n, ...TALLA[n])));
 
 // Pelo en tres tonos: vCol.g va del oscuro del lomo (0) al propio (0,5) y al claro del vientre (1)
@@ -39,6 +39,14 @@ class Fiera extends Cuadrupedo {
 export class Lobo extends Fiera {
   constructor(tam = 1.12, capa = 0) { super(G.lobo.g, G.lobo.h, pelaje('fiera', { ...LOBOS[capa % LOBOS.length], iri: '#c4872a', ojo: G.lobo.o, mira: [0.62, 0.05, 0.78], pup: 0.38 }), 0.5, 1.15); this.monta(tam, FL); }
   cola(t, mov, os, kg, w) { const m = this.manso || 0; this.hueso(5, -0.50 * mov * kg - 0.15 * mov + 0.10 * Math.sin(w) * kg - (this.accion ? 0.35 : 0) + 0.15 * this.ore, 0.10 * Math.sin(t * 2.2) * os + 0.35 * m * Math.sin(t * 8), 0); this.hueso(6, -0.25 * mov + 0.15 * Math.sin(w - 1) * kg, 0.14 * Math.sin(t * 2.2 - 1) + 0.35 * m * Math.sin(t * 8 - 0.8), 0); }
+}
+// ---------------------------------------------------------------- la rata de la despensa: corre pegada al suelo y arrastra la cola
+const RATAS = [{ man: '#5b4c3e', osc: '#16120f', cla: '#b08573' }, { man: '#6b5a45', osc: '#221a13', cla: '#b98f7b' }, { man: '#4a433c', osc: '#0e0c0b', cla: '#9f7a6c' }];
+const FT = { gal: [3.0, 4.4], zanca: 0.30, cabeceo: 0.09, lomo: 0.22, resp: 0.0050, fr: 5.6, echa: 0.06, agazapa: 0.105, tumba: 0.165, baja: 0.55, hombro: 0.50, cadera: 0.55, muerde: 0.62, dura: { muerde: 0.52, salta: 0.78, grune: 0.9, sacude: 0.7, yergue: 1.8, herido: 0.40 } };
+export class Rata extends Fiera {
+  constructor(tam = 0.8, capa = 0) { super(G.rata.g, G.rata.h, pelaje('fiera', { ...RATAS[capa % RATAS.length], cri: '#2a1d16', iri: '#1c0806', ojo: G.rata.o, mira: [0.80, 0.18, 0.57], pup: 0.80, veta: 0.42, pata: 0.24 }), 0.55, 1.0); this.monta(tam, FT); }
+  gesto(n, u, G) { if (n === 'yergue') { const b = suave(0, 0.2, u) * suave(1, 0.84, u); G.alz = -0.62 * b; G.sub = 0.13 * b; G.cab = 0.30 * b + 0.10 * Math.sin(u * 60) * b; G.yd = 0.30 * b; G.zd = 0.02 * b; G.gir = 0.3 * Math.sin(u * 9) * b; } else super.gesto(n, u, G); }
+  cola(t, mov, os, kg, w) { const k = this.accion ? 1 : 0; this.hueso(5, 0.05 * Math.sin(w) * mov - 0.16 * kg, 0.22 * Math.sin(t * 1.3) * os + 0.16 * Math.sin(w) * mov + 0.2 * k * Math.sin(t * 12), 0); this.hueso(6, -0.10 * kg, 0.40 * Math.sin(t * 1.3 - 1.2) * os + 0.30 * Math.sin(w - 1.2) * mov + 0.3 * k * Math.sin(t * 12 - 1), 0); }
 }
 // ---------------------------------------------------------------- león
 const LEONES = [{ man: '#b07f45', osc: '#3d2412', cla: '#dcc190', cri: '#9a6432' }, { man: '#a5774a', osc: '#2e1c11', cla: '#d3b88c', cri: '#553724' }, { man: '#bb8e55', osc: '#4b2f18', cla: '#e4cda0', cri: '#b17a3e' }];

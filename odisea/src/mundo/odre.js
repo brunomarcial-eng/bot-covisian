@@ -14,16 +14,17 @@ import { nave, jarcia, remos, cascoCol, seco } from './nave.js';
 import { pintaTexturas } from '../graficos/texturas.js';
 import { uMundo, materialMundo, materialTerreno } from '../graficos/materiales.js';
 import { vn } from './antro.js';
-import { XE, XM, NIVEL, SALA6, AMARRE, AMARRE_E, PLAZA, zona, altura, alturaP, fueraP, aCamino, tierra, limite, baseP, baseE, baseM, libre } from './telepilo.js';
+import { XE, XM, NIVEL, SALA6, DESPENSA, AMARRE, AMARRE_E, PLAZA, zona, altura, alturaP, fueraP, aCamino, tierra, limite, baseP, baseE, baseM, libre } from './telepilo.js';
 import { levantaEolia } from './eolia.js';
 import { levantaAltaMar } from './altamar.js';
 import { levantaPuerto } from './puerto.js';
+import { levantaDespensa } from './despensa.js';
 
 const mudo = { caja() {} }, CAL = [0.92, 0.90, 0.84];
 const COSTA_P = 'max(max((1.-length((vP.xz-vec2(-20.5,3.))/vec2(19.5,25.5)))*21.,5.2-length(vP.xz-vec2(-14.5,22.)-vec2(5.,40.)*clamp(dot(vP.xz-vec2(-14.5,22.),vec2(5.,40.))/1625.,0.,1.))),vP.z-(50.5+2.2*sin(vP.x*.075+1.)+1.4*sin(vP.x*.21+.4)+7.*smoothstep(40.,120.,abs(vP.x))))';
 export async function creaOdre(M0, renderer, cal, avisa) {
   const pausa = () => new Promise((r) => setTimeout(r)), { tex, cielo, fuego, escena, ceniza } = M0; avisa(0.05, 'Rumbo a la isla que flota'); await pausa();
-  const campo = pintaTexturas(renderer, cal.tex, true), mats = { ...M0.mats, roca: materialMundo(campo.roca), cana: materialMundo(campo.cana), hierba: materialMundo(campo.hierba), terreno: materialTerreno(tex.tierra, campo.hierba, tex.arena, campo.roca) }; if (!cielo.entornos.eolia) cielo.prepara(['eolia', 'nocturna', 'lamo', 'galerna', 'egeo', 'aurora']);
+  const campo = pintaTexturas(renderer, cal.tex, true), mats = { ...M0.mats, queso: materialMundo(pintaTexturas(renderer, cal.tex / 2, 'queso').queso), roca: materialMundo(campo.roca), cana: materialMundo(campo.cana), hierba: materialMundo(campo.hierba), terreno: materialTerreno(tex.tierra, campo.hierba, tex.arena, campo.roca) }; if (!cielo.entornos.eolia) cielo.prepara(['eolia', 'nocturna', 'lamo', 'galerna', 'egeo', 'aurora']);
   const col = new Colisiones(4), horno = new Horno(col), raiz = new THREE.Group(), T = { antorchas: [], escalas: [], ventanas: [], telas: [], paja: [], refugios: [], zonas: {} }, mallas = []; raiz.name = 'odre'; col.altura = altura; col.limite = limite; libre.pasillo = 0; libre.borde = true;
   horno.bajo = (x, y, z) => (x > 750 ? y < 13 : x < -750 ? true : y < alturaP(x, z) + 4);
   const cuelga = (geos, padre) => { for (const [k, g] of Object.entries(geos)) { const m = new THREE.Mesh(g, mats[k]); m.castShadow = m.receiveShadow = true; m.name = k; padre.add(m); mallas.push(m); } return padre; };
@@ -32,7 +33,7 @@ export async function creaOdre(M0, renderer, cal, avisa) {
   // Cada sitio se queda con sus propios fuegos
   const fuegos = {}, conFuegos = (n, f) => { const a = T.antorchas.length, r = f(); fuegos[n] = T.antorchas.slice(a); return r; };
   const P = sitio(606), E = sitio(616), O = sitio(626); T.util = P.Z;
-  const puerto = conFuegos('puerto', () => levantaPuerto({ ...P, T, horno, col })); avisa(0.14, 'Levantando el muro de bronce'); await pausa();
+  const puerto = conFuegos('puerto', () => { const q = levantaPuerto({ ...P, T, horno, col }); q.despensa = levantaDespensa({ ...P, T, horno, col, paño: q.paño, pieza: (...a) => pieza(P.g, ...a) }); return q; }); avisa(0.14, 'Levantando el muro de bronce'); await pausa();
   const eolia = conFuegos('eolia', () => levantaEolia({ ...E, T, horno, col })), alta = conFuegos('mar', () => levantaAltaMar({ ...O, raiz: O.g, mats, mallas, col, tex }));
   // la nave de Odiseo en cada amarradero
   const barcas = [], nao = (padre, x, z, giro) => { const n = new THREE.Group(); for (const [f, nom] of [[nave, 'casco'], [jarcia, 'velas'], [remos, 'remos']]) { const q = new Constructor(mudo), s = new THREE.Group(); q.sub = nom === 'casco' ? 1 : undefined; if (nom !== 'casco') delete q.sub; f(q); for (const [k, ge] of Object.entries(q.termina())) { const m = new THREE.Mesh(ge, mats[k]); m.castShadow = m.receiveShadow = true; m.name = k; s.add(m); if (nom === 'casco') mallas.push(m); } n[nom] = s; n.add(s); } const y = NIVEL - 0.62; n.position.set(x, y, z); n.rotation.set(0, giro, 0, 'YXZ'); n.add(seco(NIVEL)); padre.add(n); const b = { g: n, x, y, z, giro, col: [] }; barcas.push(b); return b; };
@@ -52,8 +53,8 @@ export async function creaOdre(M0, renderer, cal, avisa) {
   // Las peñas que arrojan los lestrigones
   const penas = Array.from({ length: 9 }, (_, i) => { const g = pieza(P.g, 0, -50, 0, (q) => roca(q, 'roca', 0, 0, 0, 0.78, { hunde: 0, grano: 0.5, tinte: CAL, sem: i % 3 })), som = new THREE.Mesh(new THREE.CircleGeometry(1.9, 40), new THREE.MeshBasicMaterial({ color: 0x140a06, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); som.rotation.x = -Math.PI / 2; som.renderOrder = 2; som.visible = false; g.visible = false; g.rotation.y = i; P.g.add(som); const mat = new THREE.MeshStandardMaterial({ map: campo.roca.color, normalMap: campo.roca.normal, roughness: 0.95, emissive: 0x3a2f26, emissiveMap: campo.roca.color }); g.traverse((o) => { if (o.isMesh) o.material = mat; }); return { g, som, mat, usa: false }; });
   const { x0, x1, z0, z1 } = SALA6, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2 + 0.5, hz = (z1 - z0) / 2 + 0.5;
-  const M = { ...M0, n: 6, penas, llamas: fuegos.puerto, fuegos, raiz, col, horno, T, mallas, hojas: [], barcas, propia, deEolo, puerto, eolia, alta, flota, faroles: [], bases: (x, z) => (x > 750 ? baseE(x - XE, z) : x < -750 ? baseM(x - XM, z) : baseP(x, z)), pisa: (p, c) => (p.x < -750 ? 'madera' : p.x > 750 ? 'piedra' : c ? (c.mat === 'madera' ? 'madera' : c.mat === 'paja' ? 'tierra' : 'piedra') : p.z < z1 && Math.abs(p.x) < hx ? 'piedra' : 'tierra'), mojado: (p) => p.y < NIVEL, mar: agua, matojos: matas, arboles: follaje, altura, nivelMar: NIVEL, cielo, fuego, ceniza, tex, campo, uHorno: uMundo.uHorno, cueva: [cx, cz, -hx, -hz], adentro: null, rompibles: [], rompe: () => false,
-    interior: (p) => (Math.abs(p.x) > hx || p.y > PLAZA + 14 ? 0 : suave(z1 + 2.5, z1 - 5, p.z) * suave(z0 - 1, z0, p.z)) };
+  const M = { ...M0, n: 6, penas, llamas: fuegos.puerto, fuegos, raiz, col, horno, T, mallas, hojas: [], barcas, propia, deEolo, puerto, eolia, alta, flota, faroles: [], bases: (x, z) => (x > 750 ? baseE(x - XE, z) : x < -750 ? baseM(x - XM, z) : baseP(x, z)), pisa: (p, c) => (p.x < -750 ? 'madera' : p.x > 750 ? 'piedra' : c ? (c.mat === 'madera' ? 'madera' : c.mat === 'paja' ? 'tierra' : 'piedra') : p.z < z1 && p.z > DESPENSA.z0 && Math.abs(p.x) < hx ? 'piedra' : 'tierra'), mojado: (p) => p.y < NIVEL, mar: agua, matojos: matas, arboles: follaje, altura, nivelMar: NIVEL, cielo, fuego, ceniza, tex, campo, uHorno: uMundo.uHorno, cueva: [cx, (z1 + DESPENSA.z0) / 2, -hx, -(z1 - DESPENSA.z0) / 2 - 0.5], adentro: null, rompibles: [], rompe: () => false,
+    interior: (p) => (Math.abs(p.x) > hx || p.y > PLAZA + 14 ? 0 : suave(z1 + 2.5, z1 - 5, p.z) * suave(DESPENSA.z0 - 1, DESPENSA.z0, p.z)), pieza };
   // Pasar de un sitio a otro: se enciende el suyo y se apagan los demás
   M.sitios = { puerto: { g: P.g, mar: agua }, eolia: { g: E.g, mar: aguaE }, mar: { g: O.g, mar: alta.oceano.m } }; M.sitio = null; M.en = zona;
   M.aSitio = (n) => { if (M.sitio === n) return false; M.sitio = n; for (const [k, s] of Object.entries(M.sitios)) s.g.visible = k === n; M.mar = M.sitios[n].mar; cielo.mar = M.mar; flota.visible = n === 'puerto'; M.llamas = fuegos[n]; fuego.pon(M.llamas); if (cielo.actual) cielo.aplica(cielo.actual); return true; };
