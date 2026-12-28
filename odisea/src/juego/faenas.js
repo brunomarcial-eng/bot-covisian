@@ -164,6 +164,12 @@ const FAENAS = {
     m.pon(1, c, e, [1, -0.6, -0.25]); m.gesto[1] = mj > 0.5 ? 'cerrada' : 'abierta'; m.dobla[1] = mezcla(0.42, 1.05, mj);
   },
   // Ahogar una llama con un paño mojado
+  // Amasar la cera entre las palmas: ruedan una contra otra y la bola gira en medio. f.bola: dónde está, en el mundo
+  amasa(m, f, p, t, fin) { const e = suave(0, 0.35, t) * (1 - suave(0, 0.9, fin)), a = t * 7.5, x = 0.020 * Math.sin(a), y = 0.026 * Math.cos(a), c = [0.012, mezcla(-0.46, -0.150, e), mezcla(0.32, 0.42, e)]; m.pon(0, [c[0] - 0.050 + x * 0.4, c[1] - y, c[2] + x], uni([-0.10, 0.62, 0.78]), [-1, -0.7, 0]); m.pon(1, [c[0] + 0.050 + x * 0.4, c[1] + y, c[2] - x], uni([0.10, 0.62, 0.78]), [1, -0.7, 0]); m.gesto[0] = m.gesto[1] = 'cerrada'; m.dobla[0] = m.dobla[1] = 0.25; f.bola = m.mundo(c, f.bola || {}); f.gira = a; },
+  // Taponar los oídos de otro: las dos manos a los lados de la cabeza, y los pulgares aprietan. f.punto(s): su oído de ese lado (-1, el que queda a la izquierda)
+  tapa(m, f, p, t, fin) { const e = suave(0, 0.45, t) * (1 - suave(0, 0.9, fin)), q = 0.006 * Math.sin(t * 11) * e; for (const [i, l] of [[0, -1], [1, 1]]) { const w = m.ojo(f.punto(l), 0.62, 0.36); m.pon(i, [mezcla(l * 0.27, w[0] + l * (0.030 + q), e), mezcla(-0.44, w[1] - 0.012, e), mezcla(0.30, w[2] - 0.045, e)], uni([-l * 0.55, 0.55, 0.62]), [l, -0.55, -0.15]); m.gesto[i] = 'cerrada'; m.dobla[i] = 0.55 * e; } },
+  // Atado: los brazos atrás, contra el palo; a veces, un tirón
+  atado(m, f, p, t) { const q = f.tira?.() || 0; for (const [i, l] of [[0, -1], [1, 1]]) { m.pon(i, [l * (0.30 - 0.03 * q), -0.60 + 0.05 * q + 0.004 * Math.sin(t * 19) * q, -0.10], uni([0, 0.3, 1]), [l, -0.6, -0.4]); m.gesto[i] = 'puno'; } },
   sofoca(m, f, p, t, fin) { const c = m.ojo(f.punto(), 0.52, 0.42), u = suave(0, 0.26, t) * (1 - suave(0, 0.9, fin)), ap = suave(0.24, 0.42, t), g = [mezcla(0.26, c[0], u), mezcla(-0.42, c[1] + 0.02 - 0.035 * ap, u), mezcla(0.30, c[2] - 0.02 + 0.02 * ap, u)]; m.pon(1, mas(g, [0.035, -0.035, -0.03]), uni([-0.88, 0.42, -0.05]), [1, -0.7, -0.15]); m.gesto[1] = 'abierta'; m.dobla[1] = 0.80; m.prop.pano = { c: g, o: uni([0.12, 0.35, -1]) }; },
 };
 // Avance a tirones: n empujones seguidos con su respiro
