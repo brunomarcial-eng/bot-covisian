@@ -28,7 +28,7 @@ class Victima extends Res {
 
 export class Brumas extends Etapa {
   constructor(S) { super(S); this.llama = 1; this.alza = 0; this.hechos = new Set(); this.cuerda = true; this.tCaptura = 0; }
-  donde(h, p) { if (h?.i) { const [x, z] = FUEGOS[h.i - 1]; return [x + (h.i === 3 ? -2.2 : 2.4), z - 1.2, 3.0]; } return [0.6, 43.6, 3.24]; }
+  donde(h, p) { if (h?.i) { const [x, z] = FUEGOS[h.i - 1]; return [x + (h.i === 3 ? -2.2 : 2.4), z - 1.2, 3.0]; } return [1.6, 40.0, 3.6]; }
   ini(h) {
     const { J, S } = this, ju = this.ju, p = ju.p, i = this.i = h?.i || 0; ju.escudo = false; ju.tea = true; this.fu = FUEGOS.map(([x, z], k) => S.hoguera(x, z, k < i)); S.hombres(p.x, p.z + 0.4, ju.g); J.tropa.ordena({ tipo: 'sigue' });
     const g = ju.g, a = [p.x - Math.sin(g) * 2.2 + 0.4, p.z - Math.cos(g) * 2.2]; this.res = this.mia(new Victima(J, { x: a[0], z: a[1], g, tam: 1.12, capa: 4 })); this.cabo = this.mia(new Cabo(J.M.escena, J.M.tex, 0.017, 12)); this.F = { x: p.x, y: p.y + 1.4, z: p.z, tam: 0.15, halo: 0.55, tipo: 'mano', luz: { on: true }, enc: 1 }; J.M.fuego.lista.push(this.F); J.M.fuego.refresca(); this.L = { x: p.x, y: p.y + 1.6, z: p.z, f: 6, on: true, dia: true }; J.lucesDin.push(this.L); this.presa = this.res; this.arde(0);
