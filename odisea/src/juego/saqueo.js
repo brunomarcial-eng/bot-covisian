@@ -4,6 +4,7 @@ import * as THREE from '../../vendor/three.min.js';
 import { Figurante } from './figurante.js';
 import { CarroGuerra, CAMPO } from './carros.js';
 import { Batalla } from './batalla.js';
+import { Retirada } from './retirada.js';
 import { desembarco, maron, banquete, llegaEufemo, laLoma, zarpan } from './cine3.js';
 import { limita, mezcla, suave, acerca } from '../nucleo/mates.js';
 import { TERRAZA } from '../mundo/ismaro.js';
@@ -24,7 +25,7 @@ export class Saqueo extends Batalla {
 
   // ------------------------------------------------------------ el decorado
   entra(mom = 'egeo') { const { J } = this, { M } = J; J.batalla = true; document.body.classList.add('batalla'); J.dentro = false; J.adentro = null; this.cielo(mom); M.ceniza.meta = 0; M.fuego.espeso(false); J.fx.dia = true; J.jug.escudo = true; M.flota.visible = true; }
-  sale() { const { J } = this; this.haces(false); J.batalla = false; this.fase = 0; this.etJefe = 0; document.body.classList.remove('batalla'); J.tropa?.vacia(); J.ordenes?.limpia(); this.quitaCarros(); this.apagaNaves(); J.fx.dia = false; J.jug.escudo = false; }
+  sale() { const { J } = this; this.haces(false); this.ret?.quita(); J.batalla = false; this.fase = 0; this.etJefe = 0; document.body.classList.remove('batalla'); J.tropa?.vacia(); J.ordenes?.limpia(); this.quitaCarros(); this.apagaNaves(); J.fx.dia = false; J.jug.escudo = false; }
   quitaCarros() { for (const c of this.J.carros) c.quita(); this.J.carros.length = 0; }
   luces(l) { const { J } = this; J.horno.varias(J.M.T.antorchas.map((a) => [a.luz, l.includes(a)])); }
   puerta(a) { this.aP = a; for (const h of this.J.M.hojas) { h.g.rotation.y = -h.s * a; h.col.activa = a < 0.35; } }
@@ -52,13 +53,13 @@ export class Saqueo extends Batalla {
     const { J } = this, { M } = J, ju = J.jug, T = J.tropa, h = seguido ? null : J.hitoDe(f), p = h?.p || 0; this.fase = f; this.g.fase = f; this.t = 0; this.paso_ = 0; this.g.usables = []; this.emp = 0; this.mas = 0; this.arrima = 0; this.tFle = 0; this.tTx = 0; this.etJefe = f === 12 ? h?.et || 0 : 0;
     if (!seguido) {
       this.decora(f, h); T.vacia(); T.bronce = f > 10 ? 1.2 : 1; J.ordenes.limpia(); const v = J.arma0; ju.nuevo(); if (v) ju.arma = v; ju.escudo = true; ju.vino = f > 10 ? 4 : 3; ju.flechas = f > 9 ? 18 : 14; J.repone(h); T.tope = J.cal.rango < 1 ? 5 : 6;
-      const [x, z] = h?.en || { 9: [0.8, 30.5], 10: [0.4, -23.4], 11: [0.6, 29.5], 12: [0.4, 19.5], 13: [0.6, 14.5] }[f], y = this.suelo(x, z); ju.coloca(x, y, z, PI); T.refuerza(x, z + 2.4); if (f > 10 || h?.libres) this.sumaLibres(x, z + 3); T.coloca(x, z, PI); this.isla = J.nav.isla(x, z); this.zNav = M.ariete.z;
+      const [x, z] = h?.en || { 9: [0.8, 30.5], 10: [0.4, -23.4], 11: [0.6, 29.5], 12: [0.4, 19.5], 13: [0.6, 14.5] }[f], y = this.suelo(x, z); ju.coloca(x, y, z, h?.g ?? PI); T.refuerza(x, z + 2.4); if (f > 10 || h?.libres) this.sumaLibres(x, z + 3); T.coloca(x, z, PI); this.isla = J.nav.isla(x, z); this.zNav = M.ariete.z;
     }
     if (!h) J.punto(f); J.ambiente(); this['ini' + f](h, p); this.interactua(); this.texto(); J.son.estado('combate');
   }
   // Puerta, ariete, naves, almacenes y luces como tocan al empezar la fase, o en el hito al que se vuelve
   decora(f, h = null) {
-    const { J } = this, { M } = J, p = h?.p || 0, roto = f > 9 || p > 2, L = f > 10 ? [0, 0, 0] : h?.l || [1, 1, 1]; this.fase = f; this.entra(CIELO[f]); this.quitaCarros(); this.isla = 0; this.apagaNaves(); this.puerta(roto ? 1.5 : 0); this.zNav = undefined; this.ariete(f > 10 ? -15.3 : roto ? FIN_ARIETE : p > 1 ? PUERTA : h?.z ?? 12, false, f > 10 ? -9 : 0); /* al alba está arrimado a la muralla: por la puerta salen los carros */ M.ariete.tronco.position.z = 0; M.ariete.v = 0; this.corral(f > 10 || h?.libres ? 1 : 0); M.lotes.forEach((l, i) => { l.g.position.set(l.x, l.y, l.z); l.g.visible = l.col.activa = l.on = !!L[i]; }); this.haces(f === 11 || f === 12); this.tEn = 0; this.nEn = 0; this.luces(f === 11 ? [M.T.zonas.fogata] : f === 10 ? [M.T.zonas.altar] : []);
+    const { J } = this, { M } = J, p = h?.p || 0, roto = f > 9 || p > 2, L = f > 10 ? [0, 0, 0] : h?.l || [1, 1, 1]; this.fase = f; this.entra(CIELO[f]); this.quitaCarros(); this.isla = 0; this.apagaNaves(); this.puerta(roto ? 1.5 : 0); this.zNav = undefined; this.ariete(f > 10 ? -15.3 : roto ? FIN_ARIETE : p > 1 ? PUERTA : h?.z ?? 12, false, f > 10 ? -9 : 0); /* al alba está arrimado a la muralla: por la puerta salen los carros */ M.ariete.tronco.position.z = 0; M.ariete.v = 0; this.corral(f > 10 || h?.libres ? 1 : 0); M.lotes.forEach((l, i) => { l.g.position.set(l.x, l.y, l.z); l.g.visible = l.col.activa = l.on = !!L[i]; }); this.haces(f > 10); this.ret?.quita(); this.tEn = 0; this.nEn = 0; this.luces(f === 11 || f === 13 ? [M.T.zonas.fogata] : f === 10 ? [M.T.zonas.altar] : []);
     J.nav.repasa(-13, 4, -23, 17); J.nav.repasa(17, 20, -31, -26); for (const l of M.lotes) J.nav.repasa(l.x - 2, l.x + 2, l.z - 2, l.z + 2);
   }
   sumaLibres(x, z) { const n = this.baja(1, 2); for (let i = 0; i < n; i++) this.J.tropa.recluta('liberado', x + i * 1.2 - 0.6, z); }
@@ -145,16 +146,11 @@ export class Saqueo extends Batalla {
   alMar() { const { J } = this; J.ent.enJuego = false; J.cine.empieza(laLoma(J, this), () => { J.guion.borra(); this.prepara(13); J.hud.rotulo(...TITULO[13], 3.8); J.entraJuego(); }); }
 
   // --- 5. al mar: ya no se gana, se escapa
-  ini13(h, p) { const { J } = this; this.tN = 1; this.paso_ = p; this.emp = h?.emp || 0; this.mia = [1, 0, 2].map((i) => this.naves[i]).find((n) => !n.perdida) || this.naves[1]; this.ejercito(); if (this.emp) this.nave(this.mia, this.emp); J.cuenta.huye = true; if (p) return; J.hud.dialogo([['Odiseo', '¡A la playa! ¡No os paréis a pelear!', 2.6]]); this.cuerno(-10, -14, 0.7); this.cuerno(12, -14, 0.8); }
-  // El grueso baja en orden por el llano; no se combate con él, empuja
-  ejercito() { const { J } = this, n = this.baja(8, J.cal.rango > 1 ? 18 : 13); for (let i = 0; i < n; i++) { const x = -19 + 38 * i / (n - 1), z = -15.5 - (i % 2) * 2.2; const f = new Figurante(J, i % 3 === 1 ? 'ciconE' : i % 4 === 2 ? 'ciconB' : 'cicon', { x, y: this.y(x, z), z, g: 0, pose: 'lanza', armas: i % 3 === 1 ? 'em' : 'lm', lejos: true, detalle: false, sombra: false, control: (q) => { q.vz = q.p.z < 13 + (i % 2) * -2 ? 0.62 : 0; q.p.y = this.y(q.p.x, q.p.z); } }); f.fondo = true; } }
-  paso13(dt) {
-    const { J } = this, ju = J.jug, T = J.tropa, n = this.mia, O = T.orden; const tope = this.paso_ === 0 ? this.baja(3, 4) : this.baja(4, 6); if (this.paso_ < 3 && (this.tN -= dt) <= 0 && this.vivos() < tope) { this.tN = this.paso_ === 1 ? 3.6 : 4.4; const x = (Math.random() - 0.5) * 38, t = ['ciconL', 'ciconE', 'ciconL', 'ciconV', 'ciconE'][Math.floor(Math.random() * 5)], z = Math.max(-8, Math.min(ju.p.z - 24, 14)); this.nace([{ tipo: t, x, z, clave: 'h' }]); }
-    if (this.paso_ === 0 && ju.p.z > 37) { this.paso_ = 1; this.t = 0; J.logra({ p: 1, n: 'junto a la nave', en: [0.6, 36] }); J.hud.subtitulo('Odiseo', '¡Empujad! ¡Todos a la popa!', 2.4); J.hud.pista('bota'); this.interactua(); this.texto(); }
-    if (O.movil === n) { O.z = n.b.g.position.z - L2 - 0.85; O.x = n.x; O.y = this.y(n.x, O.z); const q = J.ordenes.marca; if (q?.L) { q.z = O.z; q.y = O.y; } J.ordenes.aro.position.set(n.x, O.y + 0.07, O.z); }
-    if (this.paso_ === 1) { let k = 0; if (O.movil === n) for (const g of T.l) if (!g.k.lejos && g.enSitio) k++; this.arrima -= dt; const v = k * 0.060 + (this.arrima > 0 ? 0.17 : 0); n.v = v; if (v) { this.emp = Math.min(1, this.emp + v * dt / (AGUA - n.z)); this.nave(n, this.emp); if (Math.random() < dt * 1.1) J.son.toca('crujido', { x: n.x, y: 0, z: n.z, vol: 0.8, tono: 0.7 }); if (k && Math.random() < dt * 0.4) T.dice('empuja'); } if (this.emp > 0.5 && this.emp < 1 && !J.hito?.emp && !J.usando) J.logra({ p: 1, emp: this.emp, n: 'la nave cede', en: [0.6, 38] }); if (this.emp >= 1) { this.paso_ = 2; J.logra({ p: 2, emp: 1, n: 'la nave flota', en: [0.6, 44] }); n.v = 0; if (ju.modo === 'guion') ju.modo = 'pie'; if (O.tipo !== 'sigue') J.ordenes.vuelve(false); J.son.toca('cuerno', { vol: 0.9, tono: 1.15 }); J.hud.subtitulo('Euríloco', '¡Flota! ¡Subid, subid!', 2.4); this.interactua(); } if ((this.tTx -= dt) <= 0) { this.tTx = 0.25; this.texto(); } } else if (this.emp >= 1) this.nave(n, 1);
-  }
-  embarca() { const { J } = this; this.paso_ = 3; this.g.usables = []; J.hud.objetivo('', ''); J.cuenta.ismaro = true; J.punto(14, { cine: 1 }); J.ent.enJuego = false; J.cine.empieza(zarpan(J, this), () => J.victoria()); }
+  ini13(h, p) { (this.ret ||= new Retirada(this)).ini(h, p); }
+  paso13(dt) { this.ret.paso(dt); }
+  get turnos() { return this.fase === 13 ? this.ret?.turnos : 0; } // cuántos hieren a la vez a Odiseo
+  get finDe() { return this.fase === 13 ? this.ret?.finDe : null; }
+  embarca() { const { J } = this; this.ret.embarca(); this.paso_ = 4; this.g.usables = []; J.hud.objetivo('', ''); J.cuenta.ismaro = true; J.punto(14, { cine: 1 }); J.ent.enJuego = false; J.cine.empieza(zarpan(J, this), () => J.victoria()); }
 
   // ------------------------------------------------------------ lo que se toca
   interactua() {
@@ -163,7 +159,7 @@ export class Saqueo extends Batalla {
     if (this.fase === 9 && (this.paso_ === 1 || this.paso_ === 2)) { const q = { x: 0, y: 1, z: A.z, r: 4.6, texto: 'Empujar el ariete', mant: 60, guarda: true, faena: this.alAriete(), ok: () => { q.z = A.z + 3.2; q.y = ju.p.y + 1; return this.paso_ < 3 && Math.abs(ju.p.x) < 2.6 && ju.p.z > A.z + 1.9; }, empieza: () => { this.dz = ju.p.z - A.z; }, mientras: (p, dt) => { this.arrima = 0.15; if (Math.abs(A.v) > 0.02) { ju.p.z += A.v * dt; ju.p.y = this.y(ju.p.x, ju.p.z); ju.bob = 0.4; } J.usoP = this.paso_ === 2 ? this.emp : limita((12 - A.z) / (12 - PUERTA)); }, haz() { } }; U.push(q); }
     if (this.fase === 10) { M.lotes.forEach((l, i) => U.push({ x: l.x, y: l.y + 1, z: l.z, r: 2.3, texto: 'Cargar ' + BOTIN[i], mant: 1.7, cola: 0.5, faena: this.carga(l), mientras: (p) => this.alza(l, p, 0), suelta: () => { if (l.on) { l.g.position.set(l.x, l.y, l.z); J.son.toca('cuerpo', { vol: 0.3, tono: 1.3 }); } }, ok: () => l.on, traba: () => (J.guardias.some((g) => g.vivo && Math.hypot(g.p.x - l.x, g.p.z - l.z) < 6 && Math.abs(g.p.y - l.y) < 1.5) ? 'Antes, despeja el almacén' : null), haz: () => this.saquea(i) })); const c = M.corral.puerta; U.push({ x: c.x, y: 1, z: c.z - 0.6, r: 2.1, texto: 'Abrir el corral', mant: 1.9, cola: 0.4, guarda: true, faena: this.lazo(), empieza: () => { this.vL = -1; }, mientras: (p, dt, u) => this.sierra(u), ok: () => !this.libres, haz: () => { hebras(J, u0(this), 20, 2.4); J.son.toca('arco_suelta', { vol: 0.8, tono: 0.6 }); this.libera(); } }); if (this.paso_ === 1 && this.mar) U.push({ x: 0, y: this.mar.p.y + 1, z: this.mar.p.z, r: 2.6, texto: 'Hablar con el sacerdote', ok: () => true, haz: () => this.perdona() }); }
     if (this.fase === 11) for (const n of this.naves) for (const z of [-3.6, 0.4]) U.push({ x: n.x, y: this.y(n.x, n.z + z) + 1, z: n.z + z, r: 3.4, texto: 'Apagar el fuego', mant: CUBO * 2, guarda: true, faena: this.cubos(n, z), empieza: () => { this.vC = -1; }, mientras: (p, dt, u) => { const v = Math.floor(u.t / CUBO - 0.47); if (v !== this.vC) { this.vC = v; if (v >= 0) cubazo(J); } }, ok: () => n.arde && !n.perdida, haz: () => this.apaga(n) });
-    if (this.fase === 13) { const n = this.mia; if (this.paso_ === 1) { const q = { x: n.x, y: 0, z: n.z - L2, r: 3.6, texto: 'Empujar la nave', mant: 90, guarda: true, faena: this.aPopa(n), ok: () => { q.z = n.b.g.position.z - L2 * 0.8; q.y = ju.p.y + 1; return this.paso_ === 1; }, mientras: (p, dt) => { this.arrima = 0.15; ju.p.z += (n.v || 0) * dt; J.usoP = this.emp; }, haz() { } }; U.push(q); } if (this.paso_ === 2) { const q = { x: n.x, y: 0, z: AGUA - L2, r: 4.4, texto: 'Subir a bordo', ok: () => { q.y = ju.p.y + 1; return true; }, haz: () => this.embarca() }; U.push(q); } }
+    if (this.fase === 13) this.ret.usables(U);
   }
   // ------------------------------------------------------------ las manos en cada faena
   alAriete() { const { J } = this, A = J.M.ariete, ju = J.jug, lado = () => { const x = limita(ju.p.x, -0.62, 0.62); return Math.abs(x) < 0.45 ? (x < 0 ? -0.45 : 0.45) : x; }, en = (x) => { const v = A.g.localToWorld(_v.set(x, 1.41, 2.75)); return [v.x, v.y, v.z]; }; return { tipo: 'agarra', pie: true, gesto: 'cerrada', sitio: () => ({ x: lado(), z: A.g.localToWorld(_v.set(0, 1.4, 2.75)).z + 0.56 }), mira: () => ({ x: ju.p.x, y: ju.p.y + 1.30, z: A.z + 0.6 }), manos: () => [en(ju.p.x - 0.21), en(ju.p.x + 0.21)], eje: () => [[1, 0, 0], [-1, 0, 0]], avance: () => 0.04 + 0.09 * this.empellon(1) }; }
@@ -178,7 +174,7 @@ export class Saqueo extends Batalla {
   lugares() {
     const { J } = this, l = [], f = this.fase, A = J.M.ariete; if (f === 9 && (this.paso_ === 1 || this.paso_ === 2)) { const z = A.z + 3.36; l.push({ x: 0, y: this.y(0, A.z) + 1.5, z: A.z, sx: 0, sz: z, sy: this.y(0, z), r: 3.2, g: PI, nombre: 'Empujar el ariete', corto: 'Empujad', empuja: true, movil: A, voz: 'ariete' }); }
     if (f === 11) for (const n of this.naves) if (!n.perdida) l.push({ x: n.x, y: this.y(n.x, n.z) + 2.4, z: n.z - 2, sx: n.x + (n.x < 0 ? 2.6 : -2.6), sz: n.z - 7, sy: this.y(n.x, n.z - 7), r: 3, g: PI, nombre: n.arde ? 'Apagar ' + n.n : 'Defender ' + n.n, corto: n.arde ? 'Apagad' : 'Defended', nave: n });
-    if (f === 13 && this.paso_ === 1) { const n = this.mia, z = n.b.g.position.z - L2 - 0.85; l.push({ x: n.x, y: this.y(n.x, z) + 1.6, z: z + 1.4, sx: n.x, sz: z, sy: this.y(n.x, z), r: 3, g: 0, nombre: 'Empujar la nave', corto: 'Empujad', empuja: true, movil: n, voz: 'nave' }); } return l;
+    return f === 13 ? this.ret.lugares(l) : l;
   }
   texto() {
     const { J } = this, h = J.hud, f = this.fase, p = this.paso_, A = J.M.ariete;
@@ -186,7 +182,7 @@ export class Saqueo extends Batalla {
     if (f === 10) { if (p === 0) { const q = this.vivos(), fal = [this.bot < 3 ? `Almacenes: ${this.bot} de 3` : '', this.libres ? '' : 'Libera a los cautivos'].filter(Boolean).join(' · '); h.objetivo(fal ? 'Saquea Ísmaro' : 'Acaba con los últimos', fal || `Quedan ${q}`); } else h.objetivo('Habla con el sacerdote', 'A la puerta del templo'); }
     if (f === 11) h.objetivo(p ? 'Las naves aguantan' : 'Defiende las naves', p ? '' : this.naves.map((n, i) => ['Oeste', 'Centro', 'Este'][i] + ': ' + (n.perdida ? 'perdida' : n.arde ? '¡arde!' : Math.round(n.vida * 100) + ' %')).join(' · '));
     if (f === 12 && p < 2) h.objetivo('Derrota a Eufemo', p === 0 ? J.jug.arma === 'lanza' ? `Arrójala a sus caballos, o plántala: ${J.carros[0]?.solo >= 0 ? 'queda uno' : 'quedan dos'}` : 'Para su carro: una lanza por caballo' : J.jefe?.etapa === 4 ? 'Está vencido. Acércate y remátalo.' : this.vivos() > 1 ? 'Que tus hombres contengan a los suyos' : 'Es entre él y tú');
-    if (f === 13 && p < 3) p === 0 ? h.objetivo('Vuelve a la playa', 'Son demasiados: no te pares') : p === 1 ? h.objetivo('Echa la nave al agua', this.emp > 0.01 ? `${Math.round(this.emp * 100)} %` : 'Manda a tus hombres a empujar, o empuja con ellos') : h.objetivo('Sube a bordo', '');
+    if (f === 13) this.ret.texto();
   }
   marcas() {
     const { J } = this, l = [], f = this.fase, p = this.paso_, A = J.M.ariete, gs = (c, color = '#c4553c') => { for (const g of J.guardias) if (g.vivo && (!c || g.clave === c)) l.push({ x: g.p.x, y: g.ojos() + 0.75, z: g.p.z, color, sec: true }); };
@@ -194,7 +190,7 @@ export class Saqueo extends Batalla {
     if (f === 10) { if (p === 0) { for (const q of J.M.lotes) if (q.on) l.push({ x: q.x, y: q.y + 1.9, z: q.z }); if (!this.libres) l.push({ x: 18.4, y: 2.6, z: -28.6 }); if (this.vivos() < 4 || (this.bot === 3 && this.libres)) gs(); } else if (this.mar) l.push({ x: 0, y: this.mar.p.y + 2.3, z: this.mar.p.z }); }
     if (f === 11) { for (const n of this.naves) if (!n.perdida) l.push({ x: n.x, y: this.y(n.x, n.z) + 3.6, z: n.z - 2, color: n.arde ? '#ff5a30' : n.lumbre > 0 ? '#e08a3c' : '#ece3d0' }); for (const c of J.carros) if (c.activo && !fueraDe(c)) l.push({ ...sobre(c), color: '#c4553c', sec: true, tiro: c.queda }); this.marcaHaces(l); for (const g of J.guardias) if (g.vivo && g.tea) l.push({ x: g.p.x, y: g.ojos() + 0.75, z: g.p.z, color: '#ff8a3c', sec: true }); }
     if (f === 12) { const c = J.carros[0]; if (c?.activo) this.marcaHaces(l); if (c?.activo) l.push({ ...sobre(c), color: '#c4553c', tiro: c.queda }); else if (J.jefe?.vivo) l.push({ x: J.jefe.p.x, y: J.jefe.ojos() + 0.8, z: J.jefe.p.z, color: '#c4553c' }); }
-    if (f === 13 && p < 3) { const n = this.mia, z = n.b.g.position.z - (p ? L2 * 0.8 : 4); l.push({ x: n.x, y: this.y(n.x, z) + 2.4, z }); } return l;
+    return f === 13 ? this.ret.marcas(l) : l;
   }
   marcaHaces(l) { const { J } = this, ju = J.jug; if (ju.arma === 'lanza' || !this.lz || !J.carros.some((c) => c.activo)) return; const h = this.lz.filter((q) => q.n > 0).sort((a, b) => Math.hypot(a.x - ju.p.x, a.z - ju.p.z) - Math.hypot(b.x - ju.p.x, b.z - ju.p.z))[0]; if (h) l.push({ x: h.x, y: h.y + 2.5, z: h.z, color: '#ffd27a', txt: 'Lanzas' }); }
   alCaer(g) { this.texto(); if (g.k.duro) this.J.frena(0.16); }

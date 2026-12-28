@@ -64,6 +64,11 @@ const FAENAS = {
   abraza(m, f, p, t, fin) { const w = m.ojo(f.punto(), 0.60, 0.42), a = suave(0, 0.42, p) * (1 - fin), c = suave(0.46, 0.86, p), y = mezcla(-0.42, w[1] - 0.03, a), z = mezcla(0.30, w[2] - 0.02, a); for (const s of [0, 1]) { const sg = s ? 1 : -1, x = mezcla(0.30, 0.33, a) * (1 - c) - 0.055 * c; m.pon(s, [w[0] * a + sg * x, y - 0.045 * s * c - 0.06 * fin, z - 0.10 * c - 0.02 * s], uni([-sg * mezcla(0.15, 0.96, c), mezcla(0.95, 0.24, c), 0.10]), [sg * 1.1, -0.45, 0.1]); m.gesto[s] = 'abierta'; m.dobla[s] = 0.15 + 0.35 * c; } },
   // Bajar la espada delante de quien no la va a bajar: la punta al suelo y la otra mano vacía
   rinde(m, f, p, t, fin) { const a = suave(0.05, 0.62, p), b = suave(0.30, 0.80, p), R = [0.195, -0.168, 0.43], g = [mezcla(R[0], 0.225, a), mezcla(R[1], -0.335, a) - 0.10 * fin, mezcla(R[2], 0.40, a)], D = uni([mezcla(-0.30, 0.10, a), mezcla(0.78, -0.80, a), mezcla(0.52, 0.60, a) + 0.5 * Math.sin(a * PI)]); m.pon(1, g, D, [1, -0.6, -0.3]); m.gesto[1] = 'puno'; m.prop.espada = true; m.pon(0, [mezcla(-0.28, -0.20, b), mezcla(-0.46, -0.205, b) - 0.25 * fin, mezcla(0.28, 0.44, b)], uni([-0.80, 0.55, 0.10]), [-1, -0.75, 0]); m.gesto[0] = 'abierta'; m.dobla[0] = 0.35 * b; },
+  // Agarrar por los brazos al que está en el suelo o sentado y ponerlo en pie. f.punto(s): su brazo de ese lado (1, el que queda a la derecha), que sube con él
+  levanta(m, f, p, t, fin) {
+    const a = suave(0, 0.30, p), b = suave(0.42, 1, p), s = 1 - suave(0, 0.8, fin), q = Math.sin(t * 13) * 0.007 * Math.sin(p * PI);
+    for (const [i, e] of [[0, -1], [1, 1]]) { const w = m.ojo(f.punto(e), 0.66, 0.34), k = a * s, g = [mezcla(e * 0.28, w[0] + e * 0.03, k), mezcla(-0.46, w[1] + q - 0.03 * b, k), mezcla(0.28, w[2] - 0.045 - 0.05 * b, k)]; m.pon(i, g, uni([-e * 0.16, 0.90, 0.40]), [e, -0.75, -0.2]); m.gesto[i] = p > 0.26 && fin < 0.4 ? 'cerrada' : 'abierta'; }
+  },
   // Echar agua con un cubo de cuero: se carga abajo, a un lado, y se lanza al frente
   agua(m, f, p, t) {
     const u = (t / CUBO) % 1, a = suave(0.02, 0.36, u) * (1 - suave(0.42, 0.55, u)), b = suave(0.42, 0.55, u) * (1 - suave(0.70, 1, u)), mz = (x, y, z) => x.map((v, i) => v + (y[i] - v) * a + (z[i] - v) * b);

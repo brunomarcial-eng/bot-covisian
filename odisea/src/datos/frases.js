@@ -8,6 +8,7 @@ export const ODISEO = {
   alto3: ['¡Arqueros, a la muralla!', '¡Disparad ahí arriba!', '¡Flechas a esa torre!'],
   empuja: ['¡A la barricada! ¡Empujad!', '¡Echadla abajo!'],
   carro: ['¡Al auriga! ¡Tirad al auriga!', '¡Parad ese carro!'],
+  carreta: ['¡Ese carro, al hueco!', '¡Cerrad el paso! ¡Empujad!'],
   ariete: ['¡Al ariete! ¡Empujad!', '¡Los hombros a la viga!'], nave: ['¡A la nave! ¡Todos a una!', '¡Al agua con ella!'],
   vuelve: ['¡Conmigo!', '¡A mí, itacenses!', '¡Volved a mi lado!', '¡Cerrad filas!'],
 };
