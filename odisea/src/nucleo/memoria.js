@@ -18,7 +18,7 @@ export class Memoria {
     if (!o || typeof o !== 'object') return false; let n = false; const d = this.d; if (hora(o.punto) > hora(d.punto)) { d.punto = copia(o.punto); n = true; }
     for (const g of ['cantos', 'op']) for (const k in o[g] || {}) if (hora(o[g][k]) > hora(d[g][k])) { d[g][k] = copia(o[g][k]); n = true; }
     if (hora(o.don) > hora(d.don)) { d.don = copia(o.don); n = true; }
-    for (const k in o.lau || {}) { const a = d.lau[k], b = o.lau[k]; if (!b?.r) continue; const m = a ? { r: Array.from({ length: Math.max(a.r.length, b.r.length) }, (_, i) => Math.max(+a.r[i] || 0, +b.r[i] || 0)), g: Math.max(a.g || 0, b.g || 0), p: Math.max(a.p || 0, b.p || 0) } : copia(b); if (JSON.stringify(m) !== JSON.stringify(a)) { d.lau[k] = m; n = true; } } return n;
+    for (const k in o.lau || {}) { const a = d.lau[k], b = o.lau[k]; if (!Array.isArray(b?.r)) continue; const m = Array.isArray(a?.r) ? { r: Array.from({ length: Math.max(a.r.length, b.r.length) }, (_, i) => Math.max(+a.r[i] || 0, +b.r[i] || 0)), g: Math.max(a.g || 0, b.g || 0), p: Math.max(a.p || 0, b.p || 0) } : copia(b); if (JSON.stringify(m) !== JSON.stringify(a)) { d.lau[k] = m; n = true; } } return n;
   }
   // Quien ya había terminado cantos antes de que hubiera laureles empieza con dos por cada uno
   siembra() { for (const n in this.d.cantos) if (this.d.cantos[n]?.f === -1 && !this.d.lau[n]) this.d.lau[n] = { r: [], g: 0, p: 2 }; }

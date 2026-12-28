@@ -41,8 +41,8 @@ export class Cueva extends Batalla {
   suelo(x, z) { const { nav } = this.J, k = nav.cerca(x, z, null, 3); return k >= 0 ? nav.h[k] : this.y(x, z); }
 
   // ------------------------------------------------------------ el decorado
-  entra(mom = 'cabras') { const { J } = this, { M } = J; J.batalla = true; document.body.classList.add('batalla', 'agachable'); J.dentro = false; J.adentro = null; this.cielo(mom); M.ceniza.meta = 0; M.fuego.espeso(false); J.fx.dia = true; J.jug.escudo = true; M.flota.visible = true; }
-  sale() { const { J } = this; J.batalla = false; this.fase = 0; this.porte = this.accion = null; document.body.classList.remove('batalla', 'agachable'); this.limpia(); J.tropa?.vacia(); J.ordenes?.limpia(); J.fx.dia = false; J.jug.escudo = false; J.jefe = null; }
+  entra(mom = 'cabras') { const { J } = this, { M } = J; J.batalla = true; document.body.classList.add('batalla'); J.dentro = false; J.adentro = null; this.cielo(mom); M.ceniza.meta = 0; M.fuego.espeso(false); J.fx.dia = true; J.jug.escudo = true; M.flota.visible = true; }
+  sale() { const { J } = this; J.batalla = false; this.fase = 0; this.porte = this.accion = null; document.body.classList.remove('batalla'); this.limpia(); J.tropa?.vacia(); J.ordenes?.limpia(); J.fx.dia = false; J.jug.escudo = false; J.jefe = null; }
   // Lo que se crea en cada fase y no vive en las listas del juego
   limpia() { for (const k of ['vino', 'osc', 'mar']) { this[k]?.acaba?.(); this[k] = null; } for (const r of this.res) r.quita(); this.res = []; for (const f of [...this.gente, ...this.cosas]) if (this.J.figurantes.includes(f)) f.quita(); this.gente = []; this.cosas = []; this.pol = null; this.por = null; this.monta = null; this.porte = null; this.accion = null; this.ciegos = null; this.rod = null; for (const k of ['palo', 'punta', 'brasa']) this.J.mundos[5].estaca[k].visible = false; this.J.mundos[5].estaca.ascua.visible = false; }
   // Cada cosa como toca al empezar la fase, o en el hito al que se vuelve

@@ -132,7 +132,7 @@ La vida es el casco de la esquina: se vacía de arriba abajo y, cuando queda poc
 | Silbar a un guardia (canto primero) o dar órdenes (los demás cantos) | G | Cruceta abajo |
 | Pausa | Esc | Start |
 
-En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y los botones se juntan en la esquina inferior derecha: el arma en el rincón y el escudo, esquivar, cambiar de arma y saltar en arco a su alrededor. También se apunta sin soltar el botón del arma; si el pulgar llega al canto, la vista sigue girando.
+En el móvil hay una palanca a la izquierda, se mira arrastrando a la derecha y los botones se juntan en la esquina inferior derecha: la espada en el rincón y el escudo, saltar y el arco a su alrededor. El arco va con un solo dedo: mantener tensa, arrastrar apunta y soltar dispara; tocar el escudo lo cancela. Si el pulgar llega al canto, la vista sigue girando. Esquivar no tiene botón propio: cuando viene un golpe que hunde el escudo, el de saltar se pone naranja y esquiva. Agacharse solo sale en las misiones donde sirve.
 
 ## Cómo está hecho
 

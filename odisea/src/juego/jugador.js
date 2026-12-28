@@ -1,7 +1,9 @@
 // El jugador: movimiento, trepa, escaleras, cuerda, resistencia, armas y daño.
 import { limita, mezcla, suave, acerca, acercaAng, difAng, TAU } from '../nucleo/mates.js';
 import { Vado } from './vado.js';
+import { ACCIONES } from '../personajes/animacion.js';
 
+const CICLOPE = { cicPiso: 1, cicMazo: 1, cicBarre: 1, cicCoge: 1 }; // lo que no para ningún escudo de hombre
 const NADA = { x: 1e4, z: 1e4, r: 0 };
 const R = 0.28, G = 17, OJO = 1.63, OJO_AG = 1.02;
 export const ATAQUES = {
@@ -73,7 +75,7 @@ export class Jugador {
     let vel = this.sprint ? 5.9 : this.agachado ? 1.75 : 3.25; if (this.tirando) vel *= 0.5; if (this.planta) vel *= 0.12; else if (this.bloquea) vel *= 0.55; if (this.alza > 0 || this.carga > 0.3) vel *= 0.6; if (this.at) vel *= this.at.d.pesado ? 0.35 : 0.6; if (this.tCura > 0) vel *= 0.45; if (this.tHerido > 0) vel *= 0.6; if (my < 0) vel *= 0.82; if (J.lastre) vel *= J.lastre; if (H > 0.05) { vel *= Vado.freno(H); if (H > 0.25) J.hud.pista('vado'); }
     const s = Math.sin(this.g), k = Math.cos(this.g); let wx = (s * my - k * mx) * vel, wz = (k * my + s * mx) * vel;
     // esquiva
-    if (manda && !J.lastre && E.pulsa('esquivar') && !this.esq && this.res > 8 && this.suelo && this.tCura <= 0) { const q = emp > 0.2 ? { x: (s * my - k * mx) / emp, z: (k * my + s * mx) / emp } : { x: -s, z: -k }; this.esq = q; this.tEsq = 0.36; this.tInv = 0.30; this.gasta(20); this.at = null; this.carga = this.alza = 0; this.tirando = false; this.tension = 0; this.ladoEsq = emp > 0.2 ? mx : 0; J.son.toca('silbido', { vol: 0.35, tono: 0.65 }); J.ruido(p.x, p.y, p.z, 5); }
+    this.riesgo(dt, manda); if (manda && !J.lastre && (E.pulsa('esquivar') || (this.tRie > 0 && E.pulsa('saltar'))) && !this.esq && this.res > 8 && this.suelo && this.tCura <= 0) { const q = emp > 0.2 ? { x: (s * my - k * mx) / emp, z: (k * my + s * mx) / emp } : { x: -s, z: -k }; this.esq = q; this.tEsq = 0.36; this.tInv = 0.30; this.gasta(20); this.at = null; this.carga = this.alza = 0; this.tirando = false; this.tension = 0; this.ladoEsq = emp > 0.2 ? mx : 0; J.son.toca('silbido', { vol: 0.35, tono: 0.65 }); J.ruido(p.x, p.y, p.z, 5); }
     if (this.esq) { this.tEsq -= dt; const f = 8.6 * suave(-0.02, 0.22, this.tEsq) * Vado.freno(H); v.x = this.esq.x * f; v.z = this.esq.z * f; if (this.tEsq <= 0) this.esq = null; }
     else if (this.suelo) { const a = 1 - Math.exp(-(emp > 0.05 ? 12 : 14) * dt); v.x += (wx - v.x) * a; v.z += (wz - v.z) * a; } else { v.x += (wx - v.x) * Math.min(1, 2.2 * dt); v.z += (wz - v.z) * Math.min(1, 2.2 * dt); }
     if (fa) this.arrima(fa, dt);
@@ -178,11 +180,11 @@ export class Jugador {
   cambia(a, gastada = false) { this.cola = null; this.vuelve = false; if (this.arma === a) return; if (this.arma === 'lanza' && !gastada) this.J.flechas.deja(this.p, this.g); this.planta = false; this.alza = 0; this.arma = a; this.at = null; this.carga = 0; this.tirando = false; this.tension = 0; this.bloquea = false; this.tCambio = 0.17; this.J.son.toca(a === 'arco' ? 'cuerda' : 'silbido', { vol: 0.2, tono: a === 'espada' ? 1.25 : 1.5 }); if (a === 'espada') this.J.son.toca('choque', { vol: 0.05, tono: 1.7 }); }
   // Con el arco en la mano, el escudo lo baja y cubre; al soltarlo, el arco vuelve a las manos
   cubre(E) {
-    if (this.arma === 'arco' && E.mantiene('apuntar') && !this.at && !this.esq && this.res > 0) { this.cambia('espada'); this.vuelve = true; this.tCambio = 0.04; }
+    if (this.arma === 'arco' && E.mantiene('apuntar') && !this.at && !this.esq && this.res > 0) { this.anula = E.mantiene('tiro'); this.cambia('espada'); this.vuelve = true; this.tCambio = 0.04; }
     else if (this.vuelve && !E.mantiene('apuntar') && !this.at && !this.esq) { this.cambia('arco'); this.tPide = 0; }
   }
   armas(dt, E) {
-    const { J } = this; let q = E.pulsa('arma1') ? 'espada' : E.pulsa('arma2') ? 'arco' : null; const gira = J.rueda && this.tRueda <= 0; if (J.rueda) this.tRueda = 0.14; if (gira || E.pulsa('cambiar')) q = !this.vuelve && (this.cola || this.arma) === 'espada' ? 'arco' : 'espada'; if (this.vuelve && q) { this.vuelve = q === 'arco'; q = null; } if (q) this.cola = q; if (E.pulsa('atacar')) this.tPide = 0.25;
+    const { J } = this; let q = E.pulsa('arma1') ? 'espada' : E.pulsa('arma2') ? 'arco' : null; const gira = J.rueda && this.tRueda <= 0; if (J.rueda) this.tRueda = 0.14; if (gira || E.pulsa('cambiar')) q = !this.vuelve && (this.cola || this.arma) === 'espada' ? 'arco' : 'espada'; if (this.vuelve && q) { this.vuelve = q === 'arco'; q = null; } if (E.pulsa('tiro')) { this.anula = false; if (this.arma !== 'arco' || this.vuelve) { if (this.flechas > 0) { q = 'arco'; this.vuelve = false; } else J.hud.aviso('No quedan flechas'); } } if (q) this.cola = q; if (E.pulsa('atacar')) this.tPide = 0.25;
     if (this.cola && this.tCura <= 0 && !(this.at && this.at.t < this.at.d.golpe + 0.03)) this.cambia(this.cola);
     if (J.batalla) { if (E.pulsa('silbar')) J.ordenes.pulsa(); } else if (E.pulsa('silbar') && this.silb <= 0) { this.silb = 2.2; J.son.toca('llamada', { vol: 0.5 }); J.ruido(this.p.x, this.p.y, this.p.z, 15, 'silbido'); }
     // vino
@@ -190,6 +192,7 @@ export class Jugador {
     if (E.pulsa('curar') && this.vino > 0 && (this.vida < 99 || J.olvido > 0.12) && !this.at && !this.esq) { this.vino--; this.tCura = 1.35; this.curado = false; this.tirando = false; this.tension = 0; this.bloquea = false; J.son.toca('trago', { vol: 0.6, en: 0.35 }); return; }
     // el puñal: ante un vencido, por la espalda o desde arriba, el botón de atacar remata, se lleve el arma que se lleve
     if (this.tPide > 0 && J.accionRemate && !this.esq && !(this.at && this.at.t < this.at.d.golpe + 0.05)) { const q = J.accionRemate; this.tPide = 0; this.carga = 0; this.aguante = 0; if (this.arma === 'lanza') { this.cambia('espada'); this.tCambio = 0; } q.haz(); return; }
+    if (this.arma === 'arco' && E.modo === 'tactil' && this.tPide > 0 && !this.at && !this.esq) { this.cambia('espada'); this.tPide = 0.3; } // en la pantalla cada arma tiene su botón: tocar la espada la saca y golpea
     this.cubre(E);
     // bloqueo
     const M7 = J.manca; if (M7 && M7[1] > 0 && (E.pulsa('atacar') || this.carga > 0)) { this.tPide = this.carga = 0; J.hud.aviso('Esa mano no agarra', 1); } const b = this.arma !== 'arco' && !(M7 && M7[0] > 0) && E.mantiene('apuntar') && !this.at && !this.esq && this.res > 0 && this.tCambio <= 0.05; if (b && !this.bloquea) this.tBloq = 0; this.bloquea = b; this.tBloq += dt; if (!b || this.arma !== 'lanza') { this.planta = false; this.tPla = 0; }
@@ -217,9 +220,22 @@ export class Jugador {
     const { J } = this, p = this.p, x = p.x + Math.sin(this.g) * 1.5, z = p.z + Math.cos(this.g) * 1.5; const su = me === null ? this.piso() : '', du = me || su === 'piedra'; J.son.toca(du ? 'brutal' : 'brutal_sordo', { vol: 1 }); if (du) J.son.toca('choque', { vol: 0.5, tono: 0.6 }); else if (su) J.son.toca(su === 'madera' ? 'hachazo' : 'blando', { vol: 0.9, tono: 0.75 }); J.fx.polvo(x, p.y, z, 16, 1.6); if (du) J.fx.chispas(x, p.y + 0.2, z, 0, 0.9, 0, n ? 22 : 12); this.tiembla(0.09); J.ruido(p.x, p.y, p.z, 14); for (const g of J.guardias) if (g.vivo && !g.montado && !g.k.jefe && g.estado === 'combate' && Math.hypot(g.p.x - x, g.p.z - z) < 2.6 && Math.abs(g.p.y - p.y) < 1.5 && !g.ani?.enCurso) g.ani?.haz?.('herido'); if (n) { J.cuenta.brutales = (J.cuenta.brutales || 0) + 1; if (J.batalla) J.tropa.anima(0.06); }
   }
   arco(dt, E) {
-    const { J } = this, t = E.mantiene('atacar'); if (this.flechas <= 0) { if (E.pulsa('atacar')) this.deCerca() || J.hud.aviso('No quedan flechas'); this.tirando = false; this.tension = 0; return; } this.tSuelta = (this.tSuelta || 0) - dt; if (this.tSuelta > 0) return;
+    const { J } = this, tac = E.modo === 'tactil'; if (this.anula && !E.mantiene('tiro')) this.anula = false; const t = !this.anula && (E.mantiene('tiro') || (!tac && E.mantiene('atacar'))); if (this.flechas <= 0) { if (E.pulsa('atacar') || E.pulsa('tiro')) this.deCerca() || J.hud.aviso('No quedan flechas'); this.tirando = false; this.tension = 0; return; } this.tSuelta = (this.tSuelta || 0) - dt; if (this.tSuelta > 0) return;
     if (t && !this.tirando) { this.tirando = true; this.tension = 0; J.son.toca('arco_tensa', { vol: 0.5 }); }
-    if (this.tirando) { if (t) { this.tension = Math.min(1, this.tension + dt / 0.62); if (this.tension >= 1) { this.aguante = (this.aguante || 0) + dt; this.res = Math.max(0, this.res - 3.5 * dt); this.tRes = 0.5; } } const suelta = E.deja('atacar'); if (suelta) { if (this.tension > 0.25) this.dispara(); else { this.tirando = false; this.tension = 0; this.deCerca(); } } else if (!t) { this.tirando = false; this.tension = 0; this.aguante = 0; } }
+    if (this.tirando) { if (t) { this.tension = Math.min(1, this.tension + dt / 0.62); if (this.tension >= 1) { this.aguante = (this.aguante || 0) + dt; this.res = Math.max(0, this.res - 3.5 * dt); this.tRes = 0.5; } } const suelta = E.deja('tiro') || (!tac && E.deja('atacar')); if (suelta) { if (this.tension > 0.25) this.dispara(); else { this.tirando = false; this.tension = 0; this.deCerca(); } } else if (!t) { this.tirando = false; this.tension = 0; this.aguante = 0; } }
+  }
+  // En la pantalla no hay botón de esquivar: cuando viene un golpe que hunde el escudo, el de saltar se enciende y esquiva
+  riesgo(dt, manda) {
+    this.tRie = Math.max(0, (this.tRie || 0) - dt); const { J } = this; if (!manda || J.lastre || J.ent.modo !== 'tactil' || !this.suelo || this.res <= 8 || this.esq) { if (this.esq || !manda) this.tRie = 0; return; } if (this.peligra()) this.tRie = 0.12;
+  }
+  peligra() {
+    if (this.J.guion.guerra?.et?.peligra?.(this)) return true; /* cada misión sabe lo suyo: un rayo, una dentellada */ const { J } = this, p = this.p, viene = (g, gi, l) => { const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz); return d < l && Math.abs(g.y - p.y) < 2.5 && Math.abs(difAng(gi, Math.atan2(dx, dz))) < 0.6; };
+    for (const g of J.guardias) {
+      if (!g.vivo || g.estado !== 'combate' || (g.bl && g.bl !== this)) continue; if (g.modo === 'embiste') { if (viene(g.p, g.g, 7.5)) return true; continue; }
+      const A = g.ani, D = A?.enCurso && ACCIONES[A.enCurso]; if (!D?.golpe || (!D.romper && !CICLOPE[A.enCurso])) continue; const f = D.golpe - A.t; if (f > 0 && f < 0.6 && Math.hypot(g.p.x - p.x, g.p.z - p.z) < (CICLOPE[A.enCurso] ? 7 : (D.alcance || 2.5) + 2)) return true;
+    }
+    for (const c of J.carros) if (c.estado === 'carga' && viene(c.p, c.carro.g, 11)) return true;
+    for (const q of J.M.penas || []) if (q.e === 1 && q.b && q.T - q.t < 0.8 && Math.hypot(q.b.x - p.x, q.b.z - p.z) < 3.4) return true; return false;
   }
   // Un toque con el arco y el enemigo encima: lo aparta de un golpe con el propio arco, y queda sitio para tensar
   deCerca() { const o = this.J.objetivo(this, 2.1, 0.8); if (!o || this.res < 4) return false; this.tirando = false; this.tension = 0; this.ataca('arcazo'); return true; }

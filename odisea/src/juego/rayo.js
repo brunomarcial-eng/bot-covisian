@@ -169,6 +169,8 @@ export class Rayo extends Etapa {
     if (this.s4 >= this.L4 - 1 && !this.fin4) { this.fin4 = true; S.accion = S.porte = null; J.gloria(40, 'Mar abierto'); J.hud.hecho('rema9'); document.body.classList.remove('bogando'); S.acaba(); }
   }
 
+  // Lo que hay que esquivar: el mástil que cae, el rayo que baja, el perro que salta
+  peligra(ju) { const p = this.S.paso_, R = this.ra; return p === 0 ? !this.caido && this.w9 > 0 && Math.abs(ju.p.x - XM) < 0.6 && ju.p.z < ZM || !!R && R.d - R.t < 0.8 && hyp(ju.p.x - R.x, ju.p.z - R.z) < 1.6 : p === 2 && (this.per || []).some((g) => g.vivo && g.e === 'salta' && !g.dado); }
   // ------------------------------------------------------------ lo común
   usables() {
     const { S, J } = this, p = S.paso_, U = [], yo = this, ju = this.ju; const nudo = (i, x, y, z, mant, texto, haz) => ({ i, x, y, z, r: 1.7, texto, mant, guarda: 'nudo' + i, ok: () => true, get t() { return this._t || 0; }, set t(v) { this._t = v; }, faena: { tipo: 'ata', punto: () => ({ x, y, z }), mira: () => ({ x, y: y + 0.1, z }), fina: 1.3, baja: () => 0.55 }, empieza() { this._t = yo.nud[i] * mant; }, mientras: (k) => { yo.nud[i] = Math.min(0.999, k); }, haz });

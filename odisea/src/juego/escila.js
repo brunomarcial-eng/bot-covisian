@@ -66,6 +66,7 @@ const FRASES = { Perimedes: [['¿Qué es eso que ruge?', 1.7], ['Un mar con hamb
 const OLEADAS = [{ en: 9.5, l: ['h'] }, { en: 4.0, l: ['h', 'h'] }, { en: -2.0, l: ['h', 'o', 'h'] }, { en: -7.5, l: ['o', 'h'] }], ZFIN = -13.5;
 export class Estrecho extends Etapa {
   constructor(S, h) { super(S); this.P = S.mundo.paso; this.A = S.mundo.alta; this.O = this.A.oceano; this.n = S.J.cal.rango < 1 ? 4 : 6; this.falta = h?.s || []; this.ola = h?.o || 0; this.casco = 3; this.tim = 0; this.tCi = 0; this.ci = 'calma'; this.emp = 0; this.v = 0.3; this.cola = []; this.sal = h?.b || 0; }
+  peligra() { return this.S.paso_ === 2 && this.cab.some((c) => !c.m && (c.e === 'muerde' || c.e === 'amaga' && c.dur - c.t < 0.45)); } /* el botón de saltar se enciende */
   donde(h, p) { return p === 1 ? [XM + TIM[0], TIM[2], 0] : p === 2 ? [XM, -6.6, 0] : [XM - 0.1, -4.6, 0]; }
   ini(h, p) {
     const { J, S, M, P } = this, ju = J.jug; if (ju.arma !== 'espada') ju.cambia('espada'); ju.flechas = Math.max(ju.flechas, 18); this.re = this.mia(S.remeros({ n: this.n, faltan: this.falta })); this.hom = this.re.l.filter((q) => q.f).map((q) => ({ q, nom: q.nom, f: q.f, est: 'banco', t: 0, miedo: p === 0 })); this.eur = S.fig('griegoB', { x: XM + (p === 1 ? -1.0 : 0.28), z: p === 1 ? -5.9 : -7.9, g: 0, pose: 'libre' }); this.eur.p.y = p === 1 ? YC : YP; this.eur.coloca();
