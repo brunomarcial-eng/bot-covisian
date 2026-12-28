@@ -48,9 +48,10 @@ export class Perro extends Fiera {
 // ------------------------------------------------------------------ carnero: no pelea. Pasta en su zona, sigue una senda o espera atado.
 export class Res extends Andante {
   constructor(J, op) {
-    super(); this.J = J; this.op = op; this.tam = op.tam || 1.45; this.cu = new Carnero(this.tam, op.capa ?? Math.floor(Math.random() * 4)); J.M.escena.add(this.cu.raiz); this.p = { x: op.x, y: op.y ?? J.M.altura(op.x, op.z), z: op.z }; this.g = op.g ?? Math.random() * 6.28; this.vx = this.vz = 0; this.estado = 'pasta'; this.bando = 'r'; this.t = Math.random() * 9; this.tRuta = 0; this.espera = Math.random() * 4; this.tB = 3 + Math.random() * 12; this.senda = null; this.fu = 0; this.p.y = this.sueloEn(this.p.x, this.p.z, this.p.y); this.coloca();
+    super(); this.J = J; this.op = op; this.tam = op.tam || 1.45; this.cu = this.crea(this.tam, op.capa ?? Math.floor(Math.random() * 4)); J.M.escena.add(this.cu.raiz); this.p = { x: op.x, y: op.y ?? J.M.altura(op.x, op.z), z: op.z }; this.g = op.g ?? Math.random() * 6.28; this.vx = this.vz = 0; this.estado = 'pasta'; this.bando = 'r'; this.t = Math.random() * 9; this.tRuta = 0; this.espera = Math.random() * 4; this.tB = 3 + Math.random() * 12; this.senda = null; this.fu = 0; this.p.y = this.sueloEn(this.p.x, this.p.z, this.p.y); this.coloca();
     if (op.echado) { this.cu.ech = this.cu.echQ = 1; this.echado = true; }
   }
+  crea(tam, capa) { return new Carnero(tam, capa); }
   coloca() { const r = this.cu.raiz; r.position.set(this.p.x, this.p.y, this.p.z); r.rotation.order = 'YXZ'; r.rotation.set(this.in || 0, this.g, 0); }
   quita() { this.quitado = true; this.cu.quita(); }
   bala(vol = 0.8) { const p = this.p; this.J.son.toca('balido', { x: p.x, y: p.y + 1.1, z: p.z, vol, tono: 0.72 + Math.random() * 0.2, ref: 6, max: 60 }); this.cu.bocaQ = 1; this.tBo = 0.5; }

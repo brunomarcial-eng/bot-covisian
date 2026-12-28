@@ -12,7 +12,7 @@ export class Cabo {
   // a, b: puntos en el espacio del padre; comba: cuánto cuelga; vib: temblor de cuerda tensa
   pon(a, b, comba = 0, vib = 0) {
     const { n, L, r, P, N } = this; _d.set(b.x - a.x, b.y - a.y, b.z - a.z); const l = _d.length() || 1; _d.divideScalar(l); _x.set(-_d.z, 0, _d.x); if (_x.lengthSq() < 1e-4) _x.set(1, 0, 0); _x.normalize(); _y.crossVectors(_d, _x); let o = 0;
-    for (let i = 0; i <= n; i++) { const t = i / n, k = 4 * t * (1 - t), cx = mezcla(a.x, b.x, t) + _x.x * vib * k * Math.sin(t * 19), cy = mezcla(a.y, b.y, t) - comba * k, cz = mezcla(a.z, b.z, t) + _x.z * vib * k * Math.sin(t * 19); for (let j = 0; j <= L; j++) { const g = j / L * 6.2832, c = Math.cos(g), s = Math.sin(g), nx = _x.x * c + _y.x * s, ny = _x.y * c + _y.y * s, nz = _x.z * c + _y.z * s; P[o] = cx + nx * r; P[o + 1] = cy + ny * r; P[o + 2] = cz + nz * r; N[o] = nx; N[o + 1] = ny; N[o + 2] = nz; this.uv.array[o / 3 * 2 + 1] = t * l * 2.2; o += 3; } }
+    for (let i = 0; i <= n; i++) { const t = i / n, k = 4 * t * (1 - t), af = 1 - (this.fino || 0) * t, cx = mezcla(a.x, b.x, t) + _x.x * vib * k * Math.sin(t * 19), cy = mezcla(a.y, b.y, t) - comba * k, cz = mezcla(a.z, b.z, t) + _x.z * vib * k * Math.sin(t * 19); for (let j = 0; j <= L; j++) { const g = j / L * 6.2832, c = Math.cos(g), s = Math.sin(g), nx = _x.x * c + _y.x * s, ny = _x.y * c + _y.y * s, nz = _x.z * c + _y.z * s; P[o] = cx + nx * r * af; P[o + 1] = cy + ny * r * af; P[o + 2] = cz + nz * r * af; N[o] = nx; N[o + 1] = ny; N[o + 2] = nz; this.uv.array[o / 3 * 2 + 1] = t * l * 2.2; o += 3; } }
     this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = this.uv.needsUpdate = true;
   }
   set ve(v) { this.m.visible = v; } get ve() { return this.m.visible; }
