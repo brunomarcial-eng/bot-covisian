@@ -262,7 +262,7 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0, la
         #endif`)
       .replace('#include <lights_fragment_end>', `{ IncidentLight hz; hz.visible=true; irradiance*=uRelleno; float kC=enCueva(vMunP); reflectedLight.directDiffuse*=1.-kC; reflectedLight.directSpecular*=1.-kC; irradiance*=1.-.80*kC; radiance*=1.-.72*kC;
           #ifdef REAL
-          irradiance*=mt==0?1.75:1.34; /* a contraluz la cara se sigue leyendo */
+          irradiance*=mt==0?vec3(1.40,1.29,1.14):vec3(1.34); /* a contraluz la cara se sigue leyendo */
           if(mt==1&&vPiel.x+vPiel.y>.002){ radiance*=.30; irradiance*=.80; } radiance*=gOjo;
           #endif
           #ifdef USE_ENVMAP
@@ -273,7 +273,7 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0, la
           for(int i=0;i<2;i++){ if(uLuzC[i].r<=0.) continue; vec3 dp=uLuzP[i]-vMunP; hz.direction=normalize((viewMatrix*vec4(dp,0.)).xyz); hz.color=uLuzC[i]*PI*(.9+.12*sin(uTiempo*9.+uLuzP[i].x)); RE_Direct(hz,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); irradiance+=uLuzC[i]*.30; }
           for(int i=0;i<3;i++){ if(uDinC[i].r<=0.) continue; vec3 dp=uDinP[i]-vMunP; float d2=dot(dp,dp); hz.direction=normalize((viewMatrix*vec4(dp,0.)).xyz); hz.color=uDinC[i]*PI/(1.+d2*.55)*clamp(1.-d2/196.,0.,1.); RE_Direct(hz,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } }
         #include <lights_fragment_end>`)
-      .replace('#include <aomap_fragment>', `float ao=vCol.a;\n#ifdef REAL\n reflectedLight.indirectDiffuse*=mt==0?pow(vec3(max(ao,.06)),vec3(.52,.70,.78)):vec3(ao);\n#else\n reflectedLight.indirectDiffuse*=ao;\n#endif\n reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=mix(1.,ao,.55); reflectedLight.directSpecular*=mix(1.,ao,.75);`)
+      .replace('#include <aomap_fragment>', `float ao=vCol.a;\n#ifdef REAL\n reflectedLight.indirectDiffuse*=mt==0?pow(vec3(max(ao,.06)),vec3(.55,.76,.86)):vec3(ao);\n#else\n reflectedLight.indirectDiffuse*=ao;\n#endif\n reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=mix(1.,ao,.55); reflectedLight.directSpecular*=mix(1.,ao,.75);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(1.,.72,.4)*uFlash;\n { float bo=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.); vec3 nw=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=vec3(.046,.060,.086)*bo*bo*bo*(.35+.65*clamp(nw.y*.7+.5,0.,1.))*uBorde*vCol.a*smoothstep(1.2,3.,length(vViewPosition)); }');
   };
   m.customProgramCacheKey = () => 'personaje' + niv + (lana ? 'l' : '');
