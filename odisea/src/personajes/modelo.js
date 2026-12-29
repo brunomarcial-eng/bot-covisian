@@ -50,10 +50,19 @@ async function cargaTexturas() {
 // Une varias piezas en una sola malla (una llamada de dibujo) con cuatro niveles de detalle.
 // Con coraza, la túnica y el cinto son los que se tallaron para ir debajo y encima de ella.
 const modelos = new Map();
+// Lo que la ropa tapa no debe asomar al dar un paso largo: con vestido hasta los pies sobran los muslos y las rodillas;
+// con túnica corta, el muslo adelgaza un poco de la rodilla para arriba.
+function bajoFalda(p, lista) {
+  if (lista.some((n) => n.endsWith('_peplo'))) return { ...p, t: p.t.map((t) => { const r = []; for (let i = 0; i < t.length; i += 3) if (Math.min(p.pos[t[i] * 3 + 1], p.pos[t[i + 1] * 3 + 1], p.pos[t[i + 2] * 3 + 1]) < 0.30) r.push(t[i], t[i + 1], t[i + 2]); return r; }) };
+  if (!lista.some((n) => n.startsWith('tunica'))) return p;
+  const pos = Float32Array.from(p.pos), c = [[0, 0, 0], [0, 0, 0]]; for (let i = 0; i < p.v; i++) if (pos[i * 3 + 1] > 0.55) { const o = c[pos[i * 3] > 0 ? 0 : 1]; o[0] += pos[i * 3]; o[1] += pos[i * 3 + 2]; o[2]++; }
+  for (let i = 0; i < p.v; i++) { const f = Math.min(1, Math.max(0, (pos[i * 3 + 1] - 0.50) / 0.08)), k = 0.22 * f * f * (3 - 2 * f), o = c[pos[i * 3] > 0 ? 0 : 1]; if (k > 0 && o[2]) { pos[i * 3] += (o[0] / o[2] - pos[i * 3]) * k; pos[i * 3 + 2] += (o[1] / o[2] - pos[i * 3 + 2]) * k; } }
+  return { ...p, pos };
+}
 export function geometria(lista) {
   if (lista.some((n) => n.startsWith('coraza'))) lista = lista.map((n) => (n === 'tunica' || n === 'cinturon' ? n + '_c' : n));
   const clave = lista.join('|'); if (modelos.has(clave)) return modelos.get(clave);
-  const ps = lista.map((n) => { if (!piezas[n]) throw new Error('No existe la pieza ' + n); return piezas[n]; });
+  const ps = lista.map((n) => { if (!piezas[n]) throw new Error('No existe la pieza ' + n); return n === 'piernas' ? bajoFalda(piezas[n], lista) : piezas[n]; });
   const n = ps.reduce((a, p) => a + p.v, 0);
   const pos = new Float32Array(n * 3), nor = new Int16Array(n * 4), col = new Uint8Array(n * 4), idx = new Uint8Array(n * 4), pes = new Uint8Array(n * 4), mat = new Uint8Array(n * 4), uv = new Uint16Array(n * 2);
   const ind = [0, 1, 2, 3].map((k) => new (n > 65535 ? Uint32Array : Uint16Array)(ps.reduce((a, p) => a + p.t[k].length, 0))), oi = [0, 0, 0, 0]; let o = 0;
