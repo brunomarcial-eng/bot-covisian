@@ -12,7 +12,7 @@ const RAIZ = new URL('../../real/', import.meta.url).href;
 // nombre: [archivo, metros por repetición, hondura (m), fuerza de la normal, detalle de cerca, cuánto color del tinte se respeta, tono]
 const FICHA = {
   sillar: ['sillar', 4.0, 0.070, 1, 0.8], adobe: ['muro', 3.4, 0.030, 1, 0.8], madera: ['madera', 1.6, 0.008, 1.0, 0.6, 0.35, 1.05], losas: ['losas', 4.4, 0.045, 1.1, 1],
-  tierra: ['tierra', 3.6, 0.050, 1.0, 0.7], arena: ['arena', 5.0, 0.020, 1.0, 1], paja: ['paja', 1.3, 0.020, 1.0, 0.3], hierba: ['hierba', 2.3, 0.03, 1.0, 0.6], roca: ['roca', 4.2, 0.070, 1.6, 1, 0.8, 0.62], cana: ['paja', 1.7, 0.020, 1.0, 0.3],
+  tierra: ['tierra', 3.6, 0.050, 1.0, 0.7], arena: ['arena', 5.0, 0.020, 1.0, 1], paja: ['paja', 1.3, 0.020, 1.0, 0.3], hierba: ['hierba', 2.3, 0.03, 1.0, 0.6], roca: ['roca', 4.2, 0.070, 1.6, 1, 0.8, 0.62], cana: ['paja', 1.7, 0.020, 1.0, 0.3, 0.45, 0.96],
 };
 const FOTOS = ['roca', 'adobe', 'madera', 'losas', 'tierra', 'arena', 'paja', 'hierba'];
 // Sillares y adobe conservan su despiece de siempre, pero cada piedra es un trozo distinto de roca fotografiada y el
@@ -28,7 +28,7 @@ const RECETA = {
     vec4 color(vec2 u,out float ao){ float c=caida(u); vec3 l=lad(u); vec4 e=texture2D(c0,u); e.rgb*=e.rgb; e.rgb*=1.-.5*grie(u); float ch=S(.5,.78,fbm(vec2(u.x,u.y*.125+.4),16.,3)); e.rgb*=mix(vec3(1.),vec3(.70,.62,.52),ch*.75); e.rgb=mix(e.rgb,e.rgb*vec3(.66,.58,.48),S(.5,.75,fbm(u+.63,3.,4))*.75); vec4 b=texture2D(c1,u*2.+l.y*.37); b.rgb*=b.rgb; b.rgb*=mix(vec3(.72,.60,.50),vec3(1.12,.94,.80),h1(vec2(l.y,4.),211.))*mix(.38,1.,l.x); float bo=S(.02,.30,abs(fbm(u+.31,4.,5)+.05*fbm(u,30.,2)-.605)*12.); ao=mix(1.,mix(.40,1.,l.x),c)*mix(.62,1.,bo); return mix(e,b,c); }
     vec2 fino(vec2 u){ float c=caida(u); vec3 l=lad(u); return mix((texture2D(n0,u).xy*2.-1.)*1.3,(texture2D(n1,u*2.+l.y*.37).xy*2.-1.)*l.x*.7,c); }`, k: 0.16 },
 };
-const imagen = (n) => new Promise((si, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => si(i); i.onerror = () => no(new Error('no llega ' + n)); i.src = RAIZ + n; });
+const imagen = (n) => new Promise((si, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => si(i); i.onerror = () => { if (i.src.startsWith('blob:')) return no(new Error('no llega ' + n)); fetch(RAIZ + n).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('no llega ' + n)))).then((b) => { i.src = URL.createObjectURL(b); }).catch(no); }; i.src = RAIZ + n; });
 const suelta = (i, q = {}) => { const t = new THREE.Texture(i); t.flipY = true; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; Object.assign(t, q); t.needsUpdate = true; return t; };
 const VS = 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}';
 
@@ -88,14 +88,28 @@ export class Real {
     if (!this.listo || on === this.on) return; this.on = on; const { J } = this, C = J.cielo, M = J.M;
     for (const e of this.lista) { const { m, f } = e, t = this.mats[f[0]]; m.map = on ? t.color : e.map; m.normalMap = on ? t.normal : e.normal; m.normalScale.setScalar(on ? 1 : e.ns); m.userData.uMira.value = f[5] ?? 1; m.color.setHex(e.tono); if (on && f[6]) m.color.multiplyScalar(f[6]); m.userData.uRel.value.set(f[1], J.cal.rango > 0 ? f[2] : 0, f[3], f[4]); if (e.capas) { const R = { mHie: this.mats.hierba.color, nHie: this.mats.hierba.normal, mAre: this.mats.arena.color, nAre: this.mats.arena.normal, mRoc: this.mats.roca.color, nRoc: this.mats.roca.normal }; for (const k in e.capas) m.userData.capas[k].value = on ? R[k] : e.capas[k]; } if (on) m.defines.REAL = ''; else delete m.defines.REAL; m.needsUpdate = true; }
     this.verde(on);
-    C.malla.material = on ? this.matCielo : (this.mCie0 ||= C.malla.material); if (on) C.malla.material = this.matCielo; if (!this.env0) this.env0 = C.entornos.egeo; C.entornos.egeo = on ? this.env : this.env0; MOMENTOS.egeo = on ? this.egeo : this.viejo; const s = C.luz.shadow; if (J.cal.rango > 1) { s.mapSize.setScalar(on ? 4096 : J.cal.sombra); s.map?.dispose(); s.map = null; } s.radius = on ? 1.6 : 2.2; if (C.momento === 'egeo') C.pon('egeo');
+    if (!this.mCie0) { this.mCie0 = C.malla.material; const p0 = C.pon; C.pon = (n) => { p0.call(C, n); this.boveda(); }; } this.boveda(); if (!this.env0) this.env0 = C.entornos.egeo; C.entornos.egeo = on ? this.env : this.env0; MOMENTOS.egeo = on ? this.egeo : this.viejo; const s = C.luz.shadow; if (J.cal.rango > 1) { s.mapSize.setScalar(on ? 4096 : J.cal.sombra); s.map?.dispose(); s.map = null; } s.radius = on ? 1.6 : 2.2; if (C.momento === 'egeo') C.pon('egeo');
     J.im.nueva(on); J.im.sol = J.cielo.dir; this.gente(on);
   }
+  boveda() { const C = this.J.cielo; C.malla.material = this.on && C.momento === 'egeo' ? this.matCielo : this.mCie0; } /* la foto del cielo es de mediodía: a otras horas, el pintado */
   // personajes: articulaciones, piel, ojos y pelo nuevos, en vivo
   gente(on) { GENTE.on = on; const ve = new Set(); const mira = (m) => { if (m?.userData?.u?.uArt && !ve.has(m)) { ve.add(m); if (on) m.defines.REAL = ''; else delete m.defines.REAL; m.needsUpdate = true; } }; for (const r of [this.J.M.raiz.parent || this.J.M.raiz, this.J.brazos?.escena]) r?.traverse?.((o) => { if (Array.isArray(o.material)) o.material.forEach(mira); else mira(o.material); }); }
   verde(on) {
     const M = this.J.M, a = M.arboles; if (a) { a.userData.map0 ||= a.material.map; a.material.map = on ? this.hojas : a.userData.map0; a.customDepthMaterial.map = a.material.map; a.material.needsUpdate = a.customDepthMaterial.needsUpdate = true; }
     if (on && !this.hierba && M.matojos?.userData.alt) { this.hierba = this.matojos(M.matojos.userData); M.raiz.add(this.hierba); } if (this.hierba) { this.hierba.visible = on; M.matojos.visible = !on; }
+    if (on && this.paja === undefined) { this.paja = this.flecos(M.T.aleros); if (this.paja) M.raiz.add(this.paja); } if (this.paja) this.paja.visible = on;
+  }
+  // flecos de paja en los aleros y en cada capa del tejado: manojos de tallos sueltos, para que el borde no sea un corte limpio
+  flecos(L) {
+    const rg = this.J.cal.rango; if (!rg || !L?.length) return null; const R = azar(77), P = [], N = [], C = [], I = [], nt = rg > 1 ? 13 : 8;
+    for (let k = 0; k < nt; k++) { const x = (k + R()) / nt - 0.5, w = R.entre(0.0035, 0.0075), l = R.entre(0.55, 1), dx = R.entre(-0.25, 0.25), z = R.entre(0, 0.030), cz = R.entre(-0.03, 0.05), o = P.length / 3, t = R.entre(0.62, 1.12); for (let j = 0; j <= 2; j++) { const y = j / 2, a = w * (1 - y * 0.6); for (const q of [-1, 1]) { P.push(x * 0.20 + dx * 0.12 * y * y + q * a, y * l, z + cz * y * y); N.push(q * 0.55, 0.1, 1); const s = t * (0.38 + 0.62 * Math.min(1, y * 1.7)); C.push(s, s, s); } } for (let j = 0; j < 2; j++) { const a = o + j * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
+    const M = [], K = [], X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), v = new THREE.Vector3(), e = 0.004, pt = (r, u, w) => new THREE.Vector3(...r.Pp(Math.max(0, Math.min(1, u)), Math.max(0, Math.min(1, w))));
+    const pon = (r, u, w, du, dw, cae, largo) => { const p = pt(r, u, w), a = pt(r, u + du * e, w + dw * e); Y.subVectors(a, p); if (Y.lengthSq() < 1e-10) return; Y.normalize(); v.copy(Y); Y.y -= cae; Y.normalize(); X.crossVectors(Y, Z.set(0, 1, 0)).normalize(); Z.crossVectors(X, Y).normalize(); if (Z.y < 0) { Z.negate(); X.negate(); } X.applyAxisAngle(Z, R.entre(-0.12, 0.12)); Y.crossVectors(Z, X); const l = largo * R.entre(0.75, 1.25), m = new THREE.Matrix4().makeBasis(X.clone(), Y.clone().multiplyScalar(l), Z.clone()); m.setPosition(p.x - v.x * l * 0.45 + Z.x * 0.012, p.y - v.y * l * 0.45 + Z.y * 0.012, p.z - v.z * l * 0.45 + Z.z * 0.012); M.push(m); const b = R.entre(0.72, 1.08); K.push((r.tin[0] + 1.1) * 0.22 * b, (r.tin[1] + 1.0) * 0.170 * b, (r.tin[2] + 0.9) * 0.102 * b); };
+    const paso = rg > 1 ? 0.085 : 0.15; for (const r of L) {
+      for (const lado of [0, 1]) { const s = lado ? 1 : -1; for (let t = 0; t < r.L; t += paso) { const u = (t + R() * paso) / r.L; pon(r, u, 0.5 + s * 0.468, 0, s, 0.55, 0.30); if (rg > 1) for (const kk of [0.2, 0.4, 0.6, 0.8]) if (R() < 0.62) { const b = Math.min(1, (r.L / 2 - Math.abs(u - 0.5) * r.L) / r.hip); if (1 - kk < b - 0.03) pon(r, u, 0.5 + s * 0.47 * (kk + 0.012), 0, s, 0.05, 0.24); } } for (let t = 0; t < r.A * 2; t += paso) pon(r, lado ? 0.988 : 0.012, 0.5 + ((t + R() * paso) / (r.A * 2) - 0.5) * 0.92, s * 2, 0, 0.55, 0.30); }
+    }
+    const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide }), M.length); M.forEach((q, i) => m.setMatrixAt(i, q)); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(K), 3); m.material.onBeforeCompile = (h) => conNiebla(h.uniforms); m.receiveShadow = true; m.frustumCulled = false; m.name = 'flecos'; return m;
   }
   // matas de hierba fotografiada en láminas cruzadas, repetidas en rejilla alrededor de quien mira
   matojos({ alt, caja }) {

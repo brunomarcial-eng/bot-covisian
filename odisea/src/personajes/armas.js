@@ -30,7 +30,7 @@ function hojaDe(largo, ancho) {
   const t = new Taller(), p = [], L = largo; for (let i = 0; i <= 18; i++) { const u = i / 18, w = ancho * (u < 0.94 ? 0.0205 + 0.0075 * Math.sin(Math.max(0, u - 0.25) * 4.1) * (u > 0.25 ? 1 : 0) - 0.004 * Math.sin(u * 6) : 0); p.push([0.075 + L * u, u > 0.8 ? mezcla(p[p.length - 1]?.[1] ?? w, 0, suave(0.8, 1.02, u) * 0.75) : w, mezcla(0.0052, 0.0024, u) * (0.6 + 0.4 * ancho)]); } p[18][1] = 0.0006; p[18][2] = 0.0005; t.hoja(ORO, p);
   t.hoja(ORO, p.map(([z, w, g]) => [z, w * 0.22, g * 1.55]).slice(0, 16), { s: 0.8 });
   t.torno(ORO, [[0, 0.054], [0.0165, 0.0545], [0.0195, 0.0575], [0.0195, 0.0605], [0.0175, 0.0625], [0.0175, 0.0650], [0.0190, 0.0665], [0.0180, 0.0700], [0.0120, 0.0735], [0, 0.0745]], { ex: 2.25 * (0.4 + 0.6 * ancho), ey: 0.72, lados: 20 }); t.torno(CUERO, [[0.0100, -0.058], [0.0114, -0.03], [0.0106, 0.0], [0.0116, 0.03], [0.0102, 0.055]], { ex: 1.15, s: 0.9 }); for (let i = 0; i < 7; i++) t.torno(ORO, [[0.0104, -0.048 + i * 0.0155], [0.0122, -0.0465 + i * 0.0155], [0.0104, -0.045 + i * 0.0155]], { ex: 1.12, lados: 10, s: 0.7 });
-  t.torno(HUESO, [[0, -0.094], [0.010, -0.092], [0.0165, -0.084], [0.018, -0.075], [0.0145, -0.065], [0.011, -0.057]], { ex: 1.2 }); return t.geo();
+  { const c = new THREE.CatmullRomCurve3([[0.0004, -0.0945], [0.0105, -0.0920], [0.0165, -0.084], [0.018, -0.075], [0.0145, -0.065], [0.011, -0.057]].map(([a, b]) => new THREE.Vector3(a, b, 0)), false, 'centripetal'); t.torno(HUESO, c.getPoints(18).map((q) => [Math.max(0, q.x), q.y]), { ex: 1.2, lados: 20 }); } return t.geo(); /* pomo redondo, sin caras planas */
 }
 const HACE = {
   espada: () => hojaDe(0.60, 1),

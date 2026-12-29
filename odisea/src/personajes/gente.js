@@ -88,6 +88,11 @@ export const PELO_REAL = /* glsl */`
   bas*=hu*mix(1.,mix(.62,1.45,a),lj)*mix(.50,1.12,smoothstep(0.,.55,v))*mix(.62,1.25,od.w); bas=mix(bas,bas*1.45+vec3(.016,.009,.004),step(.78,a2)*.55*lj);
   hh=vec2(dFdx(s),dFdy(s))*(-8.*fs)*.00024*lj*medio; gHebra=normalize(vOjo+vec3(1e-5)+(od.xyz*.10+(a-.5)*.16*lj)); rug=.62; espec=.12; gPelo=mix(1.,.45+1.1*a2,lj)*hu; }
 `;
+export const PIELES_REAL = /* glsl */`
+  #ifdef REAL
+  { vec4 a1=r4(vec3(q.x*150.,q.y*46.,q.z*150.)), a2=r4(vec3(q.x*620.,q.y*120.,q.z*620.)+a1.xyz*.6), a3=r4(q*26.); float lu=dot(bas,vec3(.3,.6,.1)); bas=mix(vec3(lu)*vec3(1.10,1.,.86),bas,.60)*mix(.28,1.05,smoothstep(.30,.72,a1.w*.45+a2.w*.35+a3.w*.2)); gr=a2.xyz*vec3(620.,120.,620.)*.00016; gm=a1.xyz*vec3(150.,46.,150.)*.0011+a3.xyz*26.*.0018; rug=.9; espec=.25; } /* pelo corto de animal: gorros y penachos */
+  #endif
+`;
 export const TELA_REAL = /* glsl */`
   #ifdef REAL
   if(vOjo.x<.9){ float so=smoothstep(.20,.62,a.w*.7+g.w*.3); bas*=mix(.60,1.10,so); float lu=dot(bas,vec3(.3,.6,.1)); bas=mix(vec3(lu)*vec3(1.05,1.,.90),bas,.66)*.84; gm*=1.35; vec4 mo=r4(q*4.3+2.); bas*=mix(vec3(1.),vec3(1.10,1.03,.88),smoothstep(.45,.7,mo.w)*.8); rug=min(rug+.03,1.); espec=.35; }

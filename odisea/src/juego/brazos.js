@@ -1,5 +1,6 @@
 // Brazos de Odiseo en primera persona: se dibujan aparte, con su propio campo de visión,
 // pero reciben la misma luz de fuego y de luna que el lugar donde está.
+import { GENTE } from '../personajes/gente.js';
 import * as THREE from '../../vendor/three.min.js';
 import { creaPersonaje, matMoly } from '../personajes/modelo.js';
 import { cuelga, sigueManos, geoArma, GIRO_ESCUDO } from '../personajes/armas.js';
@@ -73,6 +74,7 @@ class Estela {
   }
 }
 const _k = new THREE.Vector3(), SUELTOS = ['cubo', 'pano', 'odreL', 'lazada', 'florM', 'cuenco', 'moly', 'copa', 'tarro', 'tea', 'torta']; // lo que va entre las manos, no colgado de una
+const SOMBRA = new THREE.Color(0.74, 0.84, 1.0);
 export class Brazos {
   // Con las armas de Aquiles, el oro se suma a la espada y al escudo de siempre
   dora(si) { if (!si && !this.oro) return; this.oro ||= [['espada', 'espadaAq'], ['escudo', 'escudoAq']].map(([a, g]) => { const m = new THREE.Mesh(geoArma(g), this.per.mat); m.frustumCulled = false; this[a].add(m); return m; }); for (const m of this.oro) m.visible = si; }
@@ -134,7 +136,7 @@ export class Brazos {
     const pr = fa ? this.faena.prop : {}; this.piedraI.visible = this.piedraD.visible = !!pr.piedras; for (const n of SUELTOS) if (this[n].visible = !!pr[n]) { const { c, o, k = 1 } = pr[n]; this[n].matrix.compose(_p.set(-c[0], 1.64 + c[1], 0.09 + c[2]), _q.setFromUnitVectors(_z, _d.set(-o[0], o[1], o[2])), _k.setScalar(k)); this[n].matrixWorldNeedsUpdate = true; }
     E.aplica(P, dt, 0); sigueManos(this.per); if (verH) this.orientaH(ju.at, dt); if (pz) { pz.cuanto[0] = J.muda?.[0] || 0; pz.cuanto[1] = J.muda?.[1] || 0; pz.paso(dt); } this.cu.pon(tira, fle); { const a = m === 'pie' ? ju.at : null, f = a && verE && (verH ? ESTELA_H : ESTELA)[a.n]; this.estela.paso(dt, (f && a.t > f[0] && a.t < f[1]) || (fa && verE && this.faena.prop.estela) ? this.per.raiz.matrix : null, verH ? this.hacha.matrix : this.espada.matrix, J.cielo.luz, a?.d.brutal ? 1 : 0, verH && f ? f[2] : 0); }
     // luz
-    this.p.x = ju.p.x; this.p.y = ju.ojos() - 1.35; this.p.z = ju.p.z; const L = J.cielo.luz; this.luz.color.copy(L.color); this.luna = acerca(this.luna, J.dentro ? 0.05 : ju.luna ?? 1, 6, dt); this.luz.intensity = L.intensity * this.luna; this.luz.position.copy(cm.position).addScaledVector(J.cielo.dir, 5); this.luz.target.position.copy(cm.position); this.luz.updateMatrixWorld(); this.luz.target.updateMatrixWorld(); this.escena.environment = J.M.escena.environment; this.escena.environmentIntensity = J.M.escena.environmentIntensity * (J.dentro ? 0.35 : 0.52);
+    this.p.x = ju.p.x; this.p.y = ju.ojos() - 1.35; this.p.z = ju.p.z; const L = J.cielo.luz; this.luz.color.copy(L.color); this.luna = acerca(this.luna, J.dentro ? 0.05 : ju.luna ?? 1, 6, dt); this.luz.intensity = L.intensity * this.luna; this.luz.position.copy(cm.position).addScaledVector(J.cielo.dir, 5); this.luz.target.position.copy(cm.position); this.luz.updateMatrixWorld(); this.luz.target.updateMatrixWorld(); this.escena.environment = J.M.escena.environment; this.escena.environmentIntensity = J.M.escena.environmentIntensity * (J.dentro ? 0.35 : 0.52); if (GENTE.on && !J.dentro) { const k = 1 - this.luna; this.escena.environmentIntensity *= 1.5; if (k > 0.01) { this.luz.color.lerp(SOMBRA, k); this.luz.intensity += 1.5 * k; this.luz.position.copy(cm.position).addScaledVector(J.cielo.dir, 5 * (1 - k)); this.luz.position.y += 5 * k; this.luz.position.x -= 1.6 * k; this.luz.updateMatrixWorld(); } } /* a la sombra manda el cielo, que también modela la mano */
   }
 }
 void TAU;

@@ -4,7 +4,7 @@ import * as THREE from '../../vendor/three.min.js';
 import { PARTES, BIN, REPOSO } from '../datos/personajes.js';
 import { PIEL as TEXTURAS } from '../datos/piel.js';
 import { Esqueleto } from './esqueleto.js';
-import { GENTE, ART_PARS, ART_NORMAL, ART_POSICION, PELO_REAL, PIEL_REAL, OJO_REAL, TELA_REAL, LUZ_PIEL } from './gente.js';
+import { GENTE, ART_PARS, ART_NORMAL, ART_POSICION, PELO_REAL, PIEL_REAL, OJO_REAL, TELA_REAL, PIELES_REAL, LUZ_PIEL } from './gente.js';
 
 let piezas = null;
 const EDAD = { a: 74, b: 92, c: 190, d: 36, e: 105, f: 84 }; // cuánto se marcan arrugas y poros en cada cara (128: como están esculpidos)
@@ -167,7 +167,8 @@ ${PIEL_REAL} }
   float X=vPiel.x*32., id=floor(X), u=clamp((X-id-.04)/.92,0.,1.), v=vPiel.y, lej=clamp(1.7-fwidth(u)*9.,0.,1.); vec4 h=r4(vec3(u*6.+id*3.1,v*1.1+id*1.7,id*.37)), h2=r4(vec3(u*21.+id*5.3,v*2.2,id*.71)); float H=mix(.5,h.w*.55+h2.w*.45,mix(.35,1.,lej));
   hh=(h.x*6.*.0010+h2.x*21.*.00055)*vec2(dFdx(u),dFdy(u))*medio*lej; gHebra=normalize(vOjo+vec3(1e-5));
   bas*=mix(.42,1.55,smoothstep(.28,.74,H))*mix(.70,1.12,v); rug=.62; espec=.35; float e=abs(2.*u-1.); gAlfa=smoothstep(.10,.34,H+.74-1.02*e*e*e-.80*smoothstep(.40,1.,v)*(.55+.45*e)-(1.-lej)*.12); }
- else if(mt==1){ vec4 p=r4(vec3(q.x*430.,q.y*60.,q.z*430.)); gr=p.xyz*vec3(430.,60.,430.)*.00028; bas*=.70+1.7*p.w*p.w; rug+=.12*(p.w-.5); espec=1.; }
+ else if(mt==1){ vec4 p=r4(vec3(q.x*430.,q.y*60.,q.z*430.)); gr=p.xyz*vec3(430.,60.,430.)*.00028; bas*=.70+1.7*p.w*p.w; rug+=.12*(p.w-.5); espec=1.;
+${PIELES_REAL} }
  else if(mt==2||mt==3){ // lana y lino: caída, arrugas, hilo irregular, cenefas, desgaste y barro
   vec4 w=r4(q*9.), a=r4(vec3(q.x*21.,q.y*5.5,q.z*21.)+w.xyz*.35), g=r4(vec3(q.x*62.,q.y*31.,q.z*62.)); gm=a.xyz*vec3(21.,5.5,21.)*.0052+g.xyz*vec3(62.,31.,62.)*.00085;
   bas*=(.70+.50*a.w+.12*g.w)*(.90+.22*w.w); espec=.5; float hilo=.5;
@@ -205,7 +206,11 @@ ${TELA_REAL} }
   if(mt==9&&q.z>.0752&&abs(q.y)<.02){ gHoja=1.; // hoja: cuerpo mate con acanaladuras y huellas de martillo, filo claro recién afilado, mellas
    float filo=smoothstep(1.10,1.19,vCol.r), ax=abs(q.x); vec4 z=r4(vec3(q.x*380.,q.y*380.,q.z*9.)), n=r4(vec3(q.x*60.,q.y*60.,q.z*30.)), h=c4(vec3(q.x*70.,q.y*70.,q.z*52.)); float can=smoothstep(.0016,.0,abs(ax-.0066))+.7*smoothstep(.0012,.0,abs(ax-.0100)), mel=smoothstep(.70,.86,r4(vec3(sign(q.x)*3.,q.x*60.,q.z*95.)).w)*filo;
    gr=z.xyz*vec3(380.,380.,9.)*.00007*(1.-.6*filo)+h.xyz*vec3(70.,70.,52.)*.00016*(1.-filo); gm=vec3(sign(q.x)*(smoothstep(.0,.0016,ax-.0066)-smoothstep(-.0016,.0,ax-.0066))*can*.35,0.,0.)+n.xyz*vec3(60.,60.,30.)*.0005;
-   vec3 cla=mix(bas,vec3(.66,.60,.50),.70); float man=smoothstep(.48,.72,n.w*.6+z.w*.25+h.w*.15); bas=mix(cla*(.42+.72*z.w),vec3(.075,.068,.055),man*.60)*(1.-.62*can); bas=mix(bas,vec3(.96,.92,.82),filo*.9)*(1.-.6*mel); rug=mix(.30+.20*(z.w-.5)+.22*man+.10*can,.15+.3*mel,filo); met=mix(.94-.25*man,1.,filo); } }
+   vec3 cla=mix(bas,vec3(.66,.60,.50),.70); float man=smoothstep(.48,.72,n.w*.6+z.w*.25+h.w*.15); bas=mix(cla*(.42+.72*z.w),vec3(.075,.068,.055),man*.60)*(1.-.62*can); bas=mix(bas,vec3(.96,.92,.82),filo*.9)*(1.-.6*mel); rug=mix(.30+.20*(z.w-.5)+.22*man+.10*can,.15+.3*mel,filo); met=mix(.94-.25*man,1.,filo);
+   #ifdef REAL
+   bas=mix(vec3(.84,.67,.43)*(.78+.30*z.w),vec3(.12,.10,.065),man*.14+can*.55); bas=mix(bas,vec3(.97,.90,.76),filo*.9)*(1.-.30*mel); rug=mix(.23+.18*(z.w-.5)+.14*man+.12*can,.11+.2*mel,filo); met=1.;
+   #endif
+  } }
  else if(mt==7){ // colmillo: vetas, grietas finas y amarilleo
   vec4 s=r4(vec3(q.x*300.,q.y*60.,q.z*300.)), c=c4(vec3(q.x*120.,q.y*34.,q.z*120.)), n=r4(q*40.); gr=s.xyz*vec3(300.,60.,300.)*.00014+c.xyz*vec3(120.,34.,120.)*.00014; bas*=mix(vec3(.50,.40,.28),vec3(.92,.86,.74),n.w*.55+c.w*.45)*(.75+.4*s.w); rug+=.16-.14*c.w; }
  else if(mt==8){ float id,den,i2,d2; float al=escama(q,id,den); id=mix(.5,id,clamp(1.8-pie*230.,.08,1.)); float k=clamp(1.5-pie*130.,0.,1.); hh=k*vec2(escama(q+qx,i2,d2)-al,escama(q+qy,i2,d2)-al); hh=clamp(hh,-pie*1.6,pie*1.6)*cerca; vec4 c=r4(q*70.); float pat=smoothstep(.45,.95,n3(q*24.)*.6+id*.45+.5*(1.-vCol.a));
