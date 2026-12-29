@@ -175,7 +175,7 @@ export class Animador {
     }
     if (!sentado && this.agacha > 0) { P[O.cad + 1] -= 0.34 * this.agacha; P[O.cr] += 0.32 * this.agacha; P[O.hr] -= 0.34 * this.agacha; }
     const kP = this.papel ? this.encarna(P, dt, calma, A) : 0;
-    if (!alerta && !sentado && kP < 0.5) { this.tLado -= dt; if (this.tLado < 0) { this.lado *= -1; this.tLado = 4 + Math.random() * 7; } this.pesoL = acerca(this.pesoL, this.lado, 1.8, dt); const l = this.pesoL * calma * 0.7; P[O.cad] += 0.034 * l; P[O.cad + 1] -= 0.010 * calma; P[O.cr + 2] += 0.055 * l; P[O.cr + 1] += 0.06 * l; P[O.er + 2] -= 0.070 * l; P[O.pr + 2] -= 0.022 * l; P[O.kr + 2] += 0.030 * l; P[O.hr + 2] += 0.022 * l; } // el peso descansa en una pierna
+    if (!alerta && !sentado && kP < 0.5) { this.tLado -= dt; if (this.tLado < 0) { this.lado *= -1; this.tLado = 4 + Math.random() * 7; } this.pesoL = acerca(this.pesoL, this.lado, 1.8, dt); const l = this.pesoL * calma * (GENTE.on ? 1.15 : 0.7); P[O.cad] += 0.034 * l; P[O.cad + 1] -= 0.010 * calma; P[O.cr + 2] += 0.055 * l; P[O.cr + 1] += 0.06 * l; P[O.er + 2] -= 0.070 * l; P[O.pr + 2] -= 0.022 * l; P[O.kr + 2] += 0.030 * l; P[O.hr + 2] += 0.022 * l; } // el peso descansa en una pierna
     this.ademanes(P, dt, alerta || sentado || calma < 0.9 || kP > 0.3);
     // el gesto real, ya colocado en su instante
     if (G) this.lee(G, this.t, s, _c); const g1 = G ? 1 - suave(G.hasta, (A?.dur ?? 1) - 0.02, this.t) : 0;
@@ -240,6 +240,25 @@ export class Animador {
   }
   gestos(dt) { const E = this.per.esq, k = 1 - Math.exp(-13 * dt), G = GESTO[this.nomPos]; for (let m = 0; m < 2; m++) { let g = 'suelta'; if (this.per.armas) for (const a of this.per.armas) if (a.userData.mano === m && a.visible && !a.userData.suelta) g = 'puno'; if (this.accion) { const n = this.nombre; if (n === 'dispara' && m) g = this.t > 0.25 && this.t < 1.46 ? 'cuerda' : 'abierta'; else if (n === 'agarrado') g = this.t < 0.6 ? 'cerrada' : 'suelta'; else if (n === 'cuerno' && !m) g = 'cerrada'; else if (n === 'mazazo') g = 'puno'; } else if (G && !this.caida) g = G[m]; else if (this.adem?.D.abre && this.adem.s === m && this.adem.w > 0.4) g = this.adem.D.abre; else if (GENTE.on && this.adem?.D === ADEMANES.jarra && this.adem.s === m && this.adem.w > 0.15) g = 'cerrada'; E.gesto(m, g, k); } }
 
+  // Versión nueva: el mismo ciclo real, pero andado con peso. La cadera cae sobre la pierna que carga y gira con la que avanza,
+  // el pecho va a la contra, la cabeza se queda firme y la rodilla cede al recibir el cuerpo.
+  brio(Q, D, M, m, am, corre, fr, ap, k) {
+    const O = OFS, d = (i) => D[i] - M[i], T = this.aire0.torso * k, w = m * fr, f = this.fase;
+    const gc = mezcla(1.15, 0.45, corre) * am * T, gp = mezcla(1.10, 0.35, corre) * am * T; // cuánto más que en la captura
+    const pasoI = Math.cos(TAU * f) * m * T * fr; // +1: pisa el izquierdo por delante; -1: el derecho
+    const yaw = -0.080 * pasoI * mezcla(1, 0.25, corre), rol = d(O.cr + 2) * gc * 0.24, con = 0.140 * pasoI * mezcla(1, 1.15, corre);
+    Q[O.cr + 1] += yaw; Q[O.cr + 2] += rol; Q[O.er + 1] += con * 0.42 - yaw * 0.5; Q[O.pr + 1] += con * 0.58 - yaw * 0.5; Q[O.er + 2] -= rol * 0.55; Q[O.pr + 2] += d(O.pr + 2) * gp * 0.4 - rol * 0.55; Q[O.kr + 1] -= con * 0.50; Q[O.hr + 1] -= con * 0.42; Q[O.kr + 2] += rol * 0.10; Q[O.hr + 2] -= d(O.pr + 2) * gp * 0.3;
+    Q[O.cad] += d(O.cad) * am * mezcla(0.75, 0.3, corre) * T; Q[O.cad + 1] += d(O.cad + 1) * am * mezcla(0.55, 0.25, corre);
+    let cede = 0; for (const p of this.pies) { const u = ((f + p.s * 0.5) % 1) / ap; if (u < 0.42) cede = Math.max(cede, Math.sin(Math.PI * u / 0.42)); } Q[O.cad + 1] -= (0.010 + 0.026 * cede) * m * mezcla(1, 0.6, corre); // la rodilla recibe el peso
+    Q[O.cr] += (0.030 + 0.030 * cede) * w * (1 - corre) * k + 0.055 * corre * m; Q[O.pr] += (0.012 - 0.030 * cede) * w; Q[O.hr] -= (0.030 + 0.012 * cede) * w + 0.040 * corre * m;
+  }
+  // Los brazos cuelgan del hombro: van largos, el codo se cierra al llegar delante, se abre atrás y la muñeca llega tarde
+  braceo(Q, m, corre, fr) {
+    const O = OFS, w = m * fr * this.aire0.brazo; for (const [o, i, ho] of [[O.mi, 0, O.ho], [O.md, 1, O.ho + 1]]) {
+      const carga = this.ocupada(i) ? (this.nomPos === 'espada' ? 0.62 : 0.40) : 1, l = i ? -1 : 1, on = -Math.cos(TAU * (this.fase - 0.035)) * l, de = Math.max(0, on), at = Math.max(0, -on), g = w * carga * (this.B[i * 2] > 0.5 || carga < 1 ? 1 : 0.5);
+      Q[o + 2] += (on * mezcla(0.140, 0.090, corre) - (carga === 1 ? 0.085 * (1 - corre) : 0)) * g; Q[o + 1] += (mezcla(0.066, 0.085, corre) * de * de + mezcla(0.022, 0.05, corre) * at) * g; Q[o] += -l * (0.050 * de - 0.012 * at) * g; Q[ho] += 0.045 * de * g; }
+  }
+
   // ------------------------------------------------------------ pies
   levanta(p, dur) { p.x0 = p.x; p.y0 = p.y; p.z0 = p.z; p.g0 = p.g; p.c0 = p.c; p.h0 = p.h || 0; p.vuela = true; p.anda = false; p.u = 0; p.dur = dur; }
   camina(Q, dt, v, corre, sentado, A) {
@@ -251,8 +270,8 @@ export class Animador {
     corre = this.rCorre = acerca(this.rCorre, this.andando || this.anda > 0.3 ? corre : 0, this.andando ? 6.5 : 12, dt); // las primeras zancadas son de andar
     const om = dt > 0 ? limita(difAng(this.g0 ?? g, g) / dt, -6, 6) : 0; this.g0 = g; this.om = acerca(this.om || 0, om, 8, dt);
     // reparto entre los ciclos reales: de frente (andar o correr), de espaldas y de lado
-    const ux = this.vx / (v || 1), uz = this.vz / (v || 1), wl = ux * ux * (1 - 0.35 * corre), wf = (1 - wl) * suave(-0.35, 0.05, uz), wb = 1 - wl - wf, wr = (wf + wl) * corre, wa = wf * (1 - corre), wL = wl * (1 - corre), suma = (a, r2, b, l) => a * wa + r2 * wr + b * wb + l * wL, tab = (T, u, k) => suma(tabla(ANDAR[T], u, k), wr > 0.01 ? tabla(CORRE[T], u, k) : 0, wb > 0.01 ? tabla(ATRAS[T], u, k) : 0, wL > 0.01 ? (T === 'apoyo' ? 0.4 * tabla(ANDAR[T], u, k) : k ? 0.55 * tabla(ANDAR[T], u, k) : tabla(ANDAR[T], u, k)) : 0);
-    const ap = suma(ANDAR.ap, CORRE.ap, ATRAS.ap, 0.62), corto = Math.max(v, 0.35), zanc = a0.zanc * suma(ANDAR.zanc * (0.50 + 0.50 * Math.min(1.5, v / ANDAR.vel)), CORRE.zanc * (0.52 + 0.48 * v / CORRE.vel), ATRAS.zanc * (0.6 + 0.4 * Math.min(2.2, v / ATRAS.vel)), 0.95 * (0.5 + 0.5 * Math.min(1.8, v / 1.3))), S = zanc * ap * 0.5, T = zanc / corto;
+    const ux = this.vx / (v || 1), uz = this.vz / (v || 1), wl = ux * ux * (1 - 0.35 * corre), wf = (1 - wl) * suave(-0.35, 0.05, uz), wb = 1 - wl - wf, wr = (wf + wl) * corre, wa = wf * (1 - corre), wL = wl * (1 - corre), suma = (a, r2, b, l) => a * wa + r2 * wr + b * wb + l * wL, NU = GENTE.on ? 1 : 0, tab0 = (T, u, k) => suma(tabla(ANDAR[T], u, k), wr > 0.01 ? tabla(CORRE[T], u, k) : 0, wb > 0.01 ? tabla(ATRAS[T], u, k) : 0, wL > 0.01 ? (T === 'apoyo' ? 0.4 * tabla(ANDAR[T], u, k) : k ? 0.55 * tabla(ANDAR[T], u, k) : tabla(ANDAR[T], u, k)) : 0), tab = NU ? (T, u, k) => { const x = tab0(T, u, k); return T === 'apoyo' ? (k ? x : x * (x < 0 ? mezcla(1.10, 1, corre) : mezcla(1.36, 1.2, corre))) : k === 1 ? x * mezcla(1.14, 1.12, corre) + 0.016 * Math.sin(Math.PI * limita((u - 0.12) / 0.62)) * (1 - corre) : k === 2 ? x * (x > 0 ? mezcla(1.16, 1.06, corre) : 1.05) : x; } : tab0;
+    const ap = suma(ANDAR.ap, CORRE.ap, ATRAS.ap, 0.62), corto = Math.max(v, 0.35), zanc = a0.zanc * suma(ANDAR.zanc * (0.50 + 0.50 * Math.min(1.5, v / ANDAR.vel)), CORRE.zanc * (0.52 + 0.48 * v / CORRE.vel), ATRAS.zanc * (0.6 + 0.4 * Math.min(2.2, v / ATRAS.vel)), 0.95 * (0.5 + 0.5 * Math.min(1.8, v / 1.3))) * (NU ? mezcla(1.07, 1.03, corre) : 1), S = zanc * ap * 0.5, T = zanc / corto;
     if (!this.andando && v > 0.24 && !manda && !sentado) { this.andando = true; const at = pies.map((p) => { const dx = (p.x - X.x) / e, dz = (p.z - X.z) / e; return (dx * c - dz * sn) * ux + (dx * sn + dz * c) * uz; }), s = pies[0].vuela ? 0 : pies[1].vuela ? 1 : at[0] < at[1] ? 0 : 1; this.fase = (ap + 0.01 + (s ? 0.5 : 0)) % 1; } else if (this.andando && (v < 0.14 || manda || sentado)) { this.andando = false; for (const p of pies) if (p.vuela && p.anda) { p.sube = 0.045; this.levanta(p, Math.max(0.16, Math.min(0.34, T * (1 - ap) * (1 - p.u * 0.6)))); } }
     this.anda = acerca(this.anda, this.andando ? limita(v / 0.8) : 0, this.andando ? 9 : 6, dt); const m = this.anda, lento = limita(v / 0.9, 0.35, 1);
     // al moverse en diagonal, la cadera y los pies miran un poco hacia donde va y el pecho sigue de frente
@@ -261,7 +280,7 @@ export class Animador {
     if (this.andando) {
       this.fase = (this.fase + dt * v / zanc) % 1;
       for (const p of pies) {
-        const q = (this.fase + p.s * 0.5) % 1, lat = p.l * mezcla(mezcla(0.082, 0.050, corre), 0.165, wl); p.fijo = null;
+        const q = (this.fase + p.s * 0.5) % 1, lat = p.l * mezcla(mezcla(NU ? 0.064 : 0.082, NU ? 0.040 : 0.050, corre), 0.165, wl); p.fijo = null;
         if (q < ap) { const u = q / ap; if (p.vuela) { p.vuela = p.anda = false; p.y = X.y; p.r = p.c - tab('apoyo', u, 0) * lento; } p.h = (p.h || 0) * Math.exp(-20 * dt); p.r *= Math.exp(-11 * dt); p.c = tab('apoyo', u, 0) * lento + p.r; }
         else {
           const u = (q - ap) / (1 - ap); if (!p.vuela || !p.anda) { this.levanta(p, 1); p.anda = true; p.r = p.c - tab('vuelo', u, 2) * lento; p.h0 = p.h || 0; p.hh = tab('vuelo', u, 1); p.k0 = Math.min(0.9, limita(tab('vuelo', u, 0))); } p.u = u; const tr = (1 - u) * (1 - ap) * T, ad = S * mezcla(0.88, 0.62, corre) / corto; let [tx, tz] = aM(lat * Math.cos(gi) , -lat * Math.sin(gi)); const wx = (this.lx * c + this.lz * sn) * e, wz = (-this.lx * sn + this.lz * c) * e; tx += wx * (tr + ad); tz += wz * (tr + ad);
@@ -287,13 +306,14 @@ export class Animador {
       const der = ux > 0; for (const [C, w, x] of [[ANDAR, wa], [CORRE, wr], [ATRAS, wb], [LADO, wL, der]]) { mete(C, w, x); mm(C, w, x); }
       const al = this.kAl2 = acerca(this.kAl2 ?? 0, cy ? 1 : 0, 6, dt), am = m * mezcla(0.55, 1, lento) * mezcla(1, 0.85, corre), to = am * a0.torso * mezcla(1, 0.8, al), gx = A && this.gesto ? 0.35 : 1, B = this.B, B1 = this.papel && this.nomPos !== 'espada' ? BRAZOS_E[(this.ocupada(0) || DEPIE[this.nomPos] && !DEPIE[this.nomPos][0] ? 0 : 1) + (this.ocupada(1) || DEPIE[this.nomPos] && !DEPIE[this.nomPos][1] ? 0 : 2)] : BRAZOS[this.nomPos] || BRAZO0; for (let i = 0; i < 4; i++) B[i] = acerca(B[i], B1[i], 6, dt);
       for (const k of [O.cr, O.er, O.pr, O.kr, O.hr]) { Q[k] += (D[k] - M[k]) * to * gx + M[k] * m * mezcla(1, 0.72, al) * (k >= O.kr && this.foco ? 0.8 : 1); Q[k + 1] += (D[k + 1] - M[k + 1]) * to * gx; Q[k + 2] += (D[k + 2] - M[k + 2]) * to * gx; }
+      if (NU) this.brio(Q, D, M, m * mezcla(0.45, 1, lento) * gx, am * gx, corre, suave(-0.2, 0.8, uz), ap, cy ? 0.55 : 1);
       Q[O.cad] += (D[O.cad] - M[O.cad]) * am; Q[O.cad + 1] += D[O.cad + 1] * am * mezcla(1, 0.75, al) - 0.012 * corre * m; Q[O.cad + 2] += (D[O.cad + 2] - M[O.cad + 2]) * am;
       Q[O.cr + 1] += gi * m; Q[O.er + 1] -= gi * 0.45 * m; Q[O.pr + 1] -= gi * 0.45 * m; Q[O.kr + 1] -= gi * 0.10 * m; Q[O.cr] += a0.echa * m;
-      const br = (a, i, ho) => { const en = B[i] * m * (A ? 0.25 : 1), va = B[i + 1] * am * a0.brazo * (A ? 0.3 : 1) * mezcla(1, 0.8, corre); for (let k = a; k < a + 9; k++) { const j = k - a, d = (D[k] - M[k]) * (j < 3 ? va : 0); Q[k] += (D[k] - Q[k]) * en * (j < 3 ? a0.brazo * 0.5 + 0.5 : 1) + d * (1 - B[i]); } Q[ho] += 0.05 * corre * m; }; br(O.mi, 0, O.ho); br(O.md, 2, O.ho + 1); if (GENTE.on && !A) { const w = m * (1 - corre) * suave(0.2, 0.9, uz); for (const [k, i] of [[O.mi, 0], [O.md, 1]]) if (!this.ocupada(i)) { Q[k + 2] -= 0.075 * w; Q[k + 1] += 0.022 * w; Q[k] += (i ? 1 : -1) * 0.012 * w; } Q[O.cr] -= 0.030 * w; Q[O.hr] += 0.012 * w; }
+      const br = (a, i, ho) => { const en = B[i] * m * (A ? 0.25 : 1), va = B[i + 1] * am * a0.brazo * (A ? 0.3 : 1) * mezcla(1, 0.8, corre); for (let k = a; k < a + 9; k++) { const j = k - a, d = (D[k] - M[k]) * (j < 3 ? va : 0); Q[k] += (D[k] - Q[k]) * en * (j < 3 ? a0.brazo * 0.5 + 0.5 : 1) + d * (1 - B[i]); } Q[ho] += 0.05 * corre * m; }; br(O.mi, 0, O.ho); br(O.md, 2, O.ho + 1); if (NU) this.braceo(Q, m * mezcla(0.45, 1, lento) * (A ? 0.3 : 1), corre, suave(-0.2, 0.8, uz));
       Q[O.qi] += D[O.qi] * m * 0.8; Q[O.qd] += D[O.qd] * m * 0.8;
     }
     // se echa hacia delante al arrancar, atrás al frenar, y se inclina en las curvas
-    { const w = (1 - kS) * (A ? 0.4 : 1), la = limita(this.az * 0.020, -0.13, 0.15) * w, ll = limita(this.ax * 0.018 - this.om * v * 0.020, -0.14, 0.14) * w; Q[O.cr] += la; Q[O.cr + 2] -= ll; Q[O.hr] -= la * 0.6; Q[O.hr + 2] += ll * 0.6; Q[O.cad + 2] -= la * 0.10; Q[O.cad] += ll * 0.10; }
+    { const w = (1 - kS) * (A ? 0.4 : 1), la = limita(this.az * (GENTE.on ? 0.030 : 0.020), -0.17, 0.21) * w, ll = limita(this.ax * 0.018 - this.om * v * 0.020, -0.14, 0.14) * w; Q[O.cr] += la; Q[O.cr + 2] -= ll; Q[O.hr] -= la * 0.6; Q[O.hr + 2] += ll * 0.6; Q[O.cad + 2] -= la * 0.10; Q[O.cad] += ll * 0.10; }
     // la cadera nunca pide más pierna de la que hay
     const lim = (baja - 0.004) * (1 - kS) + 9 * kS, cad = Q[O.cad + 1], x = cad - lim, bl = 0.012, falta = Math.min(0.26, x > bl ? x : x > -bl ? (x + bl) * (x + bl) / (4 * bl) : 0);
     { const w = 24, y = (this.hV || 0) + w * ((this.hunde || 0) - falta), k = Math.exp(-w * dt); this.hunde = falta + ((this.hunde || 0) - falta + y * dt) * k; this.hV = ((this.hV || 0) - w * y * dt) * k; } Q[O.cad + 1] = cad - this.hunde; void CAD;

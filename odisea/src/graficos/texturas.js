@@ -52,7 +52,7 @@ export const DEFS = {
    vec4 A(vec2 u){float h=H(u); vec3 c=mix(vec3(.17,.115,.055),vec3(.52,.40,.215),S(.42,.85,h)); return vec4(c*(.75+.5*fbm(u,9.,3)),.93);}` },
 };
 // Las de campo solo se pintan si la partida llega a Ísmaro
-const DEFS3 = {
+export const DEFS3 = {
   hierba: { esc: 2.3, fuerza: 3.4, glsl: `
    float bri(vec2 u,float P,float a){ vec2 w=vec2(u.x+a*u.y+.05*fbm(u,6.,2),u.y); return fbm(vec2(w.x,w.y*.125),P,2); }
    float H(vec2 u){float a=bri(u,96.,1.),b=bri(u+.37,96.,-1.),c=bri(u+.61,64.,0.); return .30+.50*max(a,max(b,c))+.35*(fbm(u,7.,4)-.5);}

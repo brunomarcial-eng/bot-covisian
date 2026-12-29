@@ -23,12 +23,13 @@ export class Imagen {
       vec3 aces(vec3 x){ mat3 A=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); x=A*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(B*x,0.,1.); }
       void main(){ vec2 uv=vUv, c=uv-.5; float r2=dot(c,c); vec3 col; if(uOlvido>0.){ float o=uOlvido*(.25+r2*3.); uv+=o*.011*vec2(sin(uv.y*8.+uT*1.05)+.5*sin(uv.y*15.-uT*.7),cos(uv.x*7.-uT*.85)); uv=mix(uv,vec2(.5)+(uv-.5)*(.985-.012*sin(uT*.9)),uOlvido); }
         float ca=.0011*r2*4.+uDano*.004*r2; col=vec3(texture2D(t,uv+c*ca).r,texture2D(t,uv).g,texture2D(t,uv-c*ca).b);
-        vec3 bl=texture2D(b,uv).rgb; col=mix(col,bl,.0)+bl*mix(.115,.060,uNue);
+        if(uNue>.5){ /* nitidez: cada punto se separa un poco de sus vecinos, sin halos */ vec2 e=1.15/uRes; const vec3 W=vec3(.3,.6,.1); float m=dot(col,W), a1=dot(texture2D(t,uv+vec2(e.x,0.)).rgb,W), a2=dot(texture2D(t,uv-vec2(e.x,0.)).rgb,W), a3=dot(texture2D(t,uv+vec2(0.,e.y)).rgb,W), a4=dot(texture2D(t,uv-vec2(0.,e.y)).rgb,W), md=(a1+a2+a3+a4)*.25; col*=clamp(1.+.42*(m-md)/(md+m+.02),.80,1.22); }
+        vec3 bl=texture2D(b,uv).rgb; col=mix(col,bl,.0)+bl*mix(.115,.040,uNue);
         if(uFoco>0.){ col=mix(col,texture2D(b,uv).rgb*.6+col*.4,uFoco*smoothstep(.10,.42,r2)); }
         if(uOlvido>0.){ vec2 d=vec2(.012+.006*sin(uT*.8),.004)*uOlvido; vec3 q=texture2D(b,uv).rgb; col=mix(col,texture2D(t,uv+d).rgb*.5+texture2D(t,uv-d).rgb*.5,min(1.,uOlvido*1.2)*smoothstep(.01,.20,r2)*.8); col=mix(col,q*.85+col*.25,uOlvido*uOlvido*smoothstep(.03,.34,r2)*.85); }
         col*=uExp; float vi=1.-smoothstep(.16,.78,r2*1.35)*mix(.62,.22,uNue); col*=vi;
         if(uNue>.5&&uDano+uOlvido<.001){ /* revelado neutro: contraste suave, blancos que no se queman y color sin virar */
-          float lu=max(dot(col,vec3(.2126,.7152,.0722)),1e-5); vec3 k=col*1.12; k=pow(k,vec3(1.10))*1.02; vec3 a=(k*(2.51*k+.03))/(k*(2.43*k+.59)+.14); vec3 g=aces(col*1.25); col=clamp(mix(g,a,.55),0.,1.); float l2=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l2),col,1.06*uSat);
+          float lu=max(dot(col,vec3(.2126,.7152,.0722)),1e-5); vec3 k=col*1.10; k=pow(k,vec3(1.20))*1.04; vec3 a=(k*(2.51*k+.03))/(k*(2.43*k+.59)+.14); vec3 g=aces(col*1.25); col=clamp(mix(g,a,.70),0.,1.); float l2=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l2),col,1.08*uSat); col*=mix(vec3(.985,1.0,1.02),vec3(1.),smoothstep(.0,.30,l2));
           col=pow(max(col,0.),vec3(1./2.2)); col*=1.-uFundido; col+=(h(vUv*uRes+3.)-.5)/255.; gl_FragColor=vec4(col,1.); return; }
         col=aces(col);
         float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,.90*uSat);
