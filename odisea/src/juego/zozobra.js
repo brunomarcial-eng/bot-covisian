@@ -33,7 +33,7 @@ export class Zozobra extends Etapa {
   // Troncos sueltos que se lleva la corriente
   flota(n) { const { M } = this; for (let i = 0; i < n; i++) { const s = rnd() < 0.5 ? 1 : -1, m = M.madero.clone(); m.visible = true; m.position.set(XM + s * (2 + rnd()), 0, az(1.5)); m.rotation.set(0, az(0.8), 0); M.sitios.mar.g.add(m); this.mia({ quita: () => m.removeFromParent() }); this.pe.push({ m, vx: s * (0.7 + rnd()), vz: -1.4 - rnd() * 1.5, w: az(0.5), t: 0 }); } }
   suelta() { this.tim.suelta(); this.S.accion = null; if (this.S.porte) this.S.porte = null; }
-  agua(n, k = 1, dx = 0, dz = 1.5) { const { J, ju } = this; for (let i = 0; i < n; i++) J.fx.una(ju.p.x + dx + az(1.8 * k), ju.p.y + 0.4 + rnd() * 1.6, ju.p.z + dz + az(1.4), az(3) - dx * 1.6, 0.6 + rnd() * 3, -dz * (2 + rnd() * 2.6), 0.7 + rnd() * 0.5, 0.018 + rnd() ** 2 * 0.12, 0.70, 0.77, 0.82, 0.5, 9.8); }
+  agua(n, k = 1, dx = 0, dz = 1.5) { const { J, ju } = this; for (let i = 0; i < n; i++) J.fx.una(ju.p.x + dx + az(1.8 * k), ju.p.y + 0.4 + rnd() * 1.6, ju.p.z + dz + az(1.4), az(3) - dx * 1.6, 0.6 + rnd() * 3, -dz * (2 + rnd() * 2.6), 0.7 + rnd() * 0.5, 0.009 + rnd() ** 2 * 0.034, 0.62, 0.69, 0.75, 0.6, 9.8); }
   dale(d, fin) { const { J, ju } = this; ju.tInv = 0; ju.hiere(d * (J.dif.dano || 1), null, 'ola'); if (!ju.vivo) { J.finDe = fin; this.S.accion = null; this.S.porte = null; } }
 
   // ------------------------------------------------------------ el cielo: rayos, y el dios entre rayo y rayo
