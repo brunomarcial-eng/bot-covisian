@@ -161,6 +161,7 @@ El hacha de Calipso se queda con quien juega: desde que la recibe, y también al
 
 - `src/nucleo`: matemáticas, entrada, pantalla completa, partida guardada (`memoria.js`: navegador y cuenta, gana lo más reciente), sonido y voces. Efectos y música se sintetizan en el navegador; cada golpe suena según lo que toca (`choque`/`escudo` en bronce y piedra, `hachazo` en madera, `pellejo` en animales, `blando` en paja, tela o tierra: lo dicen `mat` y `son` de cada caja de colisión y `metal` de cada guardia); las voces están grabadas y se cargan aparte. Solo suenan en las cinemáticas, donde habla todo el mundo; jugando, los diálogos van con subtítulos.
 - `src/graficos`: texturas procedurales, materiales, cielo, fuego, haces de luz y posproceso.
+- `real/`, `src/graficos/real.js`, `relieve.js` y `contacto.js`, `src/personajes/gente.js` y `src/juego/prueba.js`: la imagen nueva, de momento solo como prueba en la aldea de Ísmaro. Materiales fotografiados con relieve, cielo de verdad, sombras de contacto, hierba y hojas reales, flecos de paja, piel, ojos, pelo y telas nuevos, y articulaciones que reparten el giro (muñeca, codo, hombro, cadera y dedos del pie). Está apagada: se abre con `index.html?grafica` (o con `window.PRUEBA_GRAFICA = true`), que añade un botón y la tecla V para comparar en plena partida. Con ella apagada, el juego es el de siempre.
 - `src/mundo`: Troya, el caballo, la playa, Ísmaro y las naves, las colisiones y la luz de las antorchas calculada al cargar.
 - `src/personajes`: esqueleto de 69 huesos, vestuario, armas, movimiento humano capturado y adaptado (`clips.js`), con pies clavados al suelo, y caídas con física.
 - `src/juego`: jugador, guardia, flechas, navegación, interfaz, cinemáticas y guion.
@@ -193,6 +194,8 @@ El argumento viene de la tradición homérica, de dominio público. Homero cuent
 Los cuerpos parten de la malla base de MakeHuman, publicada como dominio público (CC0 1.0), y están modificados: proporciones, rasgos, barbas y peinados son propios. El detalle está en `tools/base/CC0-LICENCIA.md`.
 
 Las manos de Odiseo y las caras parten de [MHR](https://github.com/facebookresearch/MHR), de Meta (licencia Apache 2.0, copia en `vendor/MHR.LICENSE.txt`), y están modificadas; el proceso está en `tools/piel/LEEME.md`. Ninguna cara representa a una persona real.
+
+Imagen nueva (carpeta `real/`): fotografías de dominio público (CC0 1.0), retocadas y juntadas en láminas. De [Poly Haven](https://polyhaven.com): *Dry Ground Rocks*, *Forrest Ground 01*, *Gravelly Sand*, *Rock Boulder Dry*, *Rough Plaster Broken*, *Stone Pathway*, *Rough Wood*, *Reed Roof 04* y el cielo *Kloofendal 48d Partly Cloudy (Pure Sky)*. De [ambientCG](https://ambientcg.com): *LeafSet* 013, 019, 022 y 025 y *Foliage* 001, 002, 003, 005 y 006.
 
 Movimiento: parte de los clips viene de [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0 1.0) y parte de la base de captura de movimiento de Carnegie Mellon, de uso libre. *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.* En las cinemáticas, quien espera, escucha o habla (personas y gigantes) lleva tomas largas de esa misma captura, de cuerpo entero (`tools/movimiento.json`, tipo `toma`; papeles en `src/personajes/animacion.js`).
 
