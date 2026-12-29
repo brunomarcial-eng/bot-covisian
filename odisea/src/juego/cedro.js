@@ -9,7 +9,7 @@ const hyp = Math.hypot, az = (k) => (Math.random() - 0.5) * k;
 Object.assign(TIPOS, {
   cedro: { modelo: 'guardia2', pueblo: 'w', vida: 104, armas: 'es', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'reves', 'tajo'], alcance: 2.1, corre: 3.55, escudo: 0.55, paso: 1.04 },
   cedroL: { modelo: 'guardia', pueblo: 'w', vida: 92, armas: 'ls', calma: 'lanza', alerta: 'lanzaGuardia', ataques: ['lanzada', 'barrido', 'lanzada'], alcance: 2.5, corre: 3.45, escudo: 0.55, paso: 1.02 },
-  cipres: { modelo: 'comandante', pueblo: 'w', vida: 780, armas: 'es', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'mazazo', 'reves', 'mazazo'], alcance: 3.4, corre: 3.5, escudo: 0.5, jefe: true, paso: 1.72, aguante: 190 },
+  cipres: { modelo: 'comandante', pueblo: 'w', vida: 980, armas: 'es', calma: 'espada', alerta: 'espadaGuardia', ataques: ['tajo', 'mazazo', 'reves', 'mazazo'], alcance: 3.4, corre: 3.5, escudo: 0.5, jefe: true, paso: 1.72, aguante: 190 },
 });
 const FILO = 0.16, FLECHA = 0.10; // lo que les entra la espada y lo que les entra una flecha, sobre lo que haría a un hombre
 // op: { hueco: [x, z, g] su árbol, duerme, alDespertar(yo), alPerder(yo), alCaer(yo), pierde: s sin ver al que persigue }

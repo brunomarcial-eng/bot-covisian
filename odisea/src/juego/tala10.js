@@ -10,7 +10,7 @@ const GOLPES = [3, 4, 5], FILA = [['cedro', 12.0, 3.4], ['cedroL', 10.6, 4.6], [
 export class Hachero extends Etapa {
   donde(h, p) { return p > 2 ? [22.4, 8.0, -0.6] : p > 1 ? [22.0, 6.0, -1.6] : p > 0 ? [22.0, 5.4, 0.9] : [9.6, 2.6, 1.45]; }
   ini(h, p) {
-    const { J, S, M } = this; J.jug.arma = 'espada'; J.jug.escudo = false; J.jug.hacha = true; const nc = p > 3 ? 3 : p > 2 ? 2 : p > 0 ? (p > 1 ? 2 : 1) : 0; S.arboles(45, nc); this.ar = M.talables.map((a, i) => (i < nc ? null : this.mia(new Arbol10(this, a, { golpes: GOLPES[i], an: i === 2 ? 1.7 : 1.55, tono: i === 2 ? 1.15 : 1.5, prisa: i === 2 ? 1.6 : 2.4, rumbo: i === 2 ? Math.atan2(ASTILLERO.x - a.x, ASTILLERO.z - 6 - a.z) : undefined, holgura: 0.62, espera: i === 1 ? () => !this.vienen : undefined }))));
+    const { J, S, M } = this; J.jug.arma = 'espada'; J.jug.escudo = false; J.jug.hacha = true; const nc = p > 3 ? 3 : p > 2 ? 2 : p > 0 ? (p > 1 ? 2 : 1) : 0; S.arboles(45, nc); this.ar = M.talables.map((a, i) => (i < nc ? null : this.mia(new Arbol10(this, a, { golpes: GOLPES[i], an: i === 2 ? 1.7 : 1.55, tono: i === 2 ? 1.15 : 1.5, prisa: i === 2 ? 1.6 : 2.4, rumbo: i === 2 ? Math.atan2(ASTILLERO.x - a.x, ASTILLERO.z - 6 - a.z) : undefined, holgura: 0.62, espera: i === 1 ? (o) => !this.vienen || this.pronto(o) : undefined }))));
     this.mo = this.mia(new Mochuelo(J, 15.2, M.altura(15.2, 3.0) + 0.05, 3.0)); this.vuela(); if (p === 0) { J.hud.pista('tala10'); J.hud.dialogo([['Odiseo', 'Aliso, chopo y abeto. Secos de años: flotarán.', 2.8]]); } if (p === 2) this.manda(FILA.slice(0, 2)); if (p === 4) this.manda(RESTO);
   }
   arbol() { const p = this.S.paso_; return this.ar?.[p > 2 ? 2 : p > 0 ? 1 : 0]; }
@@ -21,9 +21,12 @@ export class Hachero extends Etapa {
   }
   espadazo(n, d) { const a = this.arbol(); return !!a && !!this.ju.hacha && a.golpe(this.ju, d); }
   alTajo(a) {
-    const { J, S } = this, p = S.paso_; if (p === 1 && a.n >= a.golpes - 1 && !this.vienen) { this.vienen = true; for (const g of this.manda(FILA)) g.k.corre = 2.5; J.hud.aviso('¡Vienen por la senda!', 1.8); J.hud.pista('fila10', true); S.texto(); }
+    const { J, S } = this, p = S.paso_; if (p === 1 && a.n >= a.golpes - 1 && !this.vienen) { this.vienen = true; this.tV = J.t; for (const g of this.manda(FILA)) g.k.corre = 2.5; J.hud.aviso('¡Vienen por la senda!', 1.8); J.hud.pista('fila10', true); S.texto(); }
     if (p === 3 && a.n >= 2 && !this.segunda) { this.segunda = true; this.manda(RESTO); S.di('dos', ['Odiseo', 'Otra vez. No quieren que me vaya.', 2]); S.texto(); }
   }
+  // El último hachazo se guarda hasta que haya alguien debajo, o encima de uno: quien aporrea el botón no malgasta el árbol
+  pronto(o) { if (this.J.t - this.tV > 12) return false; return !this.J.guardias.some((g) => g.vivo && g.clave === 'v' && (o.debajo(g.p, 0.3) || hyp(g.p.x - this.ju.p.x, g.p.z - this.ju.p.z) < 2.6)); }
+  aguanta() { if (this.vienen) this.S.di('aun', ['Odiseo', 'Está a punto de caer. Que se acerquen.', 1.9]); }
   torcido() { this.S.di('torc', ['Odiseo', 'Así no. Que caiga hacia la cala.', 1.8]); this.J.hud.pista('rumbo10', true); }
   alSuelo(a, n) {
     const { J, S } = this, p = S.paso_; if (p === 0) { S.di('uno', ['Odiseo', 'Uno.', 1.0]); this.logra('el chopo', { p: 1 }); S.pasa(1); this.vuela(); J.hud.pista('hojas10'); return; }
