@@ -69,7 +69,7 @@ export class Imagen {
     this.u.uRes.value.set(W, H); for (const m of [this.mAA, this.mAAfin, this.mSale]) { m.uniforms.px.value.set(1 / W, 1 / H); if (m.uniforms.uCelda) m.uniforms.uCelda.value = Math.max(1, n * 0.85); }
   }
   // versión nueva: guarda la profundidad para las sombras de contacto
-  nueva(on) { this.nue = on && this.cal.rango > 0; /* en los móviles modestos, sin sombras de contacto */ this.u.uNue.value = on ? 1 : 0; if (this.nue) this.con ||= new Contacto(this); const { w, h } = this; this.W = 0; this.tamano(w, h); }
+  nueva(on) { this.nue = on && this.cal.rango > 0; /* en los móviles modestos, sin sombras de contacto */ this.u.uNue.value = on ? 1 : 0; this.u.uGrano.value = on ? 0.35 : 1; if (this.nue) this.con ||= new Contacto(this); const { w, h } = this; this.W = 0; this.tamano(w, h); }
   pase(m, rt) { this.q.material = m; this.r.setRenderTarget(rt); this.r.render(this.esc, this.cam); }
   dibuja(escena, camara, brazos, t) {
     const r = this.r; r.autoClear = true; r.info.reset(); r.setRenderTarget(this.rt); r.render(escena, camara); if (this.nue) this.con.pinta(this.rt, camara, this.sol);

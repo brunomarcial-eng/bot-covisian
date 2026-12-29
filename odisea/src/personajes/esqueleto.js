@@ -60,8 +60,8 @@ const _S = V(), _T = V(), _D = V(), _P = V(), _E = V(), _K = V(), _A = V(), _W =
 const lee = (a, k, v) => v.set(a[OFS[k]], a[OFS[k] + 1], a[OFS[k] + 2]);
 const giro = (a, k, q) => q.setFromEuler(_e.set(a[OFS[k]], a[OFS[k] + 1], a[OFS[k] + 2], 'YXZ'));
 
-function dosHuesos(S, T, polo, l1, l2, codo) { // devuelve la articulación media; se estira con suavidad, sin bloquearse de golpe
-  _D.subVectors(T, S); let d = _D.length(); const L = l1 + l2, da = L * 0.955, bl = L * 0.044, min = Math.abs(l1 - l2) + 0.03;
+function dosHuesos(S, T, polo, l1, l2, codo, desde = 0.955) { // devuelve la articulación media; se estira con suavidad, sin bloquearse de golpe
+  _D.subVectors(T, S); let d = _D.length(); const L = l1 + l2, da = L * desde, bl = L * (0.999 - desde), min = Math.abs(l1 - l2) + 0.03;
   let n = d > da ? da + bl * (1 - Math.exp(-(d - da) / bl)) : d; if (n < min) n = min; T.copy(S).addScaledVector(_D, n / (d || 1)); d = n;
   _D.subVectors(T, S).normalize();
   _P.copy(polo).addScaledVector(_D, -polo.dot(_D)); if (_P.lengthSq() < 1e-6) _P.set(0, 0, 1).addScaledVector(_D, -_D.z); _P.normalize();
@@ -127,7 +127,7 @@ export class Esqueleto {
       q[b + 2].setFromEuler(_e.set(a[r], a[r + 1], 0, 'YXZ'));
       _K.set(Math.sin(a[r + 1]) + (s ? -0.10 : 0.10), 0.25, Math.cos(a[r + 1]));
       const ab = a[OFS.qi + s]; if (ab) _K.applyQuaternion(_q.setFromAxisAngle(_D.subVectors(_T, _S).normalize(), ab));
-      dosHuesos(_S, _T, _K, L.lM, L.lP, _E); p[b + 1].copy(_E); p[b + 2].copy(_T);
+      dosHuesos(_S, _T, _K, L.lM, L.lP, _E, GENTE.on ? 0.984 : 0.955); p[b + 1].copy(_E); p[b + 2].copy(_T);
       _D.subVectors(_E, _S); _P.crossVectors(_D, _K); base(_D, _P, q[b]).multiply(L.iM);
       _D.subVectors(_T, _E); base(_D, _P, q[b + 1]).multiply(L.iP); if (GENTE.on) this.repartoP(s, a[r]);
     }
