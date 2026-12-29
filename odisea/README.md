@@ -59,7 +59,7 @@ El humo del loto hace olvidar: si lo respiras mucho rato, el mundo pierde el col
 1. **La tierra del cíclope.** Coge el vino de Marón, toma el aprisco sin que nadie dé la voz y sube al monte entre rocas, mastines y peñascos que caen. Si te huele cerca, rodea la piedra que te tapa: muévete con él.
 2. **La cueva.** Mira qué hay dentro, echa a rodar un queso enorme hasta la boca y sobrevive cuando vuelve su dueño: no se le puede matar. Esquiva sus golpes, tira calderos para que vaya al ruido, dispárale al ojo y arranca a los tuyos de su puño.
 3. **La estaca.** Encerrados. Corta el tronco de olivo, afílalo, endurécelo en las brasas y escóndelo antes de que vuelva.
-4. **Nadie.** Llénale el cuenco tres veces a escondidas, cuando no mire. A la tercera se duerme: clava la estaca entre todos. Después, a oscuras con un cíclope ciego que caza por el oído, reúne a los tuyos y roba los mimbres de su cama. Agachado mientras gime, quieto cuando calla, y lejos de la luz de las teas. El primer manotazo quita más de media vida.
+4. **Nadie.** Llénale el cuenco tres veces a escondidas, cuando no mire. A la tercera se duerme: clava la estaca entre todos, con su cara delante. Después, a oscuras con un cíclope ciego que caza por el oído, reúne a los tuyos y roba los mimbres de su cama. Agachado mientras gime, quieto cuando calla, y lejos de la luz de las teas. El primer manotazo quita más de media vida.
 5. **Bajo el carnero.** Ata a tus hombres bajo los machos, pasa por debajo de sus manos sin hacer ruido, abre camino entre los siervos y llega a la nave bajo las peñas. En el mar, boga al compás, aparta la nave de la arena con la pértiga y esquiva la sombra de los peñascos.
 
 ## Canto sexto: El odre de los vientos (unos 17 minutos)
