@@ -71,5 +71,5 @@ export function hierba(n, altura, espesor, caja, tonos = [[0.42, 0.35, 0.17], [0
       vec3 pp=mat3(instanceMatrix)*transformed*es; float vi=sin(uTiempo*1.9+cw.x*.35+cw.y*.27)+.5*sin(uTiempo*4.3+cw.x*1.7); pp.xz+=vec2(.05,.02)*vi*aK*aK; vec4 mvPosition=viewMatrix*vec4(cw.x+pp.x,al.r+pp.y-.02,cw.y+pp.z,1.); gl_Position=projectionMatrix*mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(cw.x+pp.x,al.r+pp.y,cw.y+pp.z,1.);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vK;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=mix(.35,1.25,vK);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal=normalize(vNormal); nonPerturbedNormal=normal;'); };
-  m.receiveShadow = true; m.frustumCulled = false; m.name = 'hierba'; return m;
+  m.receiveShadow = true; m.frustumCulled = false; m.name = 'hierba'; m.userData = { alt: tex, caja }; return m;
 }

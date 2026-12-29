@@ -2,7 +2,7 @@
 // Cada una da dos mapas: color+rugosidad y normal+cavidad. No hay ni un archivo de imagen.
 import * as THREE from '../../vendor/three.min.js';
 
-const COMUN = /* glsl */`precision highp float; varying vec2 vUv; uniform float uSem;
+export const COMUN = /* glsl */`precision highp float; varying vec2 vUv; uniform float uSem;
 float h1(vec2 p,float P){p=mod(p,P)+uSem; vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);}
 vec2 h2(vec2 p,float P){return vec2(h1(p,P),h1(p+17.3,P));}
 float n(vec2 p,float P){vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h1(i,P),h1(i+vec2(1,0),P),f.x),mix(h1(i+vec2(0,1),P),h1(i+vec2(1,1),P),f.x),f.y);}
@@ -13,7 +13,7 @@ vec3 vor(vec2 u,float P,float J){vec2 x=u*P,i=floor(x),f=fract(x); float d=9.; v
 float S(float a,float b,float x){return smoothstep(a,b,x);}
 `;
 // Cada textura define: float H(vec2 u) altura 0..1  y  vec4 A(vec2 u) color lineal + rugosidad
-const DEFS = {
+export const DEFS = {
   sillar: { esc: 4.0, fuerza: 7, glsl: `
    vec4 blo(vec2 u){ u+= (vec2(fbm(u,6.,3),fbm(u+.37,6.,3))-.5)*.022; float F=6.; float y=u.y*F, fi=floor(y); float N=3.+floor(h1(vec2(fi,3.),F)*2.); float x=u.x*N+h1(vec2(fi,9.),F); float ci=floor(x); vec2 f=vec2(fract(x),fract(y)); vec2 b=vec2(min(f.x,1.-f.x)/N*F,min(f.y,1.-f.y)); float r=.055; float d=length(max(vec2(.10)-b,0.)); return vec4(1.-S(.0,.10,d),mod(ci,N)+fi*7.,min(b.x,b.y),fi);}
    float H(vec2 u){vec4 b=blo(u); float g=fbm(u,24.,5),gr=fbm(u+.2,7.,3); float pic=S(.60,.75,fbm(u+.6,40.,3)); return b.x*(.62+.22*h1(vec2(b.y,1.),97.)+.16*gr)-.10*pic*b.x+.14*g;}
