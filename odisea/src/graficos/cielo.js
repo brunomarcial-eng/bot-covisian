@@ -39,6 +39,9 @@ export const MOMENTOS = {
   sirenas: { dir: V(-0.40, 0.72, 0.56), cen: C(0.105, 0.255, 0.43), hor: C(0.86, 0.86, 0.76), sol: C(3.3, 2.8, 2.0), luz: C(1, 0.90, 0.70), fza: 6.0, amb: 0.95, est: 0, nub: 0.35, nie: C(0.60, 0.61, 0.54), den: 0.0056, nieL: C(0.46, 0.38, 0.22), exp: 0.94, luna: 0 },
   estrecho: { dir: V(-0.62, 0.46, 0.34), cen: C(0.070, 0.092, 0.118), hor: C(0.300, 0.330, 0.340), sol: C(0.9, 0.8, 0.65), luz: C(0.92, 0.86, 0.76), fza: 2.3, amb: 1.0, est: 0, nub: 1.0, nie: C(0.185, 0.210, 0.222), den: 0.0125, nieL: C(0.16, 0.14, 0.11), exp: 1.08, luna: 0 },
   trinacia: { dir: V(-0.50, 0.62, 0.52), cen: C(0.085, 0.220, 0.43), hor: C(0.84, 0.78, 0.58), sol: C(3.5, 2.8, 1.7), luz: C(1, 0.87, 0.58), fza: 6.2, amb: 0.92, est: 0, nub: 0.65, nie: C(0.54, 0.52, 0.38), den: 0.0052, nieL: C(0.58, 0.44, 0.18), exp: 0.98, luna: 0 },
+  // el canto décimo: Ogigia a media mañana, con la luz verde del bosque; la noche de luna llena de la fuga; y la mar en calma con las estrellas para gobernar
+  ogigia: { dir: V(-0.46, 0.60, 0.50), cen: C(0.070, 0.200, 0.42), hor: C(0.76, 0.80, 0.68), sol: C(3.2, 2.7, 1.8), luz: C(1, 0.88, 0.62), fza: 6.0, amb: 1.0, est: 0, nub: 0.60, nie: C(0.44, 0.52, 0.42), den: 0.0070, nieL: C(0.54, 0.45, 0.20), exp: 1.04, luna: 0 },
+  plenilunio: { dir: V(0.34, 0.60, 0.62), cen: C(0.0120, 0.0230, 0.048), hor: C(0.056, 0.086, 0.122), sol: C(1.9, 2.2, 2.6), luz: C(0.56, 0.76, 1.0), fza: 3.7, amb: 2.05, est: 1, nub: 0.45, nie: C(0.034, 0.054, 0.074), den: 0.0120, nieL: C(0.050, 0.072, 0.098), exp: 1.86, luna: 1 },
   incendio: { dir: V(0.40, 0.62, 0.52), cen: C(0.020, 0.017, 0.022), hor: C(0.30, 0.105, 0.036), sol: C(2.3, 1.45, 0.95), luz: C(0.72, 0.72, 0.86), fza: 1.35, amb: 1.25, est: 0.35, nub: 1.0, nie: C(0.066, 0.034, 0.021), den: 0.0125, nieL: C(0.060, 0.036, 0.024), exp: 1.42, luna: 1, fue: 1 },
 };
 

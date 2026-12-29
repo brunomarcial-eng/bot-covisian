@@ -98,7 +98,17 @@ const FAB7 = {
   // el lobo que llama: sube, se queda y cae, con un quiebro en la garganta
   aullido: () => { const D = R.entre(2.3, 3.1), b = buf(D), f1 = new Filtro(), f2 = new Filtro(), p0 = R.entre(300, 350), al = R.entre(1.35, 1.6), q = R.entre(0.10, 0.16); let a = 0, vi = 0; for (let i = 0; i < b.length; i++) { const t = i / FS, u = t / D; vi += TAU * (5.2 + 1.4 * u) / FS; const fr = p0 * (1 + (al - 1) * Math.min(1, Math.pow(u / q, 0.7)) - 0.34 * Math.pow(Math.max(0, (u - 0.62) / 0.38), 1.6)) * (u > q && u < q + 0.03 ? 1.06 : 1) * (1 + 0.010 * Math.sin(vi) * Math.min(1, u * 3)); a += fr / FS; const s = Math.sin(a * TAU) + 0.42 * Math.sin(2 * a * TAU + 0.4) + 0.20 * Math.sin(3 * a * TAU) + 0.08 * Math.sin(4 * a * TAU) + 0.05 * ru(), e = Math.min(1, t / 0.18) * Math.pow(Math.min(1, (1 - u) / 0.35), 1.2); b[i] = (f1.p(s * e, 760, 0.35).b + 0.6 * f2.p(s * e, 1250, 0.4).b + 0.35 * s * e); } return normaliza(b, 0.6); },
 };
-const CUANTAS = { aullido: 4, rugido: 3, bufon: 3, ronquido: 2, pisoton: 3, derrumbe: 2, caldero: 2, balido: 7, mugido: 6, ladrido: 4, gruno: 6, bufido: 3, chillido: 4, hojas: 5, chapoteo: 3, pajaro: 9, casco: 5, relincho: 3, paso_piedra: 5, paso_madera: 4, paso_tierra: 4, silbido: 3, choque: 5, escudo: 3, carne: 3, hachazo: 5, pellejo: 4, blando: 3, bulto: 2, crujido: 6, grunido: 5, marco: 2 };
+// Los del décimo
+const FAB10 = {
+  // el búho grande: dos notas graves y redondas, y una tercera más larga
+  buho: () => { const p0 = R.entre(290, 325), L = [[0, 0.24, 1.0], [0.42, 0.16, 0.9], [0.66, 0.62, 1.0]], b = buf(1.5), f = new Filtro(); let a = 0; for (let i = 0; i < b.length; i++) { const t = i / FS; let e = 0, fr = p0; for (const [t0, d, k] of L) if (t >= t0 && t < t0 + d) { const u = (t - t0) / d; e = Math.sin(Math.PI * Math.pow(u, 0.7)) * k; fr = p0 * (1.03 - 0.07 * u + 0.03 * Math.sin(u * Math.PI)); } a += fr / FS; b[i] = (Math.sin(a * TAU) + 0.16 * Math.sin(2 * a * TAU) + 0.05 * Math.sin(3 * a * TAU) + 0.10 * f.p(ru(), fr, 0.2).b) * e; } return normaliza(b, 0.75); },
+  // el mochuelo de Atenea: una nota limpia que sube al final
+  mochuelo: () => { const p0 = R.entre(860, 960), D = R.entre(0.34, 0.46), b = buf(D + 0.05), f = new Filtro(); let a = 0; for (let i = 0; i < b.length; i++) { const t = i / FS, u = Math.min(1, t / D), fr = p0 * (1 + 0.05 * Math.sin(u * 3) + 0.34 * Math.pow(u, 4)); a += fr / FS; const e = Math.min(1, t / 0.05) * Math.pow(Math.max(0, 1 - u), 0.45); b[i] = (Math.sin(a * TAU) + 0.12 * Math.sin(2 * a * TAU) + 0.08 * f.p(ru(), fr, 0.15).b) * e; } return normaliza(b, 0.55); },
+  // el árbol que se vence: fibras que saltan cada vez más seguidas, el aire en las ramas y el golpe en tierra
+  arbol: () => { const D = 3.0, T0 = 1.95, b = buf(D), f1 = new Filtro(), f2 = new Filtro(), f3 = new Filtro(), f4 = new Filtro(); let sig = 0.05, e1 = 0, fr = 500; for (let i = 0; i < b.length; i++) { const t = i / FS; if (t > sig && t < T0) { e1 = R.entre(0.5, 1); fr = R.entre(320, 1500); sig = t + mezclaR(0.20, 0.025, t / T0) * R.entre(0.5, 1.6); } e1 *= 0.9985 - 0.0012; const g = Math.max(0, t - T0), cae = t < T0 ? Math.pow(t / T0, 3) * 0.7 : 0.7 * Math.exp(-g / 0.35); b[i] = f1.p(ru() * e1, fr, 0.10).b * 1.6 + f2.p(ru(), 1800 + 1500 * cae, 0.6).b * cae * 0.5 + (t >= T0 ? (f3.p(ru(), 95, 0.25).l * 5 * Math.exp(-g / 0.22) + f4.p(ru(), 420, 0.5).b * 1.4 * Math.exp(-g / 0.10)) : 0); } return normaliza(b, 0.95); },
+};
+const mezclaR = (a, b, t) => a + (b - a) * t;
+const CUANTAS = { buho: 3, mochuelo: 5, arbol: 2, aullido: 4, rugido: 3, bufon: 3, ronquido: 2, pisoton: 3, derrumbe: 2, caldero: 2, balido: 7, mugido: 6, ladrido: 4, gruno: 6, bufido: 3, chillido: 4, hojas: 5, chapoteo: 3, pajaro: 9, casco: 5, relincho: 3, paso_piedra: 5, paso_madera: 4, paso_tierra: 4, silbido: 3, choque: 5, escudo: 3, carne: 3, hachazo: 5, pellejo: 4, blando: 3, bulto: 2, crujido: 6, grunido: 5, marco: 2 };
 
 export class Sonido {
   constructor() { this.b = {}; this.listo = false; this.capas = {}; this.modo = null; this.silencio = false; this.vol = 1; this.ult = {}; }
@@ -106,6 +116,7 @@ export class Sonido {
   async fabrica(avisa) { const ks = Object.keys(FAB); let t = performance.now(); for (let i = 0; i < ks.length; i++) { const k = ks[i]; this.b[k] = Array.from({ length: CUANTAS[k] || 1 }, () => FAB[k]()); if (performance.now() - t > 30) { avisa?.(i / ks.length); await new Promise((r) => setTimeout(r)); t = performance.now(); } } }
   ciclope() { return this.anade(FAB5); }
   fieras() { return this.anade(FAB7); }
+  buhos() { return this.anade(FAB10); }
   async anade(F) { if (this.b[Object.keys(F)[0]]) return; let t = performance.now(); for (const k in F) { const L = Array.from({ length: CUANTAS[k] || 1 }, () => F[k]()); this.b[k] = this.ctx ? L.map((d) => { const a = this.ctx.createBuffer(1, d.length, FS); a.copyToChannel(d, 0); return a; }) : L; if (performance.now() - t > 30) { await new Promise((r) => setTimeout(r)); t = performance.now(); } } }
   // Con un gesto del jugador. Si el audio falla, se juega en silencio: nunca bloquea la partida.
   arranca() { try { this.monta(); } catch (e) { this.listo = false; console.warn('Sin sonido:', e?.message); } }

@@ -8,20 +8,20 @@ import { roca } from './ciudadela.js';
 import { OSERA, altura, enGruta } from './eea.js';
 import { Claros } from '../graficos/haces.js';
 
-const hyp = Math.hypot, smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }, smax = (a, b, k) => -smin(-a, -b, k);
-const eli = (x, y, z, cx, cy, cz, rx, ry, rz) => (hyp((x - cx) / rx, (y - cy) / ry, (z - cz) / rz) - 1) * Math.min(rx, ry, rz);
-const tramo = (x, y, z, a, b, r, ya, k) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = limita(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); return hyp(x - a[0] - dx * t, z - a[1] - dz * t, (y - ya) * k) - r; };
+export const hyp = Math.hypot, smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }, smax = (a, b, k) => -smin(-a, -b, k);
+export const eli = (x, y, z, cx, cy, cz, rx, ry, rz) => (hyp((x - cx) / rx, (y - cy) / ry, (z - cz) / rz) - 1) * Math.min(rx, ry, rz);
+export const tramo = (x, y, z, a, b, r, ya, k) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = limita(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); return hyp(x - a[0] - dx * t, z - a[1] - dz * t, (y - ya) * k) - r; };
 const { x: X, z: Z, rx, rz, cub: Q, paso: P, pilares: PIL, grieta: G } = OSERA;
 const macizo = (x, y, z) => { let d = eli(x, y, z, X + 0.8, -1.5, Z + 0.2, rx + 4.6, 9.6, rz + 3.7); d = smin(d, eli(x, y, z, Q.x + 1.4, -1.8, Q.z + 0.6, 8.2, 7.6, 7.4), 2); d = smin(d, eli(x, y, z, 37.0, -1.8, 42.0, 6.9, 6.0, 7.2), 1.2); d = smin(d, eli(x, y, z, 48.6, 1.0, 37.6, 5.2, 10.6, 4.6), 1.0); d = smin(d, eli(x, y, z, 40.6, 1.0, 46.6, 4.2, 7.2, 3.6), 1.0); return smin(d, eli(x, y, z, 33.6, -1, 37.6, 3.6, 5.4, 3.2), 0.8); };
 const hueco = (x, y, z) => { let d = eli(x, y, z, X, -2.0, Z, rx, 6.9, rz); d = smin(d, eli(x, y, z, Q.x, -2.0, Q.z, Q.r + 0.3, 4.9, Q.r + 0.2), 1); d = smin(d, tramo(x, y, z, [X + 4, Z - 1.6], [Q.x, Q.z], 2.5, -1.7, 0.72), 1); const l = (z - 42.6) * 0.16 * suave(37, 32, x); /* la boca, vencida hacia un lado */ for (let i = 1; i < P.length; i++) d = smin(d, tramo(x, y, z, P[i - 1], P[i], 2.4 + l, -1.7, 0.66), 0.8); if (y > 1.5) d = smin(d, hyp(x - G[0] - (y - 5) * 0.08, (z - G[1]) * 0.85) - 1.10 - 0.16 * Math.max(0, y - 3), 0.8); return d; };
 const pilar = (x, y, z) => { let d = 1e9; for (const [px, pz, r] of PIL) d = Math.min(d, hyp(x - px + 0.10 * Math.sin(y * 0.9 + px), z - pz + 0.10 * Math.cos(y * 0.8)) - r - 0.42 * suave(1.6, 5.0, y) - 0.22 * suave(-0.6, -1.7, y)); return d; };
-const escalon = (y) => { const t = ((y * 0.44) % 1 + 1) % 1; return (t < 0.72 ? t / 0.72 : (1 - t) / 0.28) - 0.5; }; // repisas
+export const escalon = (y) => { const t = ((y * 0.44) % 1 + 1) % 1; return (t < 0.72 ? t / 0.72 : (1 - t) / 0.28) - 0.5; }; // repisas
 function pena(x, y, z) {
   let a = macizo(x, y, z), b = hueco(x, y, z); if (a > 3) return a; if (Math.abs(a) < 3) a += (0.95 * quiebra(x + 7, y, z) + 1.5 * n3(x * 0.16 + 3, y * 0.10, z * 0.16) + 0.55 * escalon(y + 0.8 * n3(x * 0.2, 5, z * 0.2))) * suave(-2.6, -0.6, Math.max(a, -b)); if (Math.abs(b) < 2.4) b += (0.34 + 0.75 * suave(36.5, 32, x)) * quiebra(x * 1.25, y * 1.1 + 9, z * 1.25);
   let d = smax(a, -b, 0.5); if (b < 0.8) { const p = pilar(x, y, z); if (p < 2) d = smin(d, smax(p + 0.16 * quiebra(x * 1.6, y * 1.3, z * 1.6), a, 0.4), 0.7); } return d;
 }
 // Malla de una función de distancia: un vértice por celda que cruza la superficie (redes de superficie)
-function redes(f, mn, mx, e) {
+export function redes(f, mn, mx, e) {
   const nx = Math.ceil((mx[0] - mn[0]) / e) + 1, ny = Math.ceil((mx[1] - mn[1]) / e) + 1, nz = Math.ceil((mx[2] - mn[2]) / e) + 1, D = new Float32Array(nx * ny * nz), I = (i, j, k) => (k * ny + j) * nx + i; for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) D[I(i, j, k)] = f(mn[0] + i * e, mn[1] + j * e, mn[2] + k * e);
   const id = new Int32Array(D.length).fill(-1), pos = [], T = []; for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let n = 0, sx = 0, sy = 0, sz = 0; const v = (a, b, c) => D[I(i + a, j + b, k + c)], ar = (a, b, c, A, B, C_) => { const p = v(a, b, c), q = v(A, B, C_); if ((p < 0) === (q < 0)) return; const t = p / (p - q); n++; sx += a + (A - a) * t; sy += b + (B - b) * t; sz += c + (C_ - c) * t; };
