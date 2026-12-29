@@ -6,8 +6,8 @@
 //   lau: los laureles ganados en cada canto; no caducan ni se pisan: de dos copias se queda lo mejor de ambas
 //   don: en qué se han gastado { l: { don: grado }, t }
 //   op: opciones, una copia para pantalla táctil y otra para teclado o mando
-const LLAVE = 'odisea.partida', lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const hora = (q) => +q?.t || 0, copia = (q) => JSON.parse(JSON.stringify(q)), sellos = (d) => JSON.stringify([hora(d?.punto), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => hora(d?.cantos?.[n])), hora(d?.op?.tactil), hora(d?.op?.raton), hora(d?.don), [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => { const q = d?.lau?.[n]; return q ? [...(q.r || []), 'g', q.g || 0, q.p || 0] : 0; })]);
+const TODOS = Array.from({ length: 24 }, (_, i) => i + 1), LLAVE = 'odisea.partida', lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const hora = (q) => +q?.t || 0, copia = (q) => JSON.parse(JSON.stringify(q)), sellos = (d) => JSON.stringify([hora(d?.punto), ...TODOS.map((n) => hora(d?.cantos?.[n])), hora(d?.op?.tactil), hora(d?.op?.raton), hora(d?.don), TODOS.map((n) => { const q = d?.lau?.[n]; return q ? [...(q.r || []), 'g', q.g || 0, q.p || 0] : 0; })]);
 export class Memoria {
   constructor() {
     this.d = { punto: null, cantos: {}, op: {}, lau: {}, don: null }; this.cuenta = 'busca'; this.alCambiar = null; this.leida = false; this.junta(lee(LLAVE));
