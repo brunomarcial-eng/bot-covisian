@@ -18,7 +18,7 @@ const PERROS = [[1.2], [0.6, 5], [0.6, 4]], RH = 10.4; // cuándo sale cada uno;
 const HOMBRES = [['griego', 0.35, -8.1, 0, 'agarra', 'El timonel'], ['griegoB', -1.15, -5.0, 0.6, 'libre', 'Euríloco'], ['griego', 1.35, -2.6, -1.2, 'sentado', 'Perimedes'], ['griegoB', -1.35, 2.6, 1.5, 'sentado', 'Polites'], ['griego', 1.2, 4.4, -2.4, 'cabrestante', 'Euríbates'], ['griegoB', -0.7, 6.4, 2.8, 'vitorea', 'Elato']];
 
 // Un rayo: una línea quebrada con dos ramas, que dura lo que un parpadeo
-class Centella {
+export class Centella {
   constructor(padre) { this.g = new THREE.Group(); this.mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5.5, 6.2, 8), fog: false, transparent: true }); this.t = 9; padre.add(this.g); this.g.visible = false; }
   cae(x, y, z, alto = 60) { for (const m of [...this.g.children]) { m.geometry.dispose(); this.g.remove(m); } const linea = (a, b, r, n, q) => { const P = []; for (let i = 0; i <= n; i++) { const u = i / n, k = Math.sin(u * PI) * q + 0.15 * q * (i > 0 && i < n); P.push(new V3(mezcla(a[0], b[0], u) + az(k), mezcla(a[1], b[1], u), mezcla(a[2], b[2], u) + az(k))); } const c = new THREE.CurvePath(); for (let i = 0; i < n; i++) c.add(new THREE.LineCurve3(P[i], P[i + 1])); this.g.add(new THREE.Mesh(new THREE.TubeGeometry(c, n * 3, r, 5), this.mat)); return P; }, P = linea([x + az(18), y + alto, z + az(18)], [x, y, z], 0.055, 17, 7); for (const i of [5, 9, 12]) linea(P[i].toArray(), [P[i].x + az(26), P[i].y - 12 - rnd() * 8, P[i].z + az(26)], 0.028, 7, 3); this.t = 0; }
   paso(dt) { this.t += dt; this.g.visible = this.t < 0.34 && Math.sin(this.t * 75) > -0.55; this.mat.opacity = 1 - suave(0.12, 0.34, this.t); }
