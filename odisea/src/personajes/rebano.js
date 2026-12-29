@@ -8,7 +8,7 @@ export const cargaRebano = (sinPerros) => Promise.all(sinPerros ? [carneros()] :
 // Andar, trotar y correr de un animal de cuatro patas, con la cabeza y las orejas aparte
 export class Cuadrupedo extends Bestia {
   monta(tam, F) { this.F = F; this.tam = tam; this.raiz.scale.setScalar(tam); this.bocaQ = this.boca = 0; this.cabQ = this.cab = 0; this.giraQ = this.gira = 0; this.oreQ = this.ore = 0; this.echQ = this.ech = 0; this.accion = null; this.ta = 0; this.caido = 0; this.lado = 1; this.paso(0, 0); }
-  haz(n, vel = 1) { this.accion = n; this.ta = 0; this.vel = vel; }
+  haz(n, vel = 1) { this.accion = this.F.dura[n] ? n : 'herido'; this.ta = 0; this.vel = vel; } // un gesto que este animal no tiene: se encoge
   gesto() {}
   // v: metros por segundo hacia delante; giro: cuánto tuerce (rad/s). cab: 1 agachada, −1 levantada. ech: 1 echado
   paso(dt, v = 0, giro = 0) {

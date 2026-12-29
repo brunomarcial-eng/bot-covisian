@@ -92,11 +92,11 @@ export class Doliente extends Sombra {
 // ------------------------------------------------------------------ los cimerios
 // op: { presa: {x,z,y,ladron}, roba, borde: [x,z], alCoger(g), alSoltar(g) }
 export class Cimerio extends Guardia {
-  constructor(J, op) { super(J, { nombre: 'Cimerio', ...op }); this.tCiego = this.tHarto = this.tHuye = 0; this.luzDe = { x: 0, z: 0 }; }
+  constructor(J, op) { super(J, { nombre: op.guia ? 'El que los guía' : 'Cimerio', ...op }); if (op.guia) { this.vida *= 2.3; this.per.raiz.scale.multiplyScalar(1.14); } this.tCiego = this.tHarto = this.tHuye = 0; this.luzDe = { x: 0, z: 0 }; }
   get metal() { return false; }
   // La luz de cerca. La primera vez lo ciega y queda vendido; luego, durante un rato, solo lo hace recular
   ciega(seg, q) {
-    if (this.estado !== 'combate' || this.quitado) return false; this.luzDe.x = q.x; this.luzDe.z = q.z; if (this.tCiego > 0) return false; if (this.tHarto > 0) { this.tHuye = 0.3; return false; } const { J, p } = this; this.tCiego = seg; this.tHarto = seg + 4.5; this.suelta(); if (this.ani.enCurso) this.ani.para(); this.combo = this.trasGolpe = null; J.son.toca('grunido', { x: p.x, y: p.y + 1.6, z: p.z, vol: 1, tono: 1.45, ref: 6 }); this.ani.grita(0.7); J.cuenta.cegados = (J.cuenta.cegados || 0) + 1; return true;
+    if (this.estado !== 'combate' || this.quitado) return false; this.luzDe.x = q.x; this.luzDe.z = q.z; if (this.tCiego > 0) return false; if (this.tHarto > 0) { this.tHuye = 0.3; return false; } const { J, p } = this; if (this.op.guia) seg *= 0.55; this.tCiego = seg; this.tHarto = seg + 4.5; this.suelta(); if (this.ani.enCurso) this.ani.para(); this.combo = this.trasGolpe = null; J.son.toca('grunido', { x: p.x, y: p.y + 1.6, z: p.z, vol: 1, tono: 1.45, ref: 6 }); this.ani.grita(0.7); J.cuenta.cegados = (J.cuenta.cegados || 0) + 1; return true;
   }
   suelta() { if (!this.lleva) return; this.lleva = false; const r = this.op.presa; if (r?.ladron === this) r.ladron = null; this.op.alSoltar?.(this); }
   e_combate(dt) {
@@ -125,7 +125,7 @@ export class Ayax extends Sombra {
     const b = this.J.jug, { p } = this, A = this.ani; this.bl = b; this.furia = Math.max(0, this.furia - dt * 0.12); if (this.op.calma) { this.frena(dt); this.g = acercaAng(this.g, Math.atan2(b.p.x - p.x, b.p.z - p.z), 3, dt); A.postura(this.k.calma); return; }
     this.cdE -= dt * (1 + this.furia); if (b.vivo && !A.enCurso && this.cdE <= 0) { const dx = b.p.x - p.x, dz = b.p.z - p.z, d = hyp(dx, dz) || 1; this.uls.x = b.p.x; this.uls.y = b.p.y; this.uls.z = b.p.z; this.g = acercaAng(this.g, Math.atan2(dx, dz), 8, dt); this.miraA = true; A.postura(this.k.alerta);
       if (d > 3.6 && d < 6.4 && this.visto > 0) { this.cdE = 2.6 + Math.random() * 1.4; this.lanza('embiste'); this.J.hud.pista('embiste'); this.J.son.toca('bufon', { x: p.x, y: p.y + 1.6, z: p.z, vol: 0.5, tono: 1.5 }); return; }
-      if (d <= 3.6) { const k = this.J.nav.cerca(p.x - dx / d * 2.4, p.z - dz / d * 2.4, p.y, 2); if (k >= 0) { const [x, z] = this.J.nav.xz(k); const e = hyp(x - p.x, z - p.z) || 1; this.vx = acerca(this.vx, (x - p.x) / e * 2.7, 6, dt); this.vz = acerca(this.vz, (z - p.z) / e * 2.7, 6, dt); } this.tRet = (this.tRet || 0) + dt; if (this.tRet > 1.8) { this.tRet = 0; this.cdE = 1.2; } return; } this.tRet = 0; }
+      if (d <= 3.6) { const k = this.J.nav.cerca(p.x - dx / d * 2.4, p.z - dz / d * 2.4, p.y, 2); if (k >= 0) { const [x, z] = this.J.nav.xz(k); const e = hyp(x - p.x, z - p.z) || 1; this.vx = acerca(this.vx, (x - p.x) / e * 2.7, 6, dt); this.vz = acerca(this.vz, (z - p.z) / e * 2.7, 6, dt); } this.tRet = (this.tRet || 0) + dt; if (this.tRet > 1.8) { this.tRet = 0; this.cdE = 2.6 + Math.random() * 1.4; this.lanza('embiste'); this.J.hud.pista('embiste'); this.J.son.toca('bufon', { x: p.x, y: p.y + 1.6, z: p.z, vol: 0.5, tono: 1.5 }); } return; } this.tRet = 0; } // acorralado o con Odiseo encima, no espera a tener sitio
     super.e_combate(dt);
   }
   pega(n, D) { const b = this.J.jug, v = b.vida; super.pega(n, D); this.vendido = 0; if (n === 'embiste') { const ok = b.vida >= v - 0.01; this.nE++; if (ok) this.nA++; this.op.alEmbestir?.(this, ok); } }
