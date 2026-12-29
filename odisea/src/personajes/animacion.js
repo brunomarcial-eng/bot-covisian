@@ -3,6 +3,7 @@
 // de una fuente a otra se disuelven con inercia, y encima va lo que da vida: respirar, mirar, parpadear, encajar golpes.
 import { Quaternion } from '../../vendor/three.min.js';
 import { pose, OFS, TAM, LARGO, REPOSO } from './esqueleto.js';
+import { GENTE } from './gente.js';
 import { puntos, NPUNTOS } from './caida.js';
 import { CLIP, lee, refleja, tabla, tiempo, alReves } from './clips.js';
 import { limita, mezcla, suave, TAU, acerca, difAng, ruido1 } from '../nucleo/mates.js';
@@ -202,6 +203,7 @@ export class Animador {
     // --- 5. andar
     this.camina(Q, dt, v, corre, sentado, A);
     this.rostro(dt, r); this.gestos(dt);
+    if (GENTE.on) { const E = this.per.esq; const q = this.adem?.D.mano ? this.adem.s : -1; for (let m = 0; m < 2; m++) E.libre[m] = m !== q && !this.ocupada(m); E.pasea = this.anda; }
     this.per.esq.aplica(Q, dt, viento);
     if (this.puedeCaer) { const q = this.ant || (this.ant = [new Float32Array(NPUNTOS * 3), new Float32Array(NPUNTOS * 3), 0.016, 0]); [q[0], q[1]] = [q[1], q[0]]; puntos(this.per, q[1]); q[2] = Math.max(dt, 0.004); q[3]++; } // para que la caída herede la velocidad
   }
@@ -213,7 +215,7 @@ export class Animador {
     }
     if (!a) return; a.t += dt; const D = a.D, fin = no || a.t > a.dur; a.w = acerca(a.w, fin ? 0 : 1, no ? 9 : 3.4, dt); if (fin && a.w < 0.02) { this.adem = null; return; } const w = suave(0, 1, a.w), z = a.s ? -1 : 1;
     for (const k in D.mas) for (let c = 0; c < D.mas[k].length; c++) P[O[k] + c] += D.mas[k][c] * w * (c && k !== 'ho' ? z : 1);
-    if (D.mano) { const [m, u, p] = a.s ? [O.md, O.wd, O.pd] : [O.mi, O.wi, O.pi], q = Math.sin(this.reloj * 7.5) * D.mueve; for (let c = 0; c < 3; c++) { const f = c ? 1 : z; P[m + c] += (D.mano[c] * f + (c === 1 ? q : 0) - P[m + c]) * w; P[u + c] += (D.pulgar[c] * f - P[u + c]) * w; P[p + c] += (D.codo[c] * f - P[p + c]) * w; } const r = Math.sin(Math.PI * Math.min(1, a.w)) * 0.10; P[m + 2] += r; P[m] += z * r * 0.5; } // la mano rodea el cuerpo, no lo atraviesa
+    if (D.mano) { const [m, u, p] = a.s ? [O.md, O.wd, O.pd] : [O.mi, O.wi, O.pi], q = Math.sin(this.reloj * 7.5) * D.mueve, fu = GENTE.on && D === ADEMANES.jarra ? z * 0.030 : 0; for (let c = 0; c < 3; c++) { const f = c ? 1 : z; P[m + c] += (D.mano[c] * f + (c === 1 ? q : c ? 0 : fu) - P[m + c]) * w; P[u + c] += (D.pulgar[c] * f - P[u + c]) * w; P[p + c] += (D.codo[c] * f - P[p + c]) * w; } const r = Math.sin(Math.PI * Math.min(1, a.w)) * 0.10; P[m + 2] += r; P[m] += z * r * 0.5; } // la mano rodea el cuerpo, no lo atraviesa
   }
   // Lee un gesto en el instante t sobre la postura P (ya suavizada): con escudo, el brazo izquierdo sigue cubriendo.
   lee(G, t, P, sal) {
@@ -236,7 +238,7 @@ export class Animador {
     const C = this.per.esq.cara; C.ox = this.ojo[0]; C.oy = this.ojo[1]; this.tPar -= dt; if (this.tPar < 0) { this.par = 1.9; this.tPar = 1.6 + Math.random() * 3.8; } this.par = Math.max(0, this.par - dt * 11); const duerme = this.nomPos === 'duerme'; C.par = duerme ? 1 : Math.max(this.parpado || 0, Math.min(1, this.par > 1 ? 1.9 - this.par + 0.1 : this.par) + 0.05);
     this.tHabla -= dt; this.grito -= dt; const q = this.reloj; const b = this.grito > 0 && !(this.boca && this.tHabla > 0) ? Math.min(1, this.grito * 6) * 0.9 : this.tHabla > 0 && this.boca ? (this.boca.charCodeAt(Math.min(this.boca.length - 1, Math.floor((this.durB - this.tHabla) * 20 + 0.5))) - 48) * 0.092 : this.tHabla > 0 ? Math.max(0, ruido1(q * 9.5) * 0.9 - 0.18) * (0.6 + 0.6 * ruido1(q * 3.1)) : duerme ? 0.30 + 0.1 * r : this.esfuerzo * (0.25 + 0.12 * r); C.boca = acerca(C.boca, b, 24, dt);
   }
-  gestos(dt) { const E = this.per.esq, k = 1 - Math.exp(-13 * dt), G = GESTO[this.nomPos]; for (let m = 0; m < 2; m++) { let g = 'suelta'; if (this.per.armas) for (const a of this.per.armas) if (a.userData.mano === m && a.visible && !a.userData.suelta) g = 'puno'; if (this.accion) { const n = this.nombre; if (n === 'dispara' && m) g = this.t > 0.25 && this.t < 1.46 ? 'cuerda' : 'abierta'; else if (n === 'agarrado') g = this.t < 0.6 ? 'cerrada' : 'suelta'; else if (n === 'cuerno' && !m) g = 'cerrada'; else if (n === 'mazazo') g = 'puno'; } else if (G && !this.caida) g = G[m]; else if (this.adem?.D.abre && this.adem.s === m && this.adem.w > 0.4) g = this.adem.D.abre; E.gesto(m, g, k); } }
+  gestos(dt) { const E = this.per.esq, k = 1 - Math.exp(-13 * dt), G = GESTO[this.nomPos]; for (let m = 0; m < 2; m++) { let g = 'suelta'; if (this.per.armas) for (const a of this.per.armas) if (a.userData.mano === m && a.visible && !a.userData.suelta) g = 'puno'; if (this.accion) { const n = this.nombre; if (n === 'dispara' && m) g = this.t > 0.25 && this.t < 1.46 ? 'cuerda' : 'abierta'; else if (n === 'agarrado') g = this.t < 0.6 ? 'cerrada' : 'suelta'; else if (n === 'cuerno' && !m) g = 'cerrada'; else if (n === 'mazazo') g = 'puno'; } else if (G && !this.caida) g = G[m]; else if (this.adem?.D.abre && this.adem.s === m && this.adem.w > 0.4) g = this.adem.D.abre; else if (GENTE.on && this.adem?.D === ADEMANES.jarra && this.adem.s === m && this.adem.w > 0.15) g = 'cerrada'; E.gesto(m, g, k); } }
 
   // ------------------------------------------------------------ pies
   levanta(p, dur) { p.x0 = p.x; p.y0 = p.y; p.z0 = p.z; p.g0 = p.g; p.c0 = p.c; p.h0 = p.h || 0; p.vuela = true; p.anda = false; p.u = 0; p.dur = dur; }
@@ -274,7 +276,7 @@ export class Animador {
     // del mundo al personaje, con el pie girando sobre la punta o el talón
     const kS = this.kSent; let baja = 9;
     for (const p of pies) {
-      let dx = (p.x - X.x) / e, dz = (p.z - X.z) / e, lx = dx * c - dz * sn, lz = dx * sn + dz * c, ly = limita((p.y - X.y) / e, -0.42, 0.42), lg = difAng(g, p.g); const o = p.s ? O.td : O.ti, w = p.s ? O.rd : O.ri, L = p.c, sc = Math.sin(Math.abs(L)), cc = Math.cos(L), av = L > 0 ? PUNTA * (1 - cc) + ALTO * sc : -TALON * (1 - cc) - ALTO * sc; const y = ALTO * cc + (L > 0 ? PUNTA * 0.92 : TALON) * sc + (p.h || 0) + ly; lx += Math.sin(lg) * av; lz += Math.cos(lg) * av;
+      let dx = (p.x - X.x) / e, dz = (p.z - X.z) / e, lx = dx * c - dz * sn, lz = dx * sn + dz * c, ly = limita((p.y - X.y) / e, -0.42, 0.42), lg = difAng(g, p.g); const o = p.s ? O.td : O.ti, w = p.s ? O.rd : O.ri, L = p.c, sc = Math.sin(Math.abs(L)), cc = Math.cos(L), PU = GENTE.on ? 0.120 : PUNTA, av = L > 0 ? PU * (1 - cc) + ALTO * sc : -TALON * (1 - cc) - ALTO * sc; const y = ALTO * cc + (L > 0 ? PU * 0.92 : TALON) * sc + (p.h || 0) + ly; lx += Math.sin(lg) * av; lz += Math.cos(lg) * av;
       const al = 0.86; const dd = Math.hypot(lx - p.l * 0.1, lz); if (dd > al) { lx = p.l * 0.1 + (lx - p.l * 0.1) * al / dd; lz *= al / dd; } // si se queda muy atrás, arrastra
       Q[o] = mezcla(lx, Q[o], kS); Q[o + 1] = mezcla(y, Q[o + 1], kS); Q[o + 2] = mezcla(lz, Q[o + 2], kS); Q[w] = mezcla(L, Q[w], kS); Q[w + 1] = mezcla(lg, Q[w + 1], kS);
       const hx = lx - (p.l * MUS.x + Q[O.cad]), hz = lz - (MUS.z + Q[O.cad + 2]), q = y + Math.sqrt(Math.max(0.05, LP * LP - hx * hx - hz * hz)) - MUS.y; const quita = p.vuela ? 0.05 + 0.10 * corre : 0.05 * corre * Math.max(0, L); baja = Math.min(baja, q + quita);
@@ -287,7 +289,7 @@ export class Animador {
       for (const k of [O.cr, O.er, O.pr, O.kr, O.hr]) { Q[k] += (D[k] - M[k]) * to * gx + M[k] * m * mezcla(1, 0.72, al) * (k >= O.kr && this.foco ? 0.8 : 1); Q[k + 1] += (D[k + 1] - M[k + 1]) * to * gx; Q[k + 2] += (D[k + 2] - M[k + 2]) * to * gx; }
       Q[O.cad] += (D[O.cad] - M[O.cad]) * am; Q[O.cad + 1] += D[O.cad + 1] * am * mezcla(1, 0.75, al) - 0.012 * corre * m; Q[O.cad + 2] += (D[O.cad + 2] - M[O.cad + 2]) * am;
       Q[O.cr + 1] += gi * m; Q[O.er + 1] -= gi * 0.45 * m; Q[O.pr + 1] -= gi * 0.45 * m; Q[O.kr + 1] -= gi * 0.10 * m; Q[O.cr] += a0.echa * m;
-      const br = (a, i, ho) => { const en = B[i] * m * (A ? 0.25 : 1), va = B[i + 1] * am * a0.brazo * (A ? 0.3 : 1) * mezcla(1, 0.8, corre); for (let k = a; k < a + 9; k++) { const j = k - a, d = (D[k] - M[k]) * (j < 3 ? va : 0); Q[k] += (D[k] - Q[k]) * en * (j < 3 ? a0.brazo * 0.5 + 0.5 : 1) + d * (1 - B[i]); } Q[ho] += 0.05 * corre * m; }; br(O.mi, 0, O.ho); br(O.md, 2, O.ho + 1);
+      const br = (a, i, ho) => { const en = B[i] * m * (A ? 0.25 : 1), va = B[i + 1] * am * a0.brazo * (A ? 0.3 : 1) * mezcla(1, 0.8, corre); for (let k = a; k < a + 9; k++) { const j = k - a, d = (D[k] - M[k]) * (j < 3 ? va : 0); Q[k] += (D[k] - Q[k]) * en * (j < 3 ? a0.brazo * 0.5 + 0.5 : 1) + d * (1 - B[i]); } Q[ho] += 0.05 * corre * m; }; br(O.mi, 0, O.ho); br(O.md, 2, O.ho + 1); if (GENTE.on && !A) { const w = m * (1 - corre) * suave(0.2, 0.9, uz); for (const [k, i] of [[O.mi, 0], [O.md, 1]]) if (!this.ocupada(i)) { Q[k + 2] -= 0.075 * w; Q[k + 1] += 0.022 * w; Q[k] += (i ? 1 : -1) * 0.012 * w; } Q[O.cr] -= 0.030 * w; Q[O.hr] += 0.012 * w; }
       Q[O.qi] += D[O.qi] * m * 0.8; Q[O.qd] += D[O.qd] * m * 0.8;
     }
     // se echa hacia delante al arrancar, atrás al frenar, y se inclina en las curvas

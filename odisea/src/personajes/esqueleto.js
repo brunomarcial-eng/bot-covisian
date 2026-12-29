@@ -2,6 +2,7 @@
 // se resuelven solos. Encima lleva lo que da vida: clavículas, dedos, párpados, mirada, falda y capa.
 import * as THREE from '../../vendor/three.min.js';
 import { REPOSO as R0, MANO } from '../datos/personajes.js';
+import { GENTE } from './gente.js';
 
 export const HUESOS = ['cadera', 'espalda', 'pecho', 'cuello', 'cabeza', 'brazoI', 'anteI', 'manoI', 'brazoD', 'anteD', 'manoD', 'musloI', 'piernaI', 'pieI', 'musloD', 'piernaD', 'pieD', 'claviI', 'claviD', 'parpados', 'mandibula', 'ojoI', 'ojoD', 'faldaA', 'faldaT', 'faldaI', 'faldaD'];
 const CAPA0 = 27, DEDO0 = [39, 54], NH = 69, FILAS = 4, COLS = 3;
@@ -28,7 +29,7 @@ const LADO = [1, -1].map((s) => {
   const agarre = dir.clone().multiplyScalar(0.076).addScaledVector(palma, 0.036); // centro del puño; el arma apunta a +z, algo hacia los dedos
   const mu = V(MUSLO.x * s, MUSLO.y, MUSLO.z), ro = V(RODILLA.x * s, RODILLA.y, RODILLA.z), to = V(TOBILLO.x * s, TOBILLO.y, TOBILLO.z);
   const dM = ro.clone().sub(mu), dP = to.clone().sub(ro), ejeP = V().crossVectors(V(0, -1, 0), V(0, 0, 1));
-  return { lB: dB.length(), lA: dA.length(), iB: inv(dB, ejeB), iA: inv(dA, ejeB), iManoArma: inv(dir.clone().addScaledVector(EZ, -CRUZA), V(0, 0, 1).addScaledVector(dir, CRUZA)), agarre, palma, dir, lM: dM.length(), lP: dP.length(), iM: inv(dM, ejeP), iP: inv(dP, ejeP) };
+  return { uB: dB.clone().normalize(), uA: dA.clone().normalize(), uM: ro.clone().sub(mu).normalize(), lB: dB.length(), lA: dA.length(), iB: inv(dB, ejeB), iA: inv(dA, ejeB), iManoArma: inv(dir.clone().addScaledVector(EZ, -CRUZA), V(0, 0, 1).addScaledVector(dir, CRUZA)), agarre, palma, dir, lM: dM.length(), lP: dP.length(), iM: inv(dM, ejeP), iP: inv(dP, ejeP) };
 });
 export const AGARRE = LADO.map((l, i) => l.agarre.clone().add(REPOSO[i ? 10 : 7]));
 export const LARGO = { muslo: LADO[0].lM, pierna: LADO[0].lP, brazo: LADO[0].lB, ante: LADO[0].lA };
@@ -55,7 +56,7 @@ export function pose(o = {}, sobre = null) {
 export function mezclaPose(sal, a, b, t) { for (let i = 0; i < TAM; i++) sal[i] = a[i] + (b[i] - a[i]) * t; return sal; }
 
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qRot = new THREE.Quaternion();
-const _S = V(), _T = V(), _D = V(), _P = V(), _E = V(), _K = V(), _A = V(), _W = V(), _F = V(), _G = V(), UNO = V(1, 1, 1);
+const _S = V(), _T = V(), _D = V(), _P = V(), _E = V(), _K = V(), _A = V(), _W = V(), _F = V(), _G = V(), UNO = V(1, 1, 1), _h = V(), _i = V(), _j = V(), _k = V(), _l = V();
 const lee = (a, k, v) => v.set(a[OFS[k]], a[OFS[k] + 1], a[OFS[k] + 2]);
 const giro = (a, k, q) => q.setFromEuler(_e.set(a[OFS[k]], a[OFS[k] + 1], a[OFS[k] + 2], 'YXZ'));
 
@@ -68,7 +69,7 @@ function dosHuesos(S, T, polo, l1, l2, codo) { // devuelve la articulación medi
   return codo.copy(S).addScaledVector(_D, a).addScaledVector(_P, h);
 }
 
-const IDENT = new THREE.Matrix4(), HUESO1 = new THREE.Bone();
+const _dedos = new Float32Array(60), IDENT = new THREE.Matrix4(), HUESO1 = new THREE.Bone();
 export class Esqueleto {
   constructor() {
     this.raiz = new THREE.Group();
@@ -77,12 +78,16 @@ export class Esqueleto {
     const e = this.esqueleto = new THREE.Skeleton(Array(NH).fill(HUESO1), Array(NH).fill(IDENT)); e.update = () => { this.vuelca(e.boneMatrices); if (e.boneTexture) e.boneTexture.needsUpdate = true; };
     this.cara = { par: 0, boca: 0, ox: 0, oy: 0 }; // párpados 0..1, boca 0..1, mirada en radianes (izquierda, abajo)
     this.mano = [0, 1].map(() => ({ q: Float32Array.from(MANO.q.suelta), p: new Float32Array(45), v: true, n: 'suelta' }));
-    this.tela = { w: new Float32Array(FILAS * COLS * 3), a: new Float32Array(FILAS * COLS * 3), ini: false, resto: 0, x: 0, z: 0 }; this.fal = new Float32Array(4); this.falV = new Float32Array(4); this.conCapa = true; this.dobla = [0, 0]; // muñecas vencidas hacia atrás, para empujar con la palma
+    this.tela = { w: new Float32Array(FILAS * COLS * 3), a: new Float32Array(FILAS * COLS * 3), ini: false, resto: 0, x: 0, z: 0 }; this.fal = new Float32Array(4); this.falV = new Float32Array(4); this.conCapa = true; this.art = null; this.libre = [false, false]; this.pasea = 0; this.mun = [0, 1].map(() => ({ d: V(0, 0, 0), v: V(0, 0, 0), ini: false })); this.vida = Float32Array.from({ length: 12 }, () => Math.random()); this.tVida = Math.random() * 50;
+    this.dobla = [0, 0]; // muñecas vencidas hacia atrás, para empujar con la palma
    
     this.actual = pose(); this.aplica(this.actual);
   }
   // Lleva los dedos hacia un gesto (suelta, puno, cerrada, abierta, indice, cuerda)
-  gesto(s, n, k = 1) { const M = this.mano[s]; if (M.n === n && M.v === false) return; const o = MANO.q[n], q = M.q; let dif = 0; for (let i = 0; i < 60; i += 4) { const sg = q[i] * o[i] + q[i + 1] * o[i + 1] + q[i + 2] * o[i + 2] + q[i + 3] * o[i + 3] < 0 ? -1 : 1; let l = 0; for (let c = 0; c < 4; c++) { const d = o[i + c] * sg - q[i + c]; dif += Math.abs(d); q[i + c] += d * k; l += q[i + c] ** 2; } l = 1 / Math.sqrt(l); for (let c = 0; c < 4; c++) q[i + c] *= l; } M.n = n; M.v = true; if (dif < 0.002) M.fin = true; else M.fin = false; }
+  gesto(s, n, k = 1) { const M = this.mano[s]; const viva = GENTE.on && n === 'suelta'; if (M.n === n && M.v === false && !viva) return; const o = viva ? this.dedos(s) : MANO.q[n], q = M.q; let dif = 0; for (let i = 0; i < 60; i += 4) { const sg = q[i] * o[i] + q[i + 1] * o[i + 1] + q[i + 2] * o[i + 2] + q[i + 3] * o[i + 3] < 0 ? -1 : 1; let l = 0; for (let c = 0; c < 4; c++) { const d = o[i + c] * sg - q[i + c]; dif += Math.abs(d); q[i + c] += d * k; l += q[i + c] ** 2; } l = 1 / Math.sqrt(l); for (let c = 0; c < 4; c++) q[i + c] *= l; } M.n = n; M.v = true; if (dif < 0.002) M.fin = true; else M.fin = false; }
+
+  // Mano relajada: cada dedo cae un poco distinto y se acomoda de vez en cuando
+  dedos(s) { const A = MANO.q.suelta, B = MANO.q.puno, o = _dedos, V0 = this.vida, t = this.tVida; for (let f = 0; f < 5; f++) { const c = (f ? 0.11 + 0.050 * f : 0.10) + 0.13 * (V0[(f + s * 5) % 12] - 0.35) + 0.05 * Math.sin(t * (0.35 + 0.11 * f) + V0[f + 5] * 6.28 + s * 2); for (let j = 0; j < 3; j++) { const i = (f * 3 + j) * 4; let d = 0, l = 0; for (let k = 0; k < 4; k++) d += A[i + k] * B[i + k]; const g = d < 0 ? -1 : 1; for (let k = 0; k < 4; k++) { o[i + k] = A[i + k] + (B[i + k] * g - A[i + k]) * c; l += o[i + k] ** 2; } l = 1 / Math.sqrt(l); for (let k = 0; k < 4; k++) o[i + k] *= l; } } return o; }
 
   // Aplica una pose (Float32Array).
   aplica(a, dt = 0, viento = 0) {
@@ -105,14 +110,14 @@ export class Esqueleto {
       const qm = q[b + 2]; _F.subVectors(_G, _S).normalize();
       for (let it = 0; it < 3; it++) {
         _A.copy(_F).addScaledVector(_W, -_F.dot(_W)); if (_A.lengthSq() < 0.02) _A.set(0, -1, 0).addScaledVector(_W, _W.y); _A.normalize(); if (this.dobla[s]) _A.applyAxisAngle(_W, sg * this.dobla[s]); // la mano sigue al antebrazo, el arma manda
-        base(_A, _W, qm).multiply(L.iManoArma);
+        base(_A, _W, qm).multiply(L.iManoArma); if (GENTE.on) this.muneca(s, qm, _F);
         _T.copy(L.agarre).applyQuaternion(qm); _T.subVectors(_G, _T);
         dosHuesos(_S, _T, _K, L.lB, L.lA, _E); _F.subVectors(_T, _E).normalize();
       }
       p[b + 1].copy(_E); p[b + 2].copy(_T);
       _D.subVectors(_E, _S); _P.crossVectors(_D, _K); base(_D, _P, q[b]).multiply(L.iB);
       _D.subVectors(_T, _E); base(_D, _P, q[b + 1]).multiply(L.iA);
-      this.torsion(s);
+      if (GENTE.on && dt > 0) this.pende(s, dt); this.torsion(s);
     }
     // piernas
     for (let s = 0; s < 2; s++) {
@@ -124,22 +129,42 @@ export class Esqueleto {
       const ab = a[OFS.qi + s]; if (ab) _K.applyQuaternion(_q.setFromAxisAngle(_D.subVectors(_T, _S).normalize(), ab));
       dosHuesos(_S, _T, _K, L.lM, L.lP, _E); p[b + 1].copy(_E); p[b + 2].copy(_T);
       _D.subVectors(_E, _S); _P.crossVectors(_D, _K); base(_D, _P, q[b]).multiply(L.iM);
-      _D.subVectors(_T, _E); base(_D, _P, q[b + 1]).multiply(L.iP);
+      _D.subVectors(_T, _E); base(_D, _P, q[b + 1]).multiply(L.iP); if (GENTE.on) this.repartoP(s, a[r]);
     }
     if (a[OFS.rot] || a[OFS.rot + 1] || a[OFS.rot + 2]) for (let i = 0; i < 19; i++) { p[i].applyQuaternion(_qRot); q[i].premultiply(_qRot); }
     this.actual = a; this.termina(dt, viento);
   }
+  // La muñeca no se quiebra: por encima de lo que da de sí cede con suavidad, y la mano que no lleva nada sigue al antebrazo
+  muneca(s, qm, ante) {
+    const L = LADO[s]; _h.copy(L.dir).applyQuaternion(qm); const co = Math.max(-1, Math.min(1, _h.dot(ante))), an = Math.acos(co); if (an < 0.02) return; _j.crossVectors(_h, ante); if (_j.lengthSq() < 1e-8) return; _j.normalize();
+    const de = Math.abs(_k.copy(L.palma).applyQuaternion(qm).dot(_j)), li = this.libre[s], lim = mixn(li ? 0.72 : 1.02, li ? 0.26 : 0.58, de * de) + this.dobla[s], a0 = lim * 0.45, x = an * (li ? 0.72 - 0.46 * this.pasea : 1), r = x < a0 ? x : a0 + (lim - a0) * (1 - Math.exp(-(x - a0) / (lim - a0))); qm.premultiply(_q.setFromAxisAngle(_j, an - r));
+  }
+  // La mano suelta tiene peso: llega un poco después que el brazo y se asienta
+  pende(s, dt) {
+    const M = this.mun[s], b = s ? 10 : 7, qm = this.q[b]; _h.copy(LADO[s].dir).applyQuaternion(qm); if (!M.ini || dt > 0.2) { M.d.copy(_h); M.v.set(0, 0, 0); M.ini = true; return; }
+    const w = this.libre[s] ? 15 : 34, z = this.libre[s] ? 0.62 : 0.9, n = Math.max(1, Math.ceil(dt * 90)), h = dt / n; for (let i = 0; i < n; i++) { _j.subVectors(_h, M.d).multiplyScalar(w * w).addScaledVector(M.v, -2 * z * w); M.v.addScaledVector(_j, h); M.d.addScaledVector(M.v, h); } M.d.normalize();
+    _j.crossVectors(_h, M.d); const an = Math.atan2(_j.length(), _h.dot(M.d)); if (an < 1e-4) return; const mx = this.libre[s] ? 0.42 : 0.14, r = mx * Math.tanh(an / mx); qm.premultiply(_q.setFromAxisAngle(_j.normalize(), r));
+  }
+  // Cuánto gira y dobla cada articulación, para que la piel lo reparta (ver gente.js)
+  reparto(s, ang) {
+    if (!this.art) return; const L = LADO[s], b = s ? 8 : 5, q = this.q, p = this.p, A = this.art[s]; A.x = ang;
+    A.y = this.rueda(L.uB, q[17 + s], q[b], _h.subVectors(p[b + 1], p[b]).normalize()); _j.subVectors(p[b + 2], p[b + 1]).normalize(); A.z = Math.acos(Math.max(-1, Math.min(1, _h.dot(_j))));
+  }
+  repartoP(s, cab) { if (!this.art) return; const L = LADO[s], b = s ? 14 : 11, q = this.q, p = this.p, A = this.art[2 + s]; A.y = this.rueda(L.uM, q[0], q[b], _h.subVectors(p[b + 1], p[b]).normalize()); _j.subVectors(p[b + 2], p[b + 1]).normalize(); A.z = Math.acos(Math.max(-1, Math.min(1, _h.dot(_j)))); A.x = -Math.max(0, Math.min(0.95, cab * 0.95)); A.w = sm(0.08, 0.6, cab); }
+  // giro sobre su propio eje de un hueso respecto a su padre, descontado el balanceo
+  rueda(u, qp, qh, dir) { _k.copy(u).applyQuaternion(qp); _q.setFromUnitVectors(_k, dir); _l.set(0, 0, 1).addScaledVector(u, -u.z).normalize(); _i.copy(_l).applyQuaternion(qp).applyQuaternion(_q); _l.applyQuaternion(qh); const a = Math.atan2(_k.crossVectors(_i, _l).dot(dir), _i.dot(_l)); return Math.max(-1.9, Math.min(1.9, a)); }
   torsion(s) { // el antebrazo acompaña parte del giro de la muñeca
     const L = LADO[s], b = s ? 8 : 5, q = this.q, p = this.p; _D.subVectors(p[b + 2], p[b + 1]).normalize(); _A.copy(L.palma).applyQuaternion(q[b + 1]); _W.copy(L.palma).applyQuaternion(q[b + 2]);
     _W.addScaledVector(_D, -_W.dot(_D)).normalize(); _A.addScaledVector(_D, -_A.dot(_D)).normalize();
-    const ang = Math.atan2(_P.crossVectors(_A, _W).dot(_D), _A.dot(_W)); q[b + 1].premultiply(_q.setFromAxisAngle(_D, ang * 0.55));
+    const ang = Math.atan2(_P.crossVectors(_A, _W).dot(_D), _A.dot(_W)); q[b + 1].premultiply(_q.setFromAxisAngle(_D, ang * 0.55)); if (GENTE.on) this.reparto(s, ang);
   }
   // Orienta los huesos a partir de posiciones dadas (muñeco de física)
-  brazoDe(s, polo) { const L = LADO[s], b = s ? 8 : 5, p = this.p, q = this.q; _D.subVectors(p[b + 1], p[b]); _P.crossVectors(_D, polo); base(_D, _P, q[b]).multiply(L.iB); _D.subVectors(p[b + 2], p[b + 1]); base(_D, _P, q[b + 1]).multiply(L.iA); }
-  piernaDe(s, polo) { const L = LADO[s], b = s ? 14 : 11, p = this.p, q = this.q; _D.subVectors(p[b + 1], p[b]); _P.crossVectors(_D, polo); base(_D, _P, q[b]).multiply(L.iM); _D.subVectors(p[b + 2], p[b + 1]); base(_D, _P, q[b + 1]).multiply(L.iP); }
+  brazoDe(s, polo) { if (this.art) this.art[s].set(0, 0, 0, 0); const L = LADO[s], b = s ? 8 : 5, p = this.p, q = this.q; _D.subVectors(p[b + 1], p[b]); _P.crossVectors(_D, polo); base(_D, _P, q[b]).multiply(L.iB); _D.subVectors(p[b + 2], p[b + 1]); base(_D, _P, q[b + 1]).multiply(L.iA); }
+  piernaDe(s, polo) { if (this.art) this.art[2 + s].set(0, 0, 0, 0); const L = LADO[s], b = s ? 14 : 11, p = this.p, q = this.q; _D.subVectors(p[b + 1], p[b]); _P.crossVectors(_D, polo); base(_D, _P, q[b]).multiply(L.iM); _D.subVectors(p[b + 2], p[b + 1]); base(_D, _P, q[b + 1]).multiply(L.iP); }
 
   // Todo lo que cuelga del cuerpo ya colocado: cara, dedos, falda, capa.
   termina(dt, viento = 0) {
+    this.tVida += dt;
     const p = this.p, q = this.q, R = REPOSO, C = this.cara;
     for (let i = 19; i < 23; i++) { _A.subVectors(R[i], R[4]).applyQuaternion(q[4]); p[i].copy(p[4]).add(_A); }
     q[19].copy(q[4]).multiply(_q.setFromAxisAngle(EX, Math.min(0.62, C.par * 0.62 + Math.max(-0.10, C.oy * 0.55)))); q[20].copy(q[4]).multiply(_q.setFromAxisAngle(EX, C.boca * 0.30));
@@ -159,6 +184,7 @@ export class Esqueleto {
     const mx = Math.max(a1, a2), mn = Math.min(a1, a2), O0 = Math.max(mx * 0.93, lim(gz, 1.30)), O1 = Math.min(mn * 0.93, lim(gz, 1.30)), O2 = Math.max(l1 * 0.8, lim(gx, 0.8)), O3 = Math.max(l2 * 0.8, lim(-gx, 0.8));
     if (dt > 0) { const d = Math.min(dt, 0.033); let n = 0; for (const o of [O0, O1, O2, O3]) { W[n] += ((o - F[n]) * 210 - W[n] * 13) * d; F[n] += W[n] * d; n++; } } else { F[0] = O0; F[1] = O1; F[2] = O2; F[3] = O3; W.fill(0); }
     F[0] = Math.max(F[0], mx * 0.80, -0.05); F[1] = Math.min(F[1], mn * 0.80, 0.05); F[2] = Math.max(F[2], l1 * 0.6, -0.04); F[3] = Math.max(F[3], l2 * 0.6, -0.04);
+    if (this.falD && GENTE.on) { const D = this.falD, k = dt > 0 ? 1 - Math.exp(-13 * dt) : 1, l0 = lim(gz, 1.30), f = (a) => Math.max(a * 0.93, l0 * 0.5, -0.05) - F[0], t = (a) => Math.min(a * 0.93, l0 * 0.5, 0.05) - F[1]; D.x += (Math.min(0, f(a1)) * 0.75 - D.x) * k; D.y += (Math.min(0, f(a2)) * 0.75 - D.y) * k; D.z += (Math.max(0, t(a1)) * 0.75 - D.z) * k; D.w += (Math.max(0, t(a2)) * 0.75 - D.w) * k; }
     for (let i = 0; i < 4; i++) { const k = 23 + i; _A.subVectors(R[k], R[0]).applyQuaternion(q[0]); p[k].copy(p[0]).add(_A); q[k].copy(q[0]).multiply(i < 2 ? _q.setFromAxisAngle(EX, -F[i]) : _q.setFromAxisAngle(EZ, i === 2 ? F[2] : -F[3])); }
   }
   capa(dt, viento) { // tela de 3 x 4 puntos: hereda el movimiento del cuerpo en el mundo y choca con él
@@ -168,10 +194,10 @@ export class Esqueleto {
     if (!T.ini || salto) { for (let i = 0; i < N; i++) { _A.subVectors(R[CAPA0 + i], R[2]).applyQuaternion(q[2]).add(p[2]); aM(_A, i * 3, W); } A.set(W); T.ini = true; }
     for (let i = 0; i < COLS; i++) { _A.subVectors(R[CAPA0 + i], R[2]).applyQuaternion(q[2]).add(p[2]); aM(_A, i * 3, W); }
     if (dt > 0) {
-      T.resto = Math.min(0.05, T.resto + dt); const h = 1 / 60;
+      T.resto = Math.min(0.05, T.resto + dt); const h = 1 / 60, roce = GENTE.on ? 0.976 : 0.955, pesa = GENTE.on ? -9.2 : -7.6;
       while (T.resto >= h) {
         T.resto -= h; T.t = (T.t || 0) + h; const wx = Math.sin(T.t * 1.7 + X.x) * viento * 1.6, wz = (0.6 + Math.sin(T.t * 2.3 + X.z * 0.7)) * viento * 1.4;
-        for (let i = COLS * 3; i < N * 3; i += 3) { const f = i / 3 / COLS | 0; for (let k = 0; k < 3; k++) { const v = (W[i + k] - A[i + k]) * 0.955; A[i + k] = W[i + k]; W[i + k] += Math.max(-0.12, Math.min(0.12, v)) + (k === 1 ? -7.6 : k ? wz * f * 0.5 : wx * f * 0.5) * h * h; } }
+        for (let i = COLS * 3; i < N * 3; i += 3) { const f = i / 3 / COLS | 0; for (let k = 0; k < 3; k++) { const v = (W[i + k] - A[i + k]) * roce; A[i + k] = W[i + k]; W[i + k] += Math.max(-0.12, Math.min(0.12, v)) + (k === 1 ? pesa : k ? wz * f * 0.5 : wx * f * 0.5) * h * h; } }
         for (let it = 0; it < 3; it++) {
           const une = (i, j, l, fijo, soloMax) => { const a = i * 3, b = j * 3, dx = W[b] - W[a], dy = W[b + 1] - W[a + 1], dz = W[b + 2] - W[a + 2], d = Math.hypot(dx, dy, dz) || 1e-5; if (soloMax && d < l) return; const m = (d - l) / d, wa = fijo ? 0 : 0.5, wb = fijo ? 1 : 0.5; W[a] += dx * m * wa; W[a + 1] += dy * m * wa; W[a + 2] += dz * m * wa; W[b] -= dx * m * wb; W[b + 1] -= dy * m * wb; W[b + 2] -= dz * m * wb; };
           for (let f = 1; f < FILAS; f++) for (let k = 0; k < COLS; k++) { const i = f * COLS + k; une(i - COLS, i, R[CAPA0 + i].distanceTo(R[CAPA0 + i - COLS]) * e, f === 1); if (k) une(i - 1, i, R[CAPA0 + i].distanceTo(R[CAPA0 + i - 1]) * e, false); if (k === 2) une(i - 2, i, R[CAPA0 + i].distanceTo(R[CAPA0 + i - 2]) * e * 0.8, false); }

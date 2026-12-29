@@ -4,6 +4,7 @@ import * as THREE from '../../vendor/three.min.js';
 import { MOMENTOS } from './cielo.js';
 import { conNiebla } from './materiales.js';
 import { uGlobal } from '../personajes/modelo.js';
+import { GENTE } from '../personajes/gente.js';
 import { COMUN, DEFS } from './texturas.js';
 import { azar, TAU } from '../nucleo/mates.js';
 
@@ -88,8 +89,10 @@ export class Real {
     for (const e of this.lista) { const { m, f } = e, t = this.mats[f[0]]; m.map = on ? t.color : e.map; m.normalMap = on ? t.normal : e.normal; m.normalScale.setScalar(on ? 1 : e.ns); m.userData.uMira.value = f[5] ?? 1; m.color.setHex(e.tono); if (on && f[6]) m.color.multiplyScalar(f[6]); m.userData.uRel.value.set(f[1], J.cal.rango > 0 ? f[2] : 0, f[3], f[4]); if (e.capas) { const R = { mHie: this.mats.hierba.color, nHie: this.mats.hierba.normal, mAre: this.mats.arena.color, nAre: this.mats.arena.normal, mRoc: this.mats.roca.color, nRoc: this.mats.roca.normal }; for (const k in e.capas) m.userData.capas[k].value = on ? R[k] : e.capas[k]; } if (on) m.defines.REAL = ''; else delete m.defines.REAL; m.needsUpdate = true; }
     this.verde(on);
     C.malla.material = on ? this.matCielo : (this.mCie0 ||= C.malla.material); if (on) C.malla.material = this.matCielo; if (!this.env0) this.env0 = C.entornos.egeo; C.entornos.egeo = on ? this.env : this.env0; MOMENTOS.egeo = on ? this.egeo : this.viejo; const s = C.luz.shadow; if (J.cal.rango > 1) { s.mapSize.setScalar(on ? 4096 : J.cal.sombra); s.map?.dispose(); s.map = null; } s.radius = on ? 1.6 : 2.2; if (C.momento === 'egeo') C.pon('egeo');
-    J.im.nueva(on);
+    J.im.nueva(on); J.im.sol = J.cielo.dir; this.gente(on);
   }
+  // personajes: articulaciones, piel, ojos y pelo nuevos, en vivo
+  gente(on) { GENTE.on = on; const ve = new Set(); const mira = (m) => { if (m?.userData?.u?.uArt && !ve.has(m)) { ve.add(m); if (on) m.defines.REAL = ''; else delete m.defines.REAL; m.needsUpdate = true; } }; for (const r of [this.J.M.raiz.parent || this.J.M.raiz, this.J.brazos?.escena]) r?.traverse?.((o) => { if (Array.isArray(o.material)) o.material.forEach(mira); else mira(o.material); }); }
   verde(on) {
     const M = this.J.M, a = M.arboles; if (a) { a.userData.map0 ||= a.material.map; a.material.map = on ? this.hojas : a.userData.map0; a.customDepthMaterial.map = a.material.map; a.material.needsUpdate = a.customDepthMaterial.needsUpdate = true; }
     if (on && !this.hierba && M.matojos?.userData.alt) { this.hierba = this.matojos(M.matojos.userData); M.raiz.add(this.hierba); } if (this.hierba) { this.hierba.visible = on; M.matojos.visible = !on; }
