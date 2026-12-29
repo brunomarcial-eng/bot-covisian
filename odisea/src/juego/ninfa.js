@@ -21,7 +21,7 @@ export class Ninfa extends Vientos {
   escena(f) { return ESCENA[f]; }
   cielo(mom) { super.cielo(mom); const { J } = this, n = NOCHE.has(mom), M = this.mundo; J.noche = n; M.uHorno.value = n || mom === 'ocaso' ? 1 : 0; J.fx.dia = !n; M.haces.pon(M.cielo, mom === 'ogigia' ? 1 : mom === 'plenilunio' ? 0.4 : 0); }
   sitio(n) { const { J } = this, M = this.mundo; M.aSitio(n); J.nav = M.nav = M.navs[n]; libre.pasillo = 0; libre.borde = false; }
-  decora(f) { this.fase = f; this.entra(CIELO[f]); this.sitio(SITIO[f]); this.isla = 0; this.J.cuerno = false; cerco.f = null; balsa.modo = 0; const M = this.mundo; M.fogatas(f === 46); this.J.jug.hacha = f > 45; this.arboles(f); this.alta(f); }
+  decora(f, h = null) { this.fase = f; this.entra(f === 46 && h?.p > 2 ? 'plenilunio' : CIELO[f]); this.sitio(SITIO[f]); this.isla = 0; this.J.cuerno = false; cerco.f = null; balsa.modo = 0; const M = this.mundo; M.fogatas(f === 46); this.J.jug.hacha = f > 44; this.arboles(f); this.alta(f); }
   // Los tres árboles: en pie hasta que se talan
   arboles(f, caidos = f > 45 ? 3 : 0) { const M = this.mundo; for (const a of M.talables) { const en = a.i >= caidos; a.g.visible = en; a.g.rotation.set(0, 0, 0); a.g.position.set(a.x, a.y + a.pie, a.z); a.c.activa = en; } }
   // La mar y la balsa
@@ -30,6 +30,7 @@ export class Ninfa extends Vientos {
   limpia() { cerco.f = null; this.J.lastre = 0; super.limpia(); }
   ambiente() { const { J } = this, f = this.fase; J.ambiente(); J.son.bucle('grillos', f === 44 || f === 46 ? 0.5 : 0); J.son.bucle('selva', f === 45 ? 0.35 : f === 44 ? 0.12 : 0); J.son.bucle('multitud', 0); }
   oleaje(p) { return this.et?.oleaje?.(p) ?? (p.x < -750 ? 0.45 : 0.06 + 0.24 * Math.min(1, Math.max(0, (p.z + 6) / 40))); }
+  espadazo(n, d) { return this.et?.espadazo?.(n, d); }
   velo(c, w, h) { super.velo(c, w, h); if (!this.J.cine.activa) this.et?.velo?.(c, w, h); }
   trasBrazos() { this.et?.trasBrazos?.(); }
 }
