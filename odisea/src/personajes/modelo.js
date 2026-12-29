@@ -262,6 +262,7 @@ export function materialPersonaje({ paleta = {}, detalle = true, manchas = 0, la
         #endif`)
       .replace('#include <lights_fragment_end>', `{ IncidentLight hz; hz.visible=true; irradiance*=uRelleno; float kC=enCueva(vMunP); reflectedLight.directDiffuse*=1.-kC; reflectedLight.directSpecular*=1.-kC; irradiance*=1.-.80*kC; radiance*=1.-.72*kC;
           #ifdef REAL
+          irradiance*=1.34; /* a contraluz la cara se sigue leyendo */
           if(mt==1&&vPiel.x+vPiel.y>.002){ radiance*=.30; irradiance*=.80; } radiance*=gOjo;
           #endif
           #ifdef USE_ENVMAP
