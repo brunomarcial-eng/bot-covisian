@@ -19,7 +19,7 @@ export class Hachero extends Etapa {
   manda(L) {
     const { J, S } = this; const l = S.nace(L.map(([tipo, x, z]) => ({ tipo, x, z, g: Math.atan2(SOTO.x - x, SOTO.z - z), clave: 'v' }))); for (const g of l) { g.alerta?.(); g.estado = 'combate'; g.cd = 1; } const [, x, z] = L[0], dx = SOTO.x - x, dz = SOTO.z - z, d = hyp(dx, dz) || 1, mx = x + dx / d * 4, mz = z + dz / d * 4 + 1.6; this.mo.va(mx, this.M.altura(mx, mz) + 0.05, mz); this.mo.mira = { x, y: this.M.altura(x, z), z }; J.luego(0.9, () => { if (S.et === this) this.mo.ulula(1.2, 1.12); }); J.son.toca('buho', { x, y: this.M.altura(x, z) + 5, z, vol: 0.9, ref: 14 }); J.son.estado('combate'); this.pelea = true; return l;
   }
-  espadazo(n, d) { const a = this.arbol(); return !!a && !!this.ju.hacha && a.golpe(this.ju, d); }
+  espadazo(n, d) { const a = this.arbol(); if (!a) return false; if (!this.ju.hacha) { if (a.alLado(this.ju)) this.ju.pideHacha(); return false; } return a.golpe(this.ju, d); }
   alTajo(a) {
     const { J, S } = this, p = S.paso_; if (p === 1 && a.n >= a.golpes - 1 && !this.vienen) { this.vienen = true; this.tV = J.t; for (const g of this.manda(FILA)) g.k.corre = 2.5; J.hud.aviso('¡Vienen por la senda!', 1.8); J.hud.pista('fila10', true); S.texto(); }
     if (p === 3 && a.n >= 2 && !this.segunda) { this.segunda = true; this.manda(RESTO); S.di('dos', ['Odiseo', 'Otra vez. No quieren que me vaya.', 2]); S.texto(); }

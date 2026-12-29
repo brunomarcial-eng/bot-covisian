@@ -37,7 +37,7 @@ export function altura(x, z) {
   const ax = Math.abs(x); if (ax > 27) h += suave(27, 62, ax) * suave(112, 48, z) * (3 + 17 * monte(x, z) + 16 * suave(70, 190, ax) * monte(x + 90, z));
   return h;
 }
-export const baseNav = (x, z) => [altura(x, z), 0.35, fuera(x, z) > -0.35];
+export const baseNav = (x, z) => [altura(x, z), 0.35, fuera(x, z) > -0.35, true];
 export function limite(p, r) { for (let i = 0; i < 2; i++) { const d = fuera(p.x, p.z) + r; if (d <= 0) return; const e = 0.08, gx = fuera(p.x + e, p.z) - fuera(p.x - e, p.z), gz = fuera(p.x, p.z + e) - fuera(p.x, p.z - e), l = Math.hypot(gx, gz) || 1, q = Math.min(d, 0.6); p.x -= gx / l * q; p.z -= gz / l * q; } }
 
 // El arco de la boca: norma homogénea, vale 1 justo en el borde

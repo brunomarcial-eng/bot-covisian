@@ -8,7 +8,7 @@ import { Antenor } from './antenor.js';
 import { penumbra } from './registro.js';
 import { VAIVEN, hebras, tirones } from './faenas.js';
 import { hojas, casaDeDeifobo, victoriaFinal } from './cine.js';
-import { limita, mezcla, suave, acerca } from '../nucleo/mates.js';
+import { limita, mezcla, suave, acerca, difAng } from '../nucleo/mates.js';
 import { materialEstandarte } from '../graficos/estandarte.js';
 
 const PI = Math.PI, SITIO = { calle: [0.2, -40.6], plaza: [3.4, -68.2], gradas: [3.6, -90.6] };
@@ -158,6 +158,12 @@ export class Guerra {
   paso8() { const { J } = this; if (this.paso_ === 1 && J.jefe && !J.jefe.vivo) { this.paso_ = 2; J.hud.objetivo('', ''); J.luego(0.4, () => { for (const g of J.guardias) if (g.vivo) g.recibe(999, J.jug.p.x, J.jug.p.z, { de: J.tropa.l[0] || g }); }); J.luego(2.8, () => { J.cuenta.troya = true; J.punto(9, { cine: 1 }); J.cine.empieza(victoriaFinal(J, this), () => J.victoria()); }); } }
 
   // ------------------------------------------------------------ lo que se toca
+  // El hacha contra la madera: la barricada de la calle y la puerta de Anténor
+  astilla(d) {
+    const { J } = this, ju = J.jug, p = ju.p; if (this.fase === 6 && this.paso_ && this.an.p === 0) return this.an.hachazo(d); const B = J.M.guerra.barricada;
+    if (this.fase !== 4 || this.paso_ !== 2 || p.y > 1 || Math.abs(p.x) > 5 || Math.abs(p.z - B.z) > 2.6 || Math.abs(difAng(ju.g, p.z > B.z ? PI : 0)) > 0.95) return false;
+    const Q = { x: p.x + Math.sin(ju.g) * 1.5, y: 1.25, z: p.z + Math.cos(ju.g) * 1.5 }; this.emp += d.pesado ? 0.17 : 0.09; B.muro.vel += 0.22; J.son.toca('hachazo', { ...Q, vol: 1.1, tono: 0.70 }); J.son.toca('crujido', { ...Q, vol: 0.7, tono: 0.8, en: 0.04 }); hebras(J, Q, 16, 2.6); J.fx.polvo(Q.x, 0.2, Q.z, 6, 0.8); return true;
+  }
   interactua() {
     const { J } = this, U = this.g.usables = [], E = J.M.guerra.empalizada, clava = (k, txt, haz) => { const e = this.est[k]; U.push({ x: e.x, y: e.y + 1, z: e.z, r: 2.2, texto: 'Clavar el estandarte', mant: 2.1, cola: 0.45, faena: this.asta(e), ok: () => !e.on, empieza: () => { e.g.visible = e.mano = true; e.golpe = false; this.alza(e, 0); }, mientras: (p) => this.alza(e, p), suelta: () => { e.mano = false; if (!e.on) { e.g.visible = false; e.alza = 0; } }, haz: () => { this.alza(e, 1); e.mano = false; e.alza = 1; this.tomada(k, txt); haz?.(); } }); };
     if (this.fase === 4) { if (this.paso_ === 2) U.push({ x: 0, y: 1, z: -34.9, r: 5.2, texto: 'Empujar la barricada', mant: 60, guarda: true, faena: this.contraMuro(), ok: () => J.jug.p.y < 1 && Math.abs(J.jug.p.x) < 4.8 && J.jug.p.z < -33.2, mientras: () => { this.arrima = 0.15; J.usoP = this.emp; }, haz() { } }); if (this.paso_ === 4) clava('calle', 'La calle es vuestra', () => J.luego(2.6, () => { if (J.jug.vivo) this.sigue(5); })); }

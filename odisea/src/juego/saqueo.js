@@ -187,6 +187,8 @@ export class Saqueo extends Batalla {
     if (this.fase === 11) for (const n of this.naves) for (const z of [-3.6, 0.4]) U.push({ x: n.x, y: this.y(n.x, n.z + z) + 1, z: n.z + z, r: 3.4, texto: 'Apagar el fuego', mant: CUBO * 2, guarda: true, faena: this.cubos(n, z), empieza: () => { this.vC = -1; }, mientras: (p, dt, u) => { const v = Math.floor(u.t / CUBO - 0.47); if (v !== this.vC) { this.vC = v; if (v >= 0) cubazo(J); } }, ok: () => n.arde && !n.perdida, haz: () => this.apaga(n) });
     if (this.fase === 13) this.ret.usables(U);
   }
+  // El hacha también abre las casas
+  astilla(d) { return this.fase === 10 && this.paso_ === 0 && this.casas.some((r) => r.hachazo(d)); }
   // ------------------------------------------------------------ las manos en cada faena
   alAriete() { const { J } = this, A = J.M.ariete, ju = J.jug, lado = () => { const x = limita(ju.p.x, -0.62, 0.62); return Math.abs(x) < 0.45 ? (x < 0 ? -0.45 : 0.45) : x; }, en = (x) => { const v = A.g.localToWorld(_v.set(x, 1.41, 2.75)); return [v.x, v.y, v.z]; }; return { tipo: 'agarra', pie: true, gesto: 'cerrada', sitio: () => ({ x: lado(), z: A.g.localToWorld(_v.set(0, 1.4, 2.75)).z + 0.56 }), mira: () => ({ x: ju.p.x, y: ju.p.y + 1.30, z: A.z + 0.6 }), manos: () => [en(ju.p.x - 0.21), en(ju.p.x + 0.21)], eje: () => [[1, 0, 0], [-1, 0, 0]], avance: () => 0.04 + 0.09 * this.empellon(1) }; }
   // El botín: se agacha, lo abraza, lo levanta y se lo echa al hombro

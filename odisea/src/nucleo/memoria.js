@@ -22,6 +22,8 @@ export class Memoria {
   }
   // Quien ya había terminado cantos antes de que hubiera laureles empieza con dos por cada uno
   siembra() { for (const n in this.d.cantos) if (this.d.cantos[n]?.f === -1 && !this.d.lau[n]) this.d.lau[n] = { r: [], g: 0, p: 2 }; }
+  // El hacha se gana en el canto décimo, y desde entonces va con quien juega a todos los demás
+  get hacha() { const d = this.d, l = d.lau[10], c = d.cantos[10]; return !!(l && (l.p || l.r?.some((v) => v > 0))) || !!c && (c.f === -1 || c.f > 44); }
   ahora(q) { return Math.max(Date.now(), hora(q) + 1); }
   apunta(n, p) { const q = copia({ ...p, t: this.ahora(this.d.punto) }); this.d.punto = q; if (n) this.d.cantos[n] = q; this.escribe(); }
   acaba(n) { this.d.lau[n] ||= { r: [], g: 0, p: 0 }; this.d.cantos[n] = { f: -1, t: this.ahora(this.d.cantos[n]) }; }

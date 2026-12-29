@@ -6,7 +6,7 @@ import { enCasa } from '../mundo/casas.js';
 import { uMundo } from '../graficos/materiales.js';
 import { geometria, materialPersonaje } from '../personajes/modelo.js';
 import { geoArma } from '../personajes/armas.js';
-import { limita, mezcla, suave } from '../nucleo/mates.js';
+import { limita, mezcla, suave, difAng } from '../nucleo/mates.js';
 
 const PI = Math.PI, _v = new THREE.Vector3(), CAIDA = -1.545, PLAZO = 44;
 const CASA = {
@@ -45,6 +45,11 @@ export class Registro {
   golpe() {
     const { J, P, S } = this, y = P.y + 1.02; this.n++; const n = this.n, Q = { x: P.x, y, z: P.z }; J.son.toca('cuerpo', { ...Q, vol: 1, tono: 0.62, ref: 10, max: 90 }); J.son.toca('escudo', { ...Q, vol: 0.7, tono: 0.45 }); J.son.toca('crujido', { ...Q, vol: 0.9, tono: 0.7 + 0.15 * n, en: 0.03 }); J.fx.polvo(P.x, P.y + 1.9, P.z, 9, 0.9); J.fx.polvo(P.x, P.y + 0.1, P.z, 7, 0.8); hebras(J, Q, 14 + 6 * n, 2.2); this.va = -[0, 2.1, 2.9, 4.6][n]; J.ruido?.(P.x, P.y, P.z, 16, 'golpe');
     if (n === 1) { P.tablas[1].rotation.z = 0.030; P.tablas[1].position.z = -0.03; this.puebla(); } if (n === 2) { this.suelta(2, 1.4); P.tablas[3].rotation.z = -0.028; } if (n >= 3) this.abre(); S.texto();
+  }
+  // Con el hacha sobran las patadas: cada golpe hace lo que una, y el cargado vale por dos
+  hachazo(d) {
+    const { J, P } = this, ju = J.jug, dx = P.x - ju.p.x, dz = P.z - ju.p.z; if (this.ab || J.patada.activa || Math.hypot(dx, dz) > 2.4 || Math.abs(ju.p.y - P.y) > 1.3 || -(dx * P.nx + dz * P.nz) < 0.1 || Math.abs(difAng(ju.g, Math.atan2(dx, dz))) > 0.95) return false;
+    const Q = { x: P.x + P.nx * 0.08, y: P.y + 1.25, z: P.z + P.nz * 0.08 }; J.son.toca('hachazo', { ...Q, vol: 1.1, tono: 0.72 }); hebras(J, Q, 16, 2.6); for (let i = 0; i < (d.pesado ? 2 : 1) && !this.ab; i++) this.golpe(); J.cuenta.puertasH = (J.cuenta.puertasH || 0) + (this.ab ? 1 : 0); return true;
   }
   suelta(i, f) { const { J, P } = this, t = P.tablas[i]; J.M.raiz.attach(t); this.suelto.push({ t, vx: -P.nx * f + (Math.random() - 0.5) * 0.5, vy: 1.2, vz: -P.nz * f + (Math.random() - 0.5) * 0.5, w: -1.6 - Math.random(), q: 0 }); t.rotation.order = 'YXZ'; }
   abre() {
