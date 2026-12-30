@@ -113,7 +113,7 @@ export async function creaCirce(M0, renderer, cal, avisa) {
   escena.add(raiz); trocea(raiz, estatico, 22);
   const cx = (SALA7.x0 + SALA7.x1) / 2, cz = (SALA7.z0 + SALA7.z1) / 2, hx = (SALA7.x1 - SALA7.x0) / 2 + 0.5, hz = (SALA7.z1 - SALA7.z0) / 2 + 0.4;
   const M = { ...M0, n: 7, llamas: [...T.antorchas], raiz, col, horno, T, mallas, hojas: [], barcas, propia: barcas[0], casa, corral, rodal, osera, haces, haz, HAZ, humo: hu, faroles: [], flota: new THREE.Group(), bases: baseNav, mar: agua, agua: (x, z) => (x > -48 && x < 40 && enRegato(x, z) < 1.2 ? REGATO : enPoza(x, z) < 1.3 ? POZA.y : NIVEL), mojado: (p) => p.y < NIVEL + 0.02 || (enRegato(p.x, p.z) < 0 && p.x > -48 && p.x < 40 && p.y < REGATO - 0.08) || (enPoza(p.x, p.z) < 1 && p.y < POZA.y - 0.1), pisa: (p, c) => (c ? (c.mat === 'madera' ? 'madera' : c.mat === 'paja' ? 'tierra' : 'piedra') : enObra(p.x, p.z) || (p.z < -84 && p.z > -101 && Math.abs(p.x) < 2.6) ? 'piedra' : 'tierra'),
-    matojos: matas, arboles: follaje, altura, nivelMar: NIVEL, cielo, fuego, ceniza, tex, campo, isla, uHorno: uMundo.uHorno, cueva: [cx, cz, -hx, -hz], adentro: null, rompibles: [], rompe: () => false, pieza, mudo, mats,
+    matojos: matas, arboles: follaje, altura, nivelMar: NIVEL, cielo, fuego, ceniza, tex, campo, isla, uHorno: uMundo.uHorno, cueva: [cx, cz, -hx, -hz], expDentro: 0.92, adentro: null, rompibles: [], rompe: () => false, pieza, mudo, mats,
     interior: (p) => (p.x > 30 && p.z > 30 && p.y < 3.6 ? suave(33.0, 38.5, p.x) * suave(0.6, -0.6, enGruta(p.x, p.z)) : Math.abs(p.x) > hx || p.y > CASA + 6 ? 0 : suave(SALA7.z1 + 1.6, SALA7.z1 - 3, p.z) * suave(SALA7.z0 - 1, SALA7.z0, p.z)) };
   return M;
 }
