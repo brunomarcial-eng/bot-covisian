@@ -4,6 +4,7 @@
 import * as THREE from '../../vendor/three.min.js';
 import { azar, mezcla, suave, TAU } from '../nucleo/mates.js';
 import { conNiebla, VERDES } from '../graficos/materiales.js';
+import { NUEVA } from '../graficos/texturas.js';
 import { uGlobal } from '../personajes/modelo.js';
 
 // Ocho recuadros pintados: frondas arriba (de la base a la punta), ramitas abajo
@@ -53,7 +54,8 @@ const FRONDA = { // lámina larga que nace en la base y se dobla; aDob: curvatur
     transformed=vec3(position.x*aDob.z+.014*s*s*sin(uTiempo*2.1+aDob.y*9.), cu.y+ab*aDob.w*cos(a1), cu.z+ab*aDob.w*sin(a1));`, nor: 'transformedNormal=normalize(normalMatrix*mix(normalize(mat3(instanceMatrix)*vec3(sign(position.x)*-.35,cos(aDob.x*position.y),sin(aDob.x*position.y))),aNor,.55));',
 };
 const HECHOS = new Map();
-function material(mapa, F, sombra) { const k = F.ver.length * 2 + (sombra ? 1 : 0); let m = HECHOS.get(k); if (!m) { HECHOS.set(k, m = haz(mapa, F, sombra)); VERDES.add({ m, map: mapa, a: 'selva' }); } return m; }
+const HUECA = new THREE.Texture(); // la pintada solo se hace si hace falta
+function material(S, F, sombra) { const k = F.ver.length * 2 + (sombra ? 1 : 0); let m = HECHOS.get(k); if (!m) { const mapa = NUEVA.on ? HUECA : pinta(S); HECHOS.set(k, m = haz(mapa, F, sombra)); VERDES.add({ m, map: NUEVA.on ? null : mapa, hace: () => pinta(S), a: 'selva' }); } return m; }
 function haz(mapa, F, sombra) {
   const pars = '#include <common>\nattribute vec3 aNor; attribute vec4 aRec; attribute vec4 aDob; uniform float uTiempo;', uv = '#include <uv_vertex>\n vMapUv=aRec.xy+vec2(uv.x,1.-uv.y)*aRec.zw;';
   if (sombra) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: mapa, alphaTest: 0.42, side: THREE.DoubleSide }); m.onBeforeCompile = (h) => { h.uniforms.uTiempo = uGlobal.uTiempo; h.vertexShader = h.vertexShader.replace('#include <common>', pars).replace('#include <uv_vertex>', uv).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + F.ver); }; m.customProgramCacheKey = () => 'selvaS' + F.ver.length; return m; }
@@ -110,10 +112,10 @@ export class Selva {
   nenufar(x, y, z, r) { this.hojasLoto.push([x, y, z, r, this.R() * TAU]); }
 
   termina(sombra = true) {
-    const G = new THREE.Group(), mapa = pinta(this.S), R = azar(77), M = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), N = new THREE.Vector3(), c = new THREE.Color(); G.name = 'selva';
+    const G = new THREE.Group(), { S } = this, R = azar(77), M = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), N = new THREE.Vector3(), c = new THREE.Color(); G.name = 'selva';
     const rec = (t) => [(t % 4) / 4, t > 3 ? 0.5 : 0, 0.25, 0.5];
     const malla = (F, mat, dep, l, pon) => { const n = l.length, g = F.geo(), m = new THREE.InstancedMesh(g, mat, n), no = new Float32Array(n * 3), re = new Float32Array(n * 4), db = new Float32Array(n * 4), b = new THREE.Box3(); l.forEach((o, i) => { const [ao, tin, dob] = pon(o); m.setMatrixAt(i, M); b.expandByPoint(p); m.setColorAt(i, c.setRGB(ao * tin[0], ao * tin[1], ao * tin[2])); N.toArray(no, i * 3); re.set(rec(o[0]), i * 4); db.set(dob, i * 4); }); g.setAttribute('aNor', new THREE.InstancedBufferAttribute(no, 3)); g.setAttribute('aRec', new THREE.InstancedBufferAttribute(re, 4)); g.setAttribute('aDob', new THREE.InstancedBufferAttribute(db, 4)); b.expandByScalar(3); m.boundingBox = b; m.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); m.customDepthMaterial = dep; m.castShadow = sombra; m.receiveShadow = true; m.name = 'hojas'; G.add(m); return m; };
-    const mL = material(mapa, LAMINA), dL = material(mapa, LAMINA, true), mF = material(mapa, FRONDA), dF = material(mapa, FRONDA, true), CERO = [0, 0, 0, 0];
+    const mL = material(S, LAMINA), dL = material(S, LAMINA, true), mF = material(S, FRONDA), dF = material(S, FRONDA, true), CERO = [0, 0, 0, 0];
     for (const l of this.H.values()) malla(LAMINA, mL, dL, l, ([, x, y, z, es, nx, ny, nz, ao, tin]) => { N.set(nx + R.entre(-0.5, 0.5), ny * 0.6 + R.entre(-0.5, 0.5), nz + R.entre(-0.5, 0.5)).normalize(); q.setFromUnitVectors(Z, N); q.multiply(q2.setFromEuler(e.set(0, 0, R() * TAU, 'XYZ'))); M.compose(p.set(x, y, z), q, s.setScalar(es)); N.set(nx, ny, nz).normalize(); return [ao, tin, CERO]; });
     // la fronda crece hacia +z local; alza la levanta y el giro la orienta
     for (const l of this.F.values()) malla(FRONDA, mF, dF, l, ([, x, y, z, yaw, alza, largo, ancho, dob, ao, tin, plie]) => { q.setFromEuler(e.set(-alza, Math.PI / 2 - yaw, 0, 'YXZ')); M.compose(p.set(x, y, z), q, s.setScalar(largo)); N.set(Math.cos(yaw) * 0.55, 0.85, Math.sin(yaw) * 0.55).normalize(); return [ao, tin, [dob, R(), ancho / largo, plie]]; });

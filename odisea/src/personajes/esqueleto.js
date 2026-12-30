@@ -110,7 +110,7 @@ export class Esqueleto {
       const qm = q[b + 2]; _F.subVectors(_G, _S).normalize();
       for (let it = 0; it < 3; it++) {
         _A.copy(_F).addScaledVector(_W, -_F.dot(_W)); if (_A.lengthSq() < 0.02) _A.set(0, -1, 0).addScaledVector(_W, _W.y); _A.normalize(); if (this.dobla[s]) _A.applyAxisAngle(_W, sg * this.dobla[s]); // la mano sigue al antebrazo, el arma manda
-        base(_A, _W, qm).multiply(L.iManoArma); if (GENTE.on) this.muneca(s, qm, _F);
+        base(_A, _W, qm).multiply(L.iManoArma); if (GENTE.on && !this.firme) this.muneca(s, qm, _F); /* firme: los brazos de quien juega, donde manda el arma */
         _T.copy(L.agarre).applyQuaternion(qm); _T.subVectors(_G, _T);
         dosHuesos(_S, _T, _K, L.lB, L.lA, _E); _F.subVectors(_T, _E).normalize();
       }
