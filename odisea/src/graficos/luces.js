@@ -16,6 +16,8 @@ const PROPIA = {
   sirenas: { ...DIA, nie: C(0.52, 0.60, 0.68), den: 0.0030 },
   trinacia: { ...DIA, nie: C(0.44, 0.53, 0.62), den: 0.0026 },
   tarde: { ...DIA, luz: C(1, 0.91, 0.78), fza: 5.8, amb: 0.82, nie: C(0.46, 0.51, 0.58), den: 0.0024, nieL: C(0.16, 0.12, 0.07), exp: 0.86, tin: C(1.04, 1.0, 0.95) },
+  /* el sol cae: luz de melocotón en lo que mira a poniente y sombra azulada, sin que la tierra se vuelva parda */
+  ocaso: { foto: 0, cen: C(0.12, 0.19, 0.33), hor: C(0.72, 0.47, 0.32), sol: C(3.4, 1.7, 0.8), luz: C(1, 0.72, 0.47), fza: 5.2, amb: 0.84, nie: C(0.36, 0.31, 0.33), den: 0.0034, nieL: C(0.36, 0.20, 0.10), exp: 1.0 },
 };
 // q: el momento de siempre; devuelve el de la imagen nueva
 // cuánto se abre el ojo respecto a la imagen de antes: el revelado nuevo aclara la noche y oscurece un poco el día

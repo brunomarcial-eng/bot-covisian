@@ -171,7 +171,7 @@ ${PIEL_REAL} }
 ${PIELES_REAL} }
  else if(mt==2||mt==3){ // lana y lino: caída, arrugas, hilo irregular, cenefas, desgaste y barro
   vec4 w=r4(q*9.), a=r4(vec3(q.x*21.,q.y*5.5,q.z*21.)+w.xyz*.35), g=r4(vec3(q.x*62.,q.y*31.,q.z*62.)); gm=a.xyz*vec3(21.,5.5,21.)*.0052+g.xyz*vec3(62.,31.,62.)*.00085;
-  bas*=(.70+.50*a.w+.12*g.w)*(.90+.22*w.w); espec=.5; float hilo=.5;
+  bas*=mix((.70+.50*a.w+.12*g.w)*(.90+.22*w.w),.95+.12*a.w,uSangre<0.?.7:0.); espec=.5; float hilo=.5;
   #if DETALLE>1
   float tr=clamp(1.7-pie*1400.,0.,1.), tm=clamp(1.6-pie*420.,0.,1.); vec2 s=vec2(q.y,q.x+q.z)*1500.; vec4 h1=r4(vec3(q.x*30.,q.y*560.,q.z*30.)), h2=r4(vec3(q.x*620.,q.y*26.,q.z*620.)); hilo=h1.w;
   gr=tr*.15*vec3(sin(s.x)*cos(s.y),cos(s.x)*sin(s.y),sin(s.x)*cos(s.y))+h1.xyz*vec3(30.,560.,30.)*.00016+h2.xyz*vec3(620.,26.,620.)*.00012; bas*=(1.-.12*tr*(1.-sin(s.x)*sin(s.y)))*(1.+tm*(.30*(h1.w-.5)+.26*(h2.w-.5)));

@@ -95,7 +95,7 @@ export const PIELES_REAL = /* glsl */`
 `;
 export const TELA_REAL = /* glsl */`
   #ifdef REAL
-  if(vOjo.x<.9){ float so=smoothstep(.20,.62,a.w*.7+g.w*.3); bas*=mix(.60,1.10,so); float lu=dot(bas,vec3(.3,.6,.1)); bas=mix(vec3(lu)*vec3(1.05,1.,.90),bas,.66)*.84; gm*=1.35; vec4 mo=r4(q*4.3+2.); bas*=mix(vec3(1.),vec3(1.10,1.03,.88),smoothstep(.45,.7,mo.w)*.8); rug=min(rug+.03,1.); espec=.35; }
+  if(vOjo.x<.9){ float lim=uSangre<0.?1.:0., so=smoothstep(.20,.62,a.w*.7+g.w*.3); bas*=mix(mix(.60,.94,lim),mix(1.10,1.04,lim),so); /* las diosas y los recién lavados, sin ronchas */ float lu=dot(bas,vec3(.3,.6,.1)); bas=mix(vec3(lu)*vec3(1.05,1.,.90),bas,.66)*.84; gm*=1.35; vec4 mo=r4(q*4.3+2.); bas*=mix(vec3(1.),vec3(1.10,1.03,.88),smoothstep(.45,.7,mo.w)*.8*(1.-lim*.8)); rug=min(rug+.03,1.); espec=.35; }
   #endif
 `;
 export const LUZ_PIEL = /* glsl */`
