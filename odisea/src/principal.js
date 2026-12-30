@@ -94,7 +94,7 @@ class Juego {
   }
   // ------------------------------------------------------------ escenarios
   // Cada isla se levanta la primera vez que hace falta. Troya se queda siempre; de las islas, solo una a la vez en memoria
-  suelta(n) { const M = this.mundos[n]; if (!M) return; if (this.M === M) this.usaMundo(1); delete this.mundos[n]; this.guion[{ 3: 'saqueo', 4: 'loto', 5: 'cueva', 6: 'vientos', 7: 'hechizo', 8: 'hades', 9: 'solar', 10: 'ninfa' }[n]] = null; M.raiz.removeFromParent(); M.raiz.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.real?.limpia(M); }
+  suelta(n) { const M = this.mundos[n]; if (!M) return; if (this.M === M) this.usaMundo(1); delete this.mundos[n]; this.guion[{ 3: 'saqueo', 4: 'loto', 5: 'cueva', 6: 'vientos', 7: 'hechizo', 8: 'hades', 9: 'solar', 10: 'ninfa' }[n]] = null; M.raiz.removeFromParent(); M.raiz.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.real?.limpia(M); this.cielo.olvida(); }
   async levanta(n, avisa = () => {}) { if (n < 3 || this.mundos[n]) return; await this.alza(n, avisa); try { await this.real?.viste(this.mundos[n], (p) => avisa(0.97 + 0.02 * p, 'Vistiendo la isla')); } catch (e) { console.error(e); this.real.renuncia(); } }
   async alza(n, avisa) {
     for (const k of [3, 4, 5, 6, 7, 8, 9, 10]) this.suelta(k); if (n === 3) return this.levantaIsmaro(avisa); if (n === 5) return this.levantaCiclope(avisa); if (n === 6) return this.levantaOdre(avisa); if (n === 7) return this.levantaCirce(avisa); if (n === 8) return this.levantaHades(avisa); if (n === 9) return this.levantaSol(avisa); if (n === 10) return this.levantaCalipso(avisa);

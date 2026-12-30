@@ -75,7 +75,11 @@ export class Cielo {
     escena.fog = new THREE.FogExp2(0x000000, 0.004); this.entornos = {}; this.exposicion = 1;
   }
   radioSombra(r) { if (this.radio === r) return; this.radio = r; const c = this.luz.shadow.camera; c.left = c.bottom = -r; c.right = c.top = r; c.updateProjectionMatrix(); this.luz.shadow.normalBias = 0.0014 * r; }
+  olvida() { // al dejar una isla se sueltan los reflejos de sus horas; los de Troya se quedan
+    const E = this.entornos, A = this.escena; for (const n in E) if (!this.base?.has(n)) { if (A.environment === E[n]) A.environment = E[[...this.base || []][0]] || null; E[n].renderTarget?.dispose(); delete E[n]; }
+  }
   prepara(nombres) { // mapas de entorno para reflejos en bronce, uno por momento
+    this.base ||= new Set(nombres);
     const pm = new THREE.PMREMGenerator(this.renderer), s = new THREE.Scene(), m = this.malla.clone(); s.add(m); const suelo = new THREE.Mesh(new THREE.CircleGeometry(40, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial()); suelo.position.y = -1.6; s.add(suelo);
     for (const n of nombres) { const q = MOMENTOS[n]; this.entornos[n]?.renderTarget?.dispose(); if (q.foto && this.fotografia) { this.entornos[n] = this.fotografia(q); continue; } this.pinta(q); suelo.material.color.copy(q.hor).multiplyScalar(0.22).add(q.nie.clone().multiplyScalar(0.25)); this.entornos[n] = pm.fromScene(s, 0.02, 0.1, 100).texture; } pm.dispose(); suelo.geometry.dispose();
   }
