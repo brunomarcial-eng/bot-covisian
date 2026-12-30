@@ -24,7 +24,7 @@ export class Imagen {
       void main(){ vec2 uv=vUv, c=uv-.5; float r2=dot(c,c); vec3 col; if(uOlvido>0.){ float o=uOlvido*(.25+r2*3.); uv+=o*.011*vec2(sin(uv.y*8.+uT*1.05)+.5*sin(uv.y*15.-uT*.7),cos(uv.x*7.-uT*.85)); uv=mix(uv,vec2(.5)+(uv-.5)*(.985-.012*sin(uT*.9)),uOlvido); }
         float ca=.0011*r2*4.+uDano*.004*r2; col=vec3(texture2D(t,uv+c*ca).r,texture2D(t,uv).g,texture2D(t,uv-c*ca).b);
         if(uNue>.5){ /* nitidez: cada punto se separa un poco de sus vecinos, sin halos */ vec2 e=1.15/uRes; const vec3 W=vec3(.3,.6,.1); float m=dot(col,W), a1=dot(texture2D(t,uv+vec2(e.x,0.)).rgb,W), a2=dot(texture2D(t,uv-vec2(e.x,0.)).rgb,W), a3=dot(texture2D(t,uv+vec2(0.,e.y)).rgb,W), a4=dot(texture2D(t,uv-vec2(0.,e.y)).rgb,W), md=(a1+a2+a3+a4)*.25; col*=clamp(1.+.42*(m-md)/(md+m+.02),.80,1.22); }
-        vec3 bl=texture2D(b,uv).rgb; col=mix(col,bl,.0)+bl*mix(.115,.040,uNue);
+        vec3 bl=texture2D(b,uv).rgb, re=bl*mix(.115,.040,uNue); if(uNue>.5) re/=1.+9.*max(re.r,max(re.g,re.b)); /* un fuego delante de la cámara no tiñe todo el plano */ col+=re;
         if(uFoco>0.){ col=mix(col,texture2D(b,uv).rgb*.6+col*.4,uFoco*smoothstep(.10,.42,r2)); }
         if(uOlvido>0.){ vec2 d=vec2(.012+.006*sin(uT*.8),.004)*uOlvido; vec3 q=texture2D(b,uv).rgb; col=mix(col,texture2D(t,uv+d).rgb*.5+texture2D(t,uv-d).rgb*.5,min(1.,uOlvido*1.2)*smoothstep(.01,.20,r2)*.8); col=mix(col,q*.85+col*.25,uOlvido*uOlvido*smoothstep(.03,.34,r2)*.85); }
         col*=uExp; float vi=1.-smoothstep(.16,.78,r2*1.35)*mix(.62,.22,uNue); col*=vi;

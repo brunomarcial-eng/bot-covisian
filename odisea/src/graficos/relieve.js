@@ -13,6 +13,7 @@ export const RELIEVE = `
    vec3 norma(vec4 t,float f){ vec2 q=(t.xy*2.-1.)*f; return vec3(q,sqrt(max(1.-dot(q,q),.05))); }
    float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
    float ruido(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.)),f.x),f.y); }
+   float pisada(vec2 p){ return ruido(p*2.3+11.)*.60+ruido(p*5.1+4.)*.40; }
   #endif
 `;
 // materiales con uv propio
@@ -64,7 +65,9 @@ export const suelo = (roca) => `
   vec4 tx=mix(mix(t0,t1,wh),t2,wa), tn=mix(mix(n0,n1,wh),n2,wa);
   ${roca ? 'vec3 nW=abs(inverseTransformDirection(nG,viewMatrix)); float wr=smoothstep(.80,.62,nW.y+(b0-.5)*.16); if(wr>.003){ float lx=smoothstep(.40,.60,nW.x/(nW.x+nW.z+1e-3)); vec4 r1=mix(texture2D(mRoc,vMun.xy*.24),texture2D(mRoc,vMun.zy*.24),lx),r2=mix(texture2D(nRoc,vMun.xy*.24),texture2D(nRoc,vMun.zy*.24),lx); r1.rgb*=vec3(.88,.82,.73); tx=mix(tx,r1,wr); tn=mix(tn,r2,wr); wa*=1.-wr; wh*=1.-wr; }' : ''}
   vec3 nR=norma(tn,uRel.z*(1.-.45*lej)); float cav=mix(tn.a,1.,.12); float cD=(1.-smoothstep(1.,5.,dC))*uRel.w; if(cD>.01){ vec2 uD=uR*7.3+.37; float md=textureLod(map,uD,12.).g; tx.rgb*=mix(1.,clamp(texture2D(map,uD).g/md,.55,1.5),.42*cD); nR.xy+=(texture2D(normalMap,uD).xy*2.-1.)*.5*cD; nR=normalize(nR); }
-  tx.rgb*=tx.rgb*mix(.62,1.10,tn.a); if(uCeniza.a>0.) tx.rgb=mix(tx.rgb,vec3(dot(tx.rgb,vec3(.3,.6,.1))),uCeniza.a)*uCeniza.rgb; diffuseColor.rgb*=tx.rgb*(.80+.40*mac)*mix(vec3(1.),vec3(.52,.47,.42),vTinte.b*.8); tx.a*=1.-.62*clamp(vTinte.b,0.,1.);
+  float aR=wa*(1.-smoothstep(16.,44.,dC)); if(aR>.01){ // arena pisada: hoyos y lomos de un palmo, que la foto sola queda lisa
+   vec2 pA=uR*3.6; const float eA=.05; float h0=pisada(pA); vec2 gH=vec2(pisada(pA+vec2(eA,0.)),pisada(pA+vec2(0.,eA)))-h0; nR.xy-=gH/eA*.125*aR; nR=normalize(nR); tx.rgb*=mix(1.,.80+.32*h0,aR); }
+  tx.rgb*=mix(1.,.94,wa); tx.rgb*=tx.rgb*mix(.62,1.10,tn.a); if(uCeniza.a>0.) tx.rgb=mix(tx.rgb,vec3(dot(tx.rgb,vec3(.3,.6,.1))),uCeniza.a)*uCeniza.rgb; diffuseColor.rgb*=tx.rgb*(.80+.40*mac)*mix(vec3(1.),vec3(.52,.47,.42),vTinte.b*.8); tx.a*=1.-.62*clamp(vTinte.b,0.,1.);
 `;
 export const NORMAL_REAL = 'normal=normalize(tbn*vec3(nR.xy*normalScale,nR.z));';
 export const LUZ_REAL = 'float ao=min(vLuz.a*1.06,1.)*mix(.42,1.,cav); reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=sR*mix(.86,1.,cav); reflectedLight.directSpecular*=sR*cav;';

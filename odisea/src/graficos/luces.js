@@ -24,6 +24,6 @@ const PROPIA = {
 const EXP = { noche: 0.84, incendio: 0.80, plenilunio: 0.68 };
 export function luzNueva(n, q) {
   const P = PROPIA[n]; if (P) return { ...q, ...P }; const noche = q.luna > 0.5 || q.fza < 2.2 && !q.fue;
-  const h = q.fue ? 0.52 : noche ? 0.85 : 0.60; return { ...q, foto: 0, cen: apaga(q.cen, 0.9), hor: apaga(q.hor, h), sol: apaga(q.sol, 0.75), luz: apaga(q.luz, noche ? 0.80 : 0.52), nie: apaga(q.nie, q.fue ? 0.45 : noche ? 0.8 : 0.55), nieL: apaga(q.nieL, q.fue ? 0.4 : 0.6, noche ? 0.8 : 0.45), den: q.den * (noche ? 0.72 : 0.55), exp: q.exp * (EXP[n] ?? 1) };
+  const h = q.fue ? 0.52 : noche ? 0.85 : 0.60; return { ...q, foto: 0, cen: apaga(q.cen, 0.9), hor: apaga(q.hor, h), sol: apaga(q.sol, 0.75), luz: apaga(q.luz, n === 'hechizo' ? 0.30 : noche ? 0.80 : 0.52), nie: apaga(q.nie, q.fue ? 0.45 : noche ? 0.8 : 0.55), nieL: apaga(q.nieL, q.fue ? 0.4 : 0.6, noche ? 0.8 : 0.45), den: q.den * (noche ? 0.72 : 0.55), exp: q.exp * (EXP[n] ?? 1) };
 }
 export const VIEJOS = { ...MOMENTOS };
