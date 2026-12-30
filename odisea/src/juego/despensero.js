@@ -4,7 +4,6 @@ import { cuelga, sigueManos } from '../personajes/armas.js';
 import { FIERAS } from './jabali.js';
 import { Perro } from './rebano.js';
 import { Lestrigon } from './lestrigon.js';
-import { iluminaPersonaje } from './guardia.js';
 import './hacha.js';
 import { limita, acercaAng, difAng } from '../nucleo/mates.js';
 import { DESPENSA, PLAZA } from '../mundo/telepilo.js';
@@ -18,8 +17,6 @@ export class Roedor extends Perro {
   constructor(J, op) { if (op.madre) op = { ...op, tam: 1.62 }; super(J, op); this.per.nombre = 'rata'; if (op.madre) { Object.assign(this.k, { vida: 120, dano: 17, corre: 4.6, carga: 7.2, ronda: 3.7, salto: [2.3, 5.6], aviso: 0.74, testa: 0.20 }); this.vida = 120; } if (op.sale) { this.estado = 'guion'; this.t0 = -(op.espera || 0); const [x, z, g] = op.sale; this.g = g; this.p.x = x - Math.sin(g) * 0.75; this.p.z = z - Math.cos(g) * 0.75; this.coloca(); this.cu.raiz.visible = false; this.control = (o, dt) => this.asoma(dt); } }
   crea(tam, capa) { return new Cuerpo(tam, capa); }
   asoma(dt) { const g = this.g, v = 3.4; if ((this.t0 += dt) < 0) { this.vx = this.vz = 0; return; } if (!this.cu.raiz.visible) { this.cu.raiz.visible = true; this.suena('chillido', 0.9); if (this.op.madre) { const [x, z] = this.op.sale; this.J.son.toca('derrumbe', { x, y: this.p.y, z, vol: 0.7, tono: 1.5, ref: 8 }); this.J.fx.polvo(x, this.p.y + 0.4, z, 14, 1.2); this.suena('grunido', 1.4, 0.6); } } this.vx = Math.sin(g) * v; this.vz = Math.cos(g) * v; if (this.t0 > 0.50) { this.control = null; this.estado = 'combate'; this.pon('mide'); this.cd = 0.3 + Math.random() * 0.9; } }
-  // Dentro no llega el sol: la alumbran las teas de la pared
-  paso(dt) { super.paso(dt); iluminaPersonaje(this.J, this.luz ||= { per: { u: this.cu.mat.userData.u }, p: this.p }, dt); }
   get atacable() { return this.estado === 'combate'; }
   cabeza() { return this.punto(4, 0, 0.56, 0.74); } ojos() { return this.p.y + 0.46 * this.tam; } escalaY() { return 0.36; }
   bultos() { const a = this.punto(1, 0, 0.47, 0.14), b = this.punto(0, 0, 0.47, -0.28); a.r = 0.21 * this.tam; b.r = 0.20 * this.tam; return [a, b]; }

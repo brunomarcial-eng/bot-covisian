@@ -17,9 +17,9 @@ export class Osa extends Fiera {
   suena(n, vol = 0.8, tono = 1) { const q = { bufido: ['rugido', 1.15, 0.55], gruno: ['gruno', 0.70, 1], chillido: ['rugido', 1.45, 0.45], ladrido: ['rugido', 1.2, 0.5] }[n] || [n, 1, 1], p = this.p; this.J.son.toca(q[0], { x: p.x, y: p.y + 1, z: p.z, vol: vol * q[2], tono: q[1] * tono, ref: 7, max: 80 }); }
   despierta() { } turno() { return true; }
   get enPie() { return this.modo === 'yergue' && this.tM > 0.45 && this.tM < 2.45; }
-  luces(dt) { const M = this.J.M, d = M.interior(this.p); if (d > 0.05 || this.dentroQ) { this.dentroQ = d > 0.05; iluminaPersonaje(this.J, { per: { u: this.cu.mat.userData.u }, p: this.p }, dt); } }
+  luces(dt) { const M = this.J.M, d = M.interior(this.p); if (d > 0.05 || this.dentroQ) { this.dentroQ = d > 0.05; iluminaPersonaje(this.J, this.luz_ ||= { per: { u: this.cu.mat.userData.u }, p: this.p }, dt); } }
   paso(dt) {
-    const vivo = this.estado !== 'muerto'; this.ojosQ = acerca(this.ojosQ, vivo && this.modo !== 'duerme' && this.J.M.interior(this.p) > 0.4 ? 0.75 : 0, 2.5, dt); this.cu.hechizo = this.ojosQ; super.paso(dt); this.luces(dt);
+    const vivo = this.estado !== 'muerto'; this.ojosQ = acerca(this.ojosQ, vivo && this.modo !== 'duerme' && this.J.M.interior(this.p) > 0.4 ? 0.75 : 0, 2.5, dt); this.cu.hechizo = this.ojosQ; super.paso(dt);
   }
   // Dormida, al fondo. La despiertan los pasos de cerca o un golpe
   m_duerme(dt) { this.cu.echQ = 1; this.cu.cabQ = 0.6; this.frena(dt); this.tR = (this.tR ?? 1) - dt; if (this.tR <= 0) { this.tR = 3.1; this.J.son.toca('ronquido', { x: this.p.x, y: this.p.y + 0.6, z: this.p.z, vol: 1, tono: 0.62, ref: 8, max: 60 }); } }

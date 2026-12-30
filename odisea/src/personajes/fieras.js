@@ -21,7 +21,7 @@ export const pelaje = (n, { man, osc, cla, cri = '#3a2412', iri, ojo, mira, pup 
 
 // ---------------------------------------------------------------- lobo
 const LOBOS = [{ man: '#7a6a55', osc: '#26201b', cla: '#b8a684' }, { man: '#66605a', osc: '#1d1b1b', cla: '#a9a295' }, { man: '#86694a', osc: '#33241a', cla: '#bfa983' }, { man: '#4d4742', osc: '#12100f', cla: '#857b6d' }];
-const FL = { gal: [2.9, 4.0], zanca: 0.44, cabeceo: 0.10, lomo: 0.26, resp: 0.0040, fr: 3.8, echa: 0.33, tumba: 0.115, baja: 0.85, hombro: 0.55, cadera: 0.60, muerde: 0.60, dura: { muerde: 0.66, salta: 0.95, grune: 1.3, aulla: 2.6, sacude: 0.9, frota: 2.4, herido: 0.45 } };
+const FL = { esfinge: 0.33, gal: [2.9, 4.0], zanca: 0.44, cabeceo: 0.10, lomo: 0.26, resp: 0.0040, fr: 3.8, echa: 0.43, tumba: 0.115, baja: 0.85, hombro: 0.55, cadera: 0.60, muerde: 0.60, dura: { muerde: 0.66, salta: 0.95, grune: 1.3, aulla: 2.6, sacude: 0.9, frota: 2.4, herido: 0.45 } };
 class Fiera extends Cuadrupedo {
   gesto(n, u, G) {
     if (n === 'muerde') { const a = suave(0, 0.30, u) * suave(0.44, 0.34, u), b = suave(0.34, 0.46, u) * suave(1, 0.62, u); G.ade = -0.10 * a + 0.24 * b; G.cab = 0.35 * a - 0.30 * b; G.boca = suave(0.08, 0.30, u) * suave(0.50, 0.44, u); G.sub = -0.06 * a; G.gir = 0.35 * Math.sin(u * 40) * suave(0.5, 0.6, u) * suave(1, 0.8, u); G.ore = 0.8; }
@@ -66,7 +66,7 @@ export class Osa extends Fiera {
 }
 // ---------------------------------------------------------------- león
 const LEONES = [{ man: '#a88763', osc: '#33241a', cla: '#dccdb2', cri: '#71523a', cro: '#1a130e', crc: '#bf9d6e' }, { man: '#977757', osc: '#2a1d14', cla: '#d2c2a6', cri: '#47301f', cro: '#0e0a08', crc: '#a68052' }, { man: '#b89a74', osc: '#3f2d1e', cla: '#e6d9c0', cri: '#946a40', cro: '#2f1f13', crc: '#d8b888' }]; // capa, melena (cri) y sus dos extremos: la raíz y el pecho (cro), el cerco de la cara (crc)
-const FE = { gal: [2.7, 3.8], zanca: 0.44, cabeceo: 0.10, lomo: 0.26, resp: 0.0046, fr: 2.6, echa: 0.36, tumba: 0.140, baja: 0.75, hombro: 0.55, cadera: 0.60, muerde: 0.66, dura: { muerde: 0.80, salta: 1.05, zarpa: 0.78, ruge: 2.2, grune: 1.4, sacude: 1.0, frota: 2.6, herido: 0.5 } };
+const FE = { esfinge: 0.30, gal: [2.7, 3.8], zanca: 0.44, cabeceo: 0.10, lomo: 0.26, resp: 0.0046, fr: 2.6, echa: 0.385, tumba: 0.140, baja: 0.75, hombro: 0.55, cadera: 0.60, muerde: 0.66, dura: { muerde: 0.80, salta: 1.05, zarpa: 0.78, ruge: 2.2, grune: 1.4, sacude: 1.0, frota: 2.6, herido: 0.5 } };
 export class Leon extends Fiera {
   constructor(tam = 1.45, capa = 0) { super(G.leon.g, G.leon.h, pelajeLeon({ ...LEONES[capa % LEONES.length], iri: '#a07a34', ojo: G.leon.o, mira: [0.50, 0.02, 0.87], pup: 0.34 }), 0.5, 1.25); this.monta(tam, FE); }
   // La melena va detrás del cuerpo: un muelle blando recibe los tirones de la cabeza y del paso (en las medidas del animal sin escala)

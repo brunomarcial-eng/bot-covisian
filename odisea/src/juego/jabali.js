@@ -3,6 +3,7 @@
 import * as THREE from '../../vendor/three.min.js';
 import { Jabali as Cuerpo } from '../personajes/jabali.js';
 import { Andante } from './andante.js';
+import { iluminaPersonaje } from './guardia.js';
 import { limita, mezcla, acerca, acercaAng, difAng } from '../nucleo/mates.js';
 
 export const FIERAS = {
@@ -79,15 +80,17 @@ export class Fiera extends Andante {
     this.suena(dano > 24 ? 'chillido' : 'gruno', 0.9, 1.1); if (op.escudazo) { if (this.modo === 'embiste' || this.modo === 'escarba') { this.aturde(2.4); return; } this.vx -= sx * 4; this.vz -= sz * 4; } if (op.arcazo && !k.duro) { this.vx -= sx * 3; this.vz -= sz * 3; } if (at || this.modo === 'embiste' || this.modo === 'cornada' || (this.modo === 'escarba' && (k.duro || !op.pesado))) return; if (k.duro ? op.pesado : mio || Math.random() < 0.5) { this.pon('herido'); this.cu.haz('herido'); this.cd = Math.min(this.cd, 0.9); }
   }
   muere(n, op = {}) { const { J } = this, q = (n.dx * Math.cos(this.g) - n.dz * Math.sin(this.g)); this.estado = 'muerto'; this.t = 0; this.vida = 0; this.vx = mezcla(this.vx, 0, 0.35) + n.dx * 0.6; this.vz = mezcla(this.vz, 0, 0.35) + n.dz * 0.6; this.cu.cae(q > 0 ? -1 : 1); this.golpeo = false; J.cuerpos.push(this); J.alCaer(this, op); this.suena('chillido', 1, 0.9); J.son.toca('estertor', { x: this.p.x, y: this.p.y + 0.5, z: this.p.z, vol: 0.5, tono: 0.7, en: 0.7 }); }
-  muerto(dt) { const { J, p } = this; if (this.t > 3.5) { this.lejania(); return; } this.frena(dt, this.t < 0.4 ? 1.5 : 5); const v = Math.hypot(this.vx, this.vz); if (v > 0.05) { p.x += this.vx * dt; p.z += this.vz * dt; J.col.empuja(p, 0.36 * this.tam, 0.9, 0.5); if (v > 2 && Math.random() < dt * 24) J.fx.polvo(p.x, p.y, p.z, 2, 0.9); } if (!this.golpeo && this.t > 0.34) { this.golpeo = true; J.son.toca('bulto', { x: p.x, y: p.y, z: p.z, vol: 0.9, tono: 0.8 }); J.fx.polvo(p.x, p.y, p.z, 9, 1); } this.asienta(dt); this.cu.paso(dt, 0, 0); this.lejania(); }
+  muerto(dt) { const { J, p } = this; if (this.t > 3.5) { this.lejania(); return; } this.frena(dt, this.t < 0.4 ? 1.5 : 5); const v = Math.hypot(this.vx, this.vz); if (v > 0.05) { p.x += this.vx * dt; p.z += this.vz * dt; J.col.empuja(p, 0.36 * this.tam, 0.9, 0.5); if (v > 2 && Math.random() < dt * 24) J.fx.polvo(p.x, p.y, p.z, 2, 0.9); } if (!this.golpeo && this.t > 0.34) { this.golpeo = true; J.son.toca('bulto', { x: p.x, y: p.y, z: p.z, vol: 0.9, tono: 0.8 }); J.fx.polvo(p.x, p.y, p.z, 9, 1); } this.asienta(dt); this.cu.paso(dt, 0, 0); this.lejania(); this.luces(dt); }
   preso() { this.estado = 'preso'; this.t = 0; this.cu.haz('aturdido'); }
   rematado() { this.estado = 'combate'; this.per.u.uSangre.value = 0.9; if (this.k.duro && this.vida > 130) { this.vida -= 130; this.J.cuenta.golpes++; this.tVida = 4; this.vendido = 0; this.pon('herido'); this.cu.haz('herido'); this.suena('chillido', 1, 0.8); return; } this.muere({ dx: -Math.sin(this.g), dz: -Math.cos(this.g) }, { contra: true }); }
 
   // ------------------------------------------------------------ movimiento y dibujo
   mueve(dt, choca = true) {
     const { J, p } = this, em = this.modo === 'embiste' && this.estado === 'combate'; if (choca && !em) { this.separa(J.guardias, dt); if (J.batalla) this.separa(J.tropa.l, dt); } const v = Math.hypot(this.vx, this.vz), g0 = this.gA ?? this.g; if (v > 0.02) { const x = p.x, z = p.z; p.x += this.vx * dt; p.z += this.vz * dt; if (choca) { J.col.empuja(p, 0.36 * this.tam, 1.0, 0.5); if (em && v > 5.5) { const av = ((p.x - x) * this.vx + (p.z - z) * this.vz) / (v * v * dt); this.fr = av < 0.55 ? (this.fr || 0) + 1 : 0; if (this.fr > 1) { this.fr = 0; this.choca(); } } } } this.asienta(dt);
-    const gi = dt > 0 ? limita(difAng(g0, this.g) / dt, -4, 4) : 0; this.gA = this.g; this.lejania(); if (this.dc > 60) { this.salta = !this.salta; if (this.salta) return; dt *= 2; } this.cu.paso(dt, this.vx * Math.sin(this.g) + this.vz * Math.cos(this.g), gi); const f = Math.floor(this.cu.f * 4); if (f !== this.fu && v > 0.5) { this.fu = f; if (this.dc < 26) J.son.toca('paso_tierra', { x: p.x, y: p.y, z: p.z, vol: v > 5 ? 0.9 : 0.35, tono: v > 5 ? 0.8 : 1.1, ref: 3 }); }
+    const gi = dt > 0 ? limita(difAng(g0, this.g) / dt, -4, 4) : 0; this.gA = this.g; this.lejania(); if (this.dc > 60) { this.salta = !this.salta; if (this.salta) return; dt *= 2; } this.luces(dt); this.cu.paso(dt, this.vx * Math.sin(this.g) + this.vz * Math.cos(this.g), gi); const f = Math.floor(this.cu.f * 4); if (f !== this.fu && v > 0.5) { this.fu = f; if (this.dc < 26) J.son.toca('paso_tierra', { x: p.x, y: p.y, z: p.z, vol: v > 5 ? 0.9 : 0.35, tono: v > 5 ? 0.8 : 1.1, ref: 3 }); }
   }
+  // Los dos fuegos que más le pesan, como a las personas: sin esto, dentro de una casa o de noche se quedaba en una mancha negra
+  luces(dt) { const u = this.cu.mat?.userData.u; if (u?.uLuzC && this.dc < 45) iluminaPersonaje(this.J, this.luz_ ||= { per: { u }, p: this.p }, dt); }
   lejania() { const c = this.J.cam.position; this.dc = Math.hypot(c.x - this.p.x, c.z - this.p.z); this.cu.detalle(this.dc); }
   asienta(dt) { const p = this.p, h = this.sueloEn(p.x, p.z, p.y); p.y = p.y - h > 0.6 ? Math.max(h, p.y - 9 * dt) : acerca(p.y, h, 14, dt); const r = this.cu.raiz, s = Math.sin(this.g) * 0.5, k = Math.cos(this.g) * 0.5, a = limita(Math.atan2(this.sueloEn(p.x - s, p.z - k, p.y) - this.sueloEn(p.x + s, p.z + k, p.y), 1), -0.5, 0.5); this.in = acerca(this.in || 0, a, 8, dt); r.rotation.order = 'YXZ'; this.coloca(); r.rotation.x = this.in; }
 }
