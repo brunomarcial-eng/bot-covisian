@@ -1,7 +1,8 @@
 // Olivos, cipreses, laureles y viñas: troncos de geometría y copas de ramitas pintadas que mueve el viento.
 import * as THREE from '../../vendor/three.min.js';
 import { azar, mezcla, TAU } from '../nucleo/mates.js';
-import { conNiebla } from '../graficos/materiales.js';
+import { conNiebla, VERDES } from '../graficos/materiales.js';
+import { NUEVA } from '../graficos/texturas.js';
 import { uGlobal } from '../personajes/modelo.js';
 
 // Lámina con cuatro ramitas: olivo, ciprés, laurel y vid
@@ -19,6 +20,7 @@ function pinta(S) {
   const I = g.getImageData(0, 0, S * 2, S * 2), D = I.data, fon = [[92, 104, 64], [44, 62, 34], [54, 78, 36], [84, 104, 44]]; for (let y = 0; y < S * 2; y++) for (let x = 0; x < S * 2; x++) { const q = (y * S * 2 + x) * 4; if (D[q + 3] < 250) { const f = fon[(x >= S ? 1 : 0) + (y >= S ? 2 : 0)], k = D[q + 3] / 255; for (let i = 0; i < 3; i++) D[q + i] = f[i] * (1 - k) + D[q + i] * k; } }
   const t = new THREE.DataTexture(new Uint8Array(D.buffer.slice(0)), S * 2, S * 2); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
+const PINTADAS = {}, pintada = (S) => PINTADAS[S] ||= pinta(S);
 const TIPO = { olivo: 0, cipres: 1, laurel: 2, vid: 3 };
 export class Arboleda {
   constructor(C, cal) { this.C = C; this.R = azar(808); this.l = []; this.k = cal.rango < 1 ? 0.55 : cal.rango < 2 ? 0.8 : 1; this.S = cal.rango < 1 ? 256 : 512; }
@@ -43,7 +45,7 @@ export class Arboleda {
     C.col.caja(x, z, L / 2, 0.16, (typeof y === 'function' ? y(x, z) : y) - 0.4, (typeof y === 'function' ? y(x, z) : y) + 1.15, giro, { vista: false });
   }
   termina(sombra = true) {
-    const n = this.l.length, g = new THREE.PlaneGeometry(1, 1), mat = new THREE.MeshStandardMaterial({ map: pinta(this.S), roughness: 0.62, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true }), m = new THREE.InstancedMesh(g, mat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), N = new THREE.Vector3(), c = new THREE.Color(), no = new Float32Array(n * 3), uv = new Float32Array(n * 2), R = azar(99);
+    const n = this.l.length, g = new THREE.PlaneGeometry(1, 1), S = this.S, mapa = NUEVA.on ? new THREE.Texture() : pintada(S), mat = new THREE.MeshStandardMaterial({ map: mapa, roughness: 0.62, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true }), m = new THREE.InstancedMesh(g, mat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), N = new THREE.Vector3(), c = new THREE.Color(), no = new Float32Array(n * 3), uv = new Float32Array(n * 2), R = azar(99);
     const caja = new THREE.Box3(); this.l.forEach(([t, x, y, z, es, nx, ny, nz, ao, tin], i) => { N.set(nx + R.entre(-0.5, 0.5), ny * 0.6 + R.entre(-0.5, 0.5), nz + R.entre(-0.5, 0.5)).normalize(); if (t === 1) N.y *= 0.2, N.normalize(); q.setFromUnitVectors(Z, N); q2.setFromEuler(e.set(0, 0, t === 1 ? R.entre(-0.25, 0.25) : R() * TAU)); if (t === 1) { q.setFromEuler(e.set(-Math.asin(N.y), Math.atan2(N.x, N.z), 0, 'YXZ')); e.order = 'XYZ'; } q.multiply(q2); M.compose(p.set(x, y, z), q, s.setScalar(es)); m.setMatrixAt(i, M); caja.expandByPoint(p); m.setColorAt(i, c.setRGB(ao * tin[0], ao * tin[1], ao * tin[2])); N.set(nx, ny, nz).normalize().toArray(no, i * 3); uv[i * 2] = t % 2 * 0.5; uv[i * 2 + 1] = t > 1 ? 0.5 : 0; });
     g.setAttribute('aNor', new THREE.InstancedBufferAttribute(no, 3)); g.setAttribute('aUv', new THREE.InstancedBufferAttribute(uv, 2)); const viento = 'float fV=uTiempo*1.6+instanceMatrix[3].x*.35+instanceMatrix[3].z*.27; transformed.x+=.035*sin(fV)+.018*sin(fV*2.7+position.y*3.); transformed.y+=.022*sin(fV*1.9+position.x*4.);';
     mat.onBeforeCompile = (h) => { conNiebla(h.uniforms); h.uniforms.uTiempo = uGlobal.uTiempo; h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aNor; attribute vec2 aUv; uniform float uTiempo;').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv=aUv+vec2(uv.x,1.-uv.y)*.5;').replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n transformedNormal=normalize(normalMatrix*aNor);').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + viento);
@@ -51,18 +53,22 @@ export class Arboleda {
         #if NUM_DIR_LIGHTS>0
         { float tr=clamp(-dot(normal,directionalLights[0].direction)*.6+.35,0.,1.)*pow(clamp(dot(-geometryViewDir,directionalLights[0].direction)*.5+.5,0.,1.),2.); reflectedLight.directDiffuse+=tr*.30*directionalLights[0].color*diffuseColor.rgb*vec3(1.25,1.15,.55); } // hojas al trasluz
         #endif`); };
-    const md = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: mat.map, alphaTest: 0.42, side: THREE.DoubleSide }); md.onBeforeCompile = (h) => { h.uniforms.uTiempo = uGlobal.uTiempo; h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aUv; uniform float uTiempo;').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv=aUv+vec2(uv.x,1.-uv.y)*.5;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + viento); }; m.customDepthMaterial = md;
+    const md = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: mat.map, alphaTest: 0.42, side: THREE.DoubleSide }); md.onBeforeCompile = (h) => { h.uniforms.uTiempo = uGlobal.uTiempo; h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aUv; uniform float uTiempo;').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv=aUv+vec2(uv.x,1.-uv.y)*.5;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + viento); }; m.customDepthMaterial = md; for (const q of [mat, md]) VERDES.add({ m: q, map: NUEVA.on ? null : mapa, hace: () => pintada(S), a: 'hojas' });
     m.castShadow = sombra; m.receiveShadow = true; m.frustumCulled = false; m.name = 'hojas'; return m;
   }
 }
 
 // Hierba que acompaña a la cámara: la misma manada de matas se repite en rejilla alrededor de quien mira,
 // posada sobre un mapa de alturas. Así es espesa donde se ve y no cuesta nada donde no.
+// Dónde está el suelo y cuánta hierba tiene, en una textura
+export function mapaHierba(altura, espesor, [x0, x1, z0, z1]) {
+  const S = 192, D = new Uint16Array(S * S * 4), hf = THREE.DataUtils.toHalfFloat; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = mezcla(x0, x1, (i + 0.5) / S), z = mezcla(z0, z1, (j + 0.5) / S), q = (j * S + i) * 4, borde = i < 2 || j < 2 || i > S - 3 || j > S - 3; D[q] = hf(altura(x, z)); D[q + 1] = hf(borde ? 0 : espesor(x, z)); D[q + 2] = 0; D[q + 3] = hf(1); }
+  const tex = new THREE.DataTexture(D, S, S, THREE.RGBAFormat, THREE.HalfFloatType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; return tex;
+}
 export function hierba(n, altura, espesor, caja, tonos = [[0.42, 0.35, 0.17], [0.24, 0.29, 0.095], [0.55, 0.46, 0.24]]) {
   const R = azar(515), P = [], N = [], K = [], I = []; for (let i = 0; i < 8; i++) { const a = R() * TAU, r0 = R() * 0.13, l = R.entre(0.20, 0.48), b = R.entre(0.05, 0.24), c = Math.cos(a), s = Math.sin(a), ox = Math.cos(a * 3.1) * r0, oz = Math.sin(a * 3.1) * r0, w = R.entre(0.008, 0.013); for (let k = 0; k <= 2; k++) { const t = k / 2.6, ww = w * (1 - t * 0.55), x = ox + c * b * t * t, z = oz + s * b * t * t, o = P.length / 3; P.push(x - s * ww, l * t, z + c * ww, x + s * ww, l * t, z - c * ww); for (let q = 0; q < 2; q++) { N.push(c * 0.35, 1, s * 0.35); K.push(t); } if (k < 2) I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); else { I.push(o, o + 1, o + 2); P.push(ox + c * b, l, oz + s * b); N.push(c * 0.35, 1, s * 0.35); K.push(1); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 1)); g.setIndex(I);
-  const [x0, x1, z0, z1] = caja, S = 192, D = new Uint16Array(S * S * 4), hf = THREE.DataUtils.toHalfFloat; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = mezcla(x0, x1, (i + 0.5) / S), z = mezcla(z0, z1, (j + 0.5) / S), q = (j * S + i) * 4, borde = i < 2 || j < 2 || i > S - 3 || j > S - 3; D[q] = hf(altura(x, z)); D[q + 1] = hf(borde ? 0 : espesor(x, z)); D[q + 2] = 0; D[q + 3] = hf(1); }
-  const tex = new THREE.DataTexture(D, S, S, THREE.RGBAFormat, THREE.HalfFloatType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  const [x0, x1, z0, z1] = caja, tex = mapaHierba(altura, espesor, caja);
   const T = 38, mat = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), m = new THREE.InstancedMesh(g, mat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
   for (let i = 0; i < n; i++) { const s = R.entre(0.7, 1.35); M.compose(new THREE.Vector3(R() * T, R(), R() * T), q.setFromEuler(e.set(0, R() * TAU, 0)), new THREE.Vector3(s, s * R.entre(0.75, 1.3), s)); m.setMatrixAt(i, M); const v = R(); m.setColorAt(i, c.setRGB(...tonos[v < 0.45 ? 0 : v < 0.9 ? 1 : 2])); }
   mat.onBeforeCompile = (s) => { conNiebla(s.uniforms); s.uniforms.uTiempo = uGlobal.uTiempo; s.uniforms.uAlt = { value: tex }; s.uniforms.uCaja = { value: new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)) };
@@ -71,5 +77,5 @@ export function hierba(n, altura, espesor, caja, tonos = [[0.42, 0.35, 0.17], [0
       vec3 pp=mat3(instanceMatrix)*transformed*es; float vi=sin(uTiempo*1.9+cw.x*.35+cw.y*.27)+.5*sin(uTiempo*4.3+cw.x*1.7); pp.xz+=vec2(.05,.02)*vi*aK*aK; vec4 mvPosition=viewMatrix*vec4(cw.x+pp.x,al.r+pp.y-.02,cw.y+pp.z,1.); gl_Position=projectionMatrix*mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(cw.x+pp.x,al.r+pp.y,cw.y+pp.z,1.);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vK;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=mix(.35,1.25,vK);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal=normalize(vNormal); nonPerturbedNormal=normal;'); };
-  m.receiveShadow = true; m.frustumCulled = false; m.name = 'hierba'; m.userData = { alt: tex, caja }; return m;
+  m.receiveShadow = true; m.frustumCulled = false; m.name = 'hierba'; m.userData = { alt: tex, caja, tonos }; return m;
 }

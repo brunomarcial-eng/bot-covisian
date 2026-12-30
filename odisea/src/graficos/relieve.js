@@ -2,7 +2,7 @@
 // Solo cuenta con la marca REAL; sin ella los materiales siguen siendo los de siempre.
 export const RELIEVE = `
   #ifdef REAL
-   uniform vec4 uRel; uniform float uMira; /* metros por repetición, hondura en metros, fuerza de la normal, detalle; y cuánto color del tinte se respeta */
+   uniform vec4 uRel; uniform vec2 uMira; /* metros por repetición, hondura en metros, fuerza de la normal, detalle; cuánto color del tinte se respeta y si es pared encalada (lo que mira al cielo es azotea, sin ladrillo) */
    vec4 tG(sampler2D s,vec2 u,vec2 a,vec2 b){ return textureGrad(s,u,a,b); }
    /* baja por el relieve hasta tocar: devuelve uv y altura */
    vec3 hunde(sampler2D N,vec2 u,vec2 a,vec2 b,vec3 v,float p,float n){ vec2 d=v.xy/max(v.z,.24)*p/n; float z=1., h=tG(N,u,a,b).b, h0=h; for(int i=0;i<24;i++){ if(z<=h||z<=0.) break; z-=1./n; u-=d; h0=h; h=tG(N,u,a,b).b; } float x=h-z, y=z+1./n-h0, w=x/max(x+y,1e-4); if(z<1.) { u+=d*w; z+=w/n; } return vec3(u,z); }
@@ -32,10 +32,11 @@ export const COLOR_REAL = `
     sR=mix(1.,solUno(normalMap,uR,gA,gB,directionalLights[0].direction*tB,p),cer);
    #endif
   }
-  vec4 tx=tG(map,uR,gA,gB), tn=tG(normalMap,uR,gA,gB); vec3 nR=norma(tn,uRel.z); float cav=mix(tn.a,1.,.18), med=textureLod(map,uR,12.).g, m2=texture2D(map,uR*.171+.23).g;
+  vec4 tx=tG(map,uR,gA,gB), tn=tG(normalMap,uR,gA,gB); if(uMira.y>0.){ float te=smoothstep(.6,.85,inverseTransformDirection(nG,viewMatrix).y), le=max(te*.90,smoothstep(14.,70.,dC)*.42); vec3 pr=textureLod(map,uR,12.).rgb; pr*=mix(1.,.80+.24*ruido(vMun.xz*1.3)+.18*ruido(vMun.xz*7.),te); tx.rgb=mix(tx.rgb,pr,le); tn.xy=mix(tn.xy,vec2(.5),te*.85); tn.a=mix(tn.a,.92,te); }
+  vec3 nR=norma(tn,uRel.z); float cav=mix(tn.a,1.,.18), med=textureLod(map,uR,12.).g, m2=texture2D(map,uR*.171+.23).g;
   float cD=(1.-smoothstep(1.2,6.5,dC))*uRel.w; if(cD>.01){ vec2 uD=uR*6.7+.37; vec4 d1=texture2D(map,uD), d2=texture2D(normalMap,uD); tx.rgb*=mix(1.,clamp(d1.g/med,.55,1.5),.42*cD); nR.xy+=(d2.xy*2.-1.)*.62*cD; nR=normalize(nR); }
   tx.rgb*=tx.rgb*mix(.62,1.10,tn.a); float mac=ruido(vMun.xz*.23+vMun.y*.31)*.6+ruido(vMun.xz*.9+vMun.yx*.7)*.4;
-  vec3 tT=mix(vec3(dot(vTinte,vec3(.3,.6,.1))),vTinte,uMira);
+  vec3 tT=mix(vec3(dot(vTinte,vec3(.3,.6,.1))),vTinte,uMira.x);
   diffuseColor.rgb*=tx.rgb*tT*mix(1.,clamp(m2*m2/(med*med),.6,1.55),.55)*(.84+.32*mac);
   { float su=(1.-smoothstep(.18,.78,vLuz.a+.28*(mac-.5)))*.62; diffuseColor.rgb*=mix(vec3(1.),vec3(.60,.50,.40),su); }
 `;
@@ -62,7 +63,7 @@ export const suelo = (roca) => `
   vec4 tx=mix(mix(t0,t1,wh),t2,wa), tn=mix(mix(n0,n1,wh),n2,wa);
   ${roca ? 'vec3 nW=abs(inverseTransformDirection(nG,viewMatrix)); float wr=smoothstep(.80,.62,nW.y+(b0-.5)*.16); if(wr>.003){ float lx=smoothstep(.40,.60,nW.x/(nW.x+nW.z+1e-3)); vec4 r1=mix(texture2D(mRoc,vMun.xy*.24),texture2D(mRoc,vMun.zy*.24),lx),r2=mix(texture2D(nRoc,vMun.xy*.24),texture2D(nRoc,vMun.zy*.24),lx); r1.rgb*=vec3(.88,.82,.73); tx=mix(tx,r1,wr); tn=mix(tn,r2,wr); wa*=1.-wr; wh*=1.-wr; }' : ''}
   vec3 nR=norma(tn,uRel.z*(1.-.45*lej)); float cav=mix(tn.a,1.,.12); float cD=(1.-smoothstep(1.,5.,dC))*uRel.w; if(cD>.01){ vec2 uD=uR*7.3+.37; float md=textureLod(map,uD,12.).g; tx.rgb*=mix(1.,clamp(texture2D(map,uD).g/md,.55,1.5),.42*cD); nR.xy+=(texture2D(normalMap,uD).xy*2.-1.)*.5*cD; nR=normalize(nR); }
-  tx.rgb*=tx.rgb*mix(.62,1.10,tn.a); diffuseColor.rgb*=tx.rgb*(.80+.40*mac)*mix(vec3(1.),vec3(.52,.47,.42),vTinte.b*.8); tx.a*=1.-.62*clamp(vTinte.b,0.,1.);
+  tx.rgb*=tx.rgb*mix(.62,1.10,tn.a); if(uCeniza.a>0.) tx.rgb=mix(tx.rgb,vec3(dot(tx.rgb,vec3(.3,.6,.1))),uCeniza.a)*uCeniza.rgb; diffuseColor.rgb*=tx.rgb*(.80+.40*mac)*mix(vec3(1.),vec3(.52,.47,.42),vTinte.b*.8); tx.a*=1.-.62*clamp(vTinte.b,0.,1.);
 `;
 export const NORMAL_REAL = 'normal=normalize(tbn*vec3(nR.xy*normalScale,nR.z));';
 export const LUZ_REAL = 'float ao=min(vLuz.a*1.06,1.)*mix(.42,1.,cav); reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=sR*mix(.86,1.,cav); reflectedLight.directSpecular*=sR*cav;';

@@ -28,12 +28,11 @@ export class Imagen {
         if(uFoco>0.){ col=mix(col,texture2D(b,uv).rgb*.6+col*.4,uFoco*smoothstep(.10,.42,r2)); }
         if(uOlvido>0.){ vec2 d=vec2(.012+.006*sin(uT*.8),.004)*uOlvido; vec3 q=texture2D(b,uv).rgb; col=mix(col,texture2D(t,uv+d).rgb*.5+texture2D(t,uv-d).rgb*.5,min(1.,uOlvido*1.2)*smoothstep(.01,.20,r2)*.8); col=mix(col,q*.85+col*.25,uOlvido*uOlvido*smoothstep(.03,.34,r2)*.85); }
         col*=uExp; float vi=1.-smoothstep(.16,.78,r2*1.35)*mix(.62,.22,uNue); col*=vi;
-        if(uNue>.5&&uDano+uOlvido<.001){ /* revelado neutro: contraste suave, blancos que no se queman y color sin virar */
-          float lu=max(dot(col,vec3(.2126,.7152,.0722)),1e-5); vec3 k=col*1.10; k=pow(k,vec3(1.20))*1.04; vec3 a=(k*(2.51*k+.03))/(k*(2.43*k+.59)+.14); vec3 g=aces(col*1.25); col=clamp(mix(g,a,.70),0.,1.); float l2=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l2),col,1.08*uSat); col*=mix(vec3(.985,1.0,1.02),vec3(1.),smoothstep(.0,.30,l2));
-          col=pow(max(col,0.),vec3(1./2.2)); col*=1.-uFundido; col+=(h(vUv*uRes+3.)-.5)/255.; gl_FragColor=vec4(col,1.); return; }
-        col=aces(col);
-        float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,.90*uSat);
-        col=mix(col,col*vec3(.90,1.0,1.09)+vec3(-.001,.0015,.006),(1.-smoothstep(.0,.42,l))*uFrio); col=mix(col,col*vec3(1.035,1.0,.94),smoothstep(.35,.95,l));
+        if(uNue>.5){ /* revelado neutro: contraste suave, blancos que no se queman y color sin virar */
+          float lu=max(dot(col,vec3(.2126,.7152,.0722)),1e-5); vec3 k=col*1.10; k=pow(k,vec3(1.20))*1.04; vec3 a=(k*(2.51*k+.03))/(k*(2.43*k+.59)+.14); vec3 g=aces(col*1.25); col=clamp(mix(g,a,.70),0.,1.); float l2=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l2),col,1.08*uSat); col*=mix(vec3(.985,1.0,1.02),vec3(1.),smoothstep(.0,.30,l2)); }
+        else { col=aces(col); float l1=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l1),col,.90*uSat);
+        col=mix(col,col*vec3(.90,1.0,1.09)+vec3(-.001,.0015,.006),(1.-smoothstep(.0,.42,l1))*uFrio); col=mix(col,col*vec3(1.035,1.0,.94),smoothstep(.35,.95,l1)); }
+        float l=dot(col,vec3(.2126,.7152,.0722)); /* golpes y olvido, igual con las dos imágenes */
         col=mix(col,vec3(l*.75,l*.12,l*.08),clamp(uDano,0.,1.)*smoothstep(.02,.42,r2)*.85);
         if(uOlvido>0.){ float e=smoothstep(.02,.40,r2+.05*uOlvido*sin(uT*1.3)); vec3 ro=mix(vec3(l),col,.72)*vec3(1.13,.93,1.02)+vec3(.115,.045,.085)*e; col=mix(col,ro,uOlvido*(.35+.65*e)); }
         col=pow(max(col,0.),vec3(1./2.2));
@@ -72,7 +71,7 @@ export class Imagen {
   nueva(on) { this.nue = on && this.cal.rango > 0; /* en los móviles modestos, sin sombras de contacto */ this.u.uNue.value = on ? 1 : 0; this.u.uGrano.value = on ? 0.35 : 1; if (this.nue) this.con ||= new Contacto(this); const { w, h } = this; this.W = 0; this.tamano(w, h); }
   pase(m, rt) { this.q.material = m; this.r.setRenderTarget(rt); this.r.render(this.esc, this.cam); }
   dibuja(escena, camara, brazos, t) {
-    const r = this.r; r.autoClear = true; r.info.reset(); r.setRenderTarget(this.rt); r.render(escena, camara); if (this.nue) this.con.pinta(this.rt, camara, this.sol);
+    const r = this.r; r.autoClear = true; r.info.reset(); r.setRenderTarget(this.rt); r.render(escena, camara); if (this.nue) this.con.pinta(this.rt, camara, this.sol, this.solF ?? 1);
     if (brazos && brazos.visible) { r.autoClear = false; r.clearDepth(); const s = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.render(brazos.escena, brazos.camara); r.shadowMap.autoUpdate = s; r.autoClear = true; }
     let src = this.rt; const M = this.mips; for (let i = 0; i < M.length; i += 2) { this.mBaja.uniforms.t.value = src.texture; this.mBaja.uniforms.px.value.set(1 / src.width, 1 / src.height); this.mBaja.uniforms.uPri.value = i === 0 ? 1 : 0; this.pase(this.mBaja, M[i]); src = M[i]; }
     let ant = M[M.length - 2]; for (let i = M.length - 4; i >= 0; i -= 2) { this.mSube.uniforms.t.value = ant.texture; this.mSube.uniforms.u.value = M[i].texture; this.mSube.uniforms.px.value.set(1 / ant.width, 1 / ant.height); this.pase(this.mSube, M[i + 1]); ant = M[i + 1]; }

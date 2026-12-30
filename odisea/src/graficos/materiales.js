@@ -23,13 +23,23 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
    float fF=1.-exp(-dF*fogDensity*hF); float mF=pow(max(dot(rF,uNieblaDir),0.),6.); gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+uNieblaLuz*mF,fF); }
 #endif`;
 Object.assign(uMundoRef, { uDinP: uMundo.uDinP, uDinC: uMundo.uDinC, uNieblaLuz: uMundo.uNieblaLuz, uNieblaDir: uMundo.uNieblaDir, uCueva: uMundo.uCueva, uTecho: uMundo.uTecho });
+// Todo lo que se viste con la imagen nueva según nace: materiales del mundo y láminas de hojas
+export const MATS = new Set(), VERDES = new Set();
+// Materiales sueltos, sin luz horneada (velas, peñas que vuelan): solo cambian de textura; la normal nueva guarda la altura en el azul
+export const SUELTOS = [];
+export function suelto(m, tex) { const base = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { base.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `
+    #ifdef REAL
+     vec2 nq=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*normalScale; normal=normalize(tbn*vec3(nq,sqrt(max(1.-dot(nq,nq),.05))));
+    #else
+     #include <normal_fragment_maps>
+    #endif`); }; m.defines ||= {}; SUELTOS.push({ m, tex }); return m; }
 export const conNiebla = (u) => { u.uNieblaLuz = uMundo.uNieblaLuz; u.uNieblaDir = uMundo.uNieblaDir; return u; };
 
 export function materialMundo(tex, op = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex.color, normalMap: tex.normal, roughness: 1, metalness: op.metal || 0, color: op.color || 0xffffff, side: op.dosCaras ? THREE.DoubleSide : THREE.FrontSide, envMapIntensity: op.env ?? 1 });
   m.normalScale.set(op.relieve ?? 1, op.relieve ?? 1);
   if (op.dosCaras) m.shadowSide = THREE.DoubleSide;
-  if (op.relieveBajo) m.defines = { ...m.defines, BAJO: '' }; const uRel = m.userData.uRel = { value: new THREE.Vector4(1, 0, 1, 1) }, uMira = m.userData.uMira = { value: 1 };
+  if (op.relieveBajo) m.defines = { ...m.defines, BAJO: '' }; const uRel = m.userData.uRel = { value: new THREE.Vector4(1, 0, 1, 1) }, uMira = m.userData.uMira = { value: new THREE.Vector2(1, 0) };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uMundo, { uTiempo: uGlobal.uTiempo, uRel, uMira });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -61,8 +71,14 @@ ${COLOR_REAL}
 #endif`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(roughness*tx.a,.08,1.);')
       .replace('#include <lights_fragment_end>', `
-        { reflectedLight.directDiffuse*=1.-vCue; reflectedLight.directSpecular*=1.-vCue; irradiance*=1.-.78*vCue; radiance*=1.-.80*vCue; vec3 dV=(viewMatrix*vec4(vDir,0.)).xyz; float lD=length(dV); IncidentLight hz; hz.visible=true; hz.direction=dV/max(lD,1e-3); hz.color=vLuz.rgb*min(lD,1.)*PI;
-          if(dot(vLuz.rgb,vec3(1.))>.002){ RE_Direct(hz,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); irradiance+=vLuz.rgb*(1.05-.7*min(lD,1.)); }
+        /* el fuego, menos naranja que antes: que se lea el color de cada cosa */
+        #ifdef REAL
+        vec3 lF=mix(vec3(dot(vLuz.rgb,vec3(.3,.6,.1))),vLuz.rgb,.72);
+        #else
+        vec3 lF=vLuz.rgb;
+        #endif
+        { reflectedLight.directDiffuse*=1.-vCue; reflectedLight.directSpecular*=1.-vCue; irradiance*=1.-.78*vCue; radiance*=1.-.80*vCue; vec3 dV=(viewMatrix*vec4(vDir,0.)).xyz; float lD=length(dV); IncidentLight hz; hz.visible=true; hz.direction=dV/max(lD,1e-3); hz.color=lF*min(lD,1.)*PI;
+          if(dot(lF,vec3(1.))>.002){ RE_Direct(hz,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); irradiance+=lF*(1.05-.7*min(lD,1.)); }
           for(int i=0;i<3;i++){ if(uDinC[i].r<=0.) continue; vec3 dp=uDinP[i]-vMun; float d2=dot(dp,dp); hz.direction=normalize((viewMatrix*vec4(dp,0.)).xyz); float at=1./(1.+d2*.55)*clamp(1.-d2/196.,0.,1.); hz.color=uDinC[i]*at*PI; if(at>.002) RE_Direct(hz,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } }
         #include <lights_fragment_end>`)
       .replace('#include <aomap_fragment>', `
@@ -72,7 +88,7 @@ ${COLOR_REAL}
         float ao=vLuz.a*mix(.55,1.,cav); reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=mix(.72,1.,cav);
         #endif`);
   };
-  m.customProgramCacheKey = () => 'mundo' + (op.relieveBajo ? 1 : 0);
+  m.customProgramCacheKey = () => 'mundo' + (op.relieveBajo ? 1 : 0); m.userData.tex = tex.color.name; MATS.add(m);
   return m;
 }
 
@@ -91,6 +107,6 @@ export function materialTerreno(tierra, hierba, arena, roca = null) {
         tx=mix(mix(tx,t1,wh),t2,wa); tn=mix(mix(tn,n1,wh),n2,wa);${roca ? ` vec3 nW=abs(inverseTransformDirection(normalize(vNormal),viewMatrix)); float wr=smoothstep(.80,.62,nW.y+(mac-.5)*.10); if(wr>.003){ float lx=smoothstep(.40,.60,nW.x/(nW.x+nW.z+1e-3)); vec4 r1=mix(texture2D(mRoc,vMun.xy*.238),texture2D(mRoc,vMun.zy*.238),lx),r2=mix(texture2D(nRoc,vMun.xy*.238),texture2D(nRoc,vMun.zy*.238),lx); r1.rgb*=mix(vec3(1.),vec3(.86,.96,.72),mac); tx=mix(tx,r1,wr); tn=mix(tn,r2,wr); wa*=1.-wr; }` : ''} float cav=tn.a;
         tx.rgb*=tx.rgb; diffuseColor.rgb*=tx.rgb*(.84+.32*mac)*mix(.62,1.12,cav)*mix(1.,.62+1.05*lej,.75*(1.-wa))*vec3(1.,.93,.85+.15*(1.-vTinte.b))*(1.-.27*vTinte.b);` + f.slice(b);
     { const F = s.fragmentShader, i = F.indexOf(COLOR_REAL); s.fragmentShader = F.slice(0, i) + suelo(!!roca) + F.slice(i + COLOR_REAL.length); }
-    s.fragmentShader = s.fragmentShader.replace('varying vec4 vLuz;', `uniform sampler2D mHie,nHie,mAre,nAre${roca ? ',mRoc,nRoc' : ''}; varying vec4 vLuz;`).replace('#include <normal_fragment_maps>', 'vec3 mapN=tn.xyz*2.-1.; mapN.xy*=normalScale; normal=normalize(tbn*mapN);');
-  }; m.customProgramCacheKey = () => 'terreno' + (roca ? 1 : 0); return m;
+    s.uniforms.uCeniza = m.userData.uCeniza; s.fragmentShader = s.fragmentShader.replace('varying vec4 vLuz;', `uniform vec4 uCeniza; uniform sampler2D mHie,nHie,mAre,nAre${roca ? ',mRoc,nRoc' : ''}; varying vec4 vLuz;`).replace('#include <normal_fragment_maps>', 'vec3 mapN=tn.xyz*2.-1.; mapN.xy*=normalScale; normal=normalize(tbn*mapN);');
+  }; m.customProgramCacheKey = () => 'terreno' + (roca ? 1 : 0); m.userData.uCeniza = { value: new THREE.Vector4(1, 1, 1, 0) }; m.userData.nom = { mHie: hierba.color.name, mAre: arena.color.name, ...(roca ? { mRoc: roca.color.name } : {}) }; return m;
 }

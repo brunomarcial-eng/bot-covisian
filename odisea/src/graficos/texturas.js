@@ -69,7 +69,7 @@ export const DEFS3 = {
    vec4 A(vec2 u){float h=heb(u); vec3 c=mix(vec3(.125,.095,.055),vec3(.50,.405,.245),S(.30,.72,h)); c=mix(c,vec3(.29,.275,.235)*(.55+.9*h),S(.40,.68,fbm(u+.5,3.,4))*.75); c*=mix(.55,1.05,haz(u)); return vec4(c*(.72+.55*fbm(u,8.,4)),.96);}` },
 };
 // La isla del loto: cortezas, sillares con musgo, suelo de hojas y hierba tierna
-const DEFS4 = {
+export const DEFS4 = {
   corteza: { esc: 1.3, fuerza: 6, glsl: `
    float gri(vec2 u){vec2 w=vec2(u.x+.05*fbm(u,5.,4),u.y*.25); return vor(w,9.,.95).x;}
    float H(vec2 u){float g=S(0.,.16,gri(u)); return .18+.44*g+.26*fbm(vec2(u.x,u.y*.25),24.,5)+.10*fbm(u,60.,2);}
@@ -96,14 +96,14 @@ const DEFS4 = {
    vec4 A(vec2 u){float h=H(u); float g=fbm(u+.2,5.,5); vec3 v=mix(vec3(.050,.078,.020),vec3(.185,.255,.065),S(.45,.80,h)); vec3 s=mix(vec3(.090,.110,.030),vec3(.300,.320,.105),S(.45,.80,h)); vec3 c=mix(v,s,S(.42,.66,g)); c=mix(c,vec3(.120,.095,.060),S(.62,.74,fbm(u+.71,8.,4))*.7); return vec4(c*(.75+.5*fbm(u,30.,2)),.93);}` },
 };
 // Lo que solo hace falta en la cueva del cíclope: la corteza de un queso curado, con sus poros, sus manchas y la huella del cesto
-const DEFS5 = {
+export const DEFS5 = {
   queso: { esc: 1.0, fuerza: 1.5, glsl: `
    float poro(vec2 u){vec3 v=vor(u,26.,.9); return (1.-S(.10,.26,v.z))*step(.62,v.y);}
    float H(vec2 u){float ces=.5+.5*sin(u.x*6.2832*24.)*sin(u.y*6.2832*14.); return .62+.10*fbm(u,8.,4)+.05*fbm(u,40.,3)+.05*ces-.30*poro(u);}
    vec4 A(vec2 u){vec3 c=mix(vec3(.42,.36,.27),vec3(.60,.53,.41),fbm(u,5.,5)); c*=.80+.40*fbm(u+.3,22.,4); c=mix(c,vec3(.33,.21,.10),S(.54,.76,fbm(u+.6,6.,4))*.55); c=mix(c,vec3(.66,.63,.55),S(.58,.74,fbm(u+.15,9.,4))*.45); c*=1.-.50*poro(u); return vec4(c,.72+.16*fbm(u,12.,3));}` },
 };
 // La casa de Circe: piedra labrada y pulida, estuco fino, mármol veteado y plata
-const DEFS6 = {
+export const DEFS6 = {
   canteria: { esc: 3.6, fuerza: 3.0, glsl: `
    vec4 blo(vec2 u){ float F=6.; float y=u.y*F, fi=floor(y); float x=u.x*3.+.5*mod(fi,2.); float ci=floor(x); vec2 f=vec2(fract(x),fract(y)); vec2 b=vec2(min(f.x,1.-f.x)*2.,min(f.y,1.-f.y)); float d=min(b.x,b.y); return vec4(S(.008,.030,d),mod(ci,3.)+fi*7.,d,fi);}
    float H(vec2 u){vec4 b=blo(u); return b.x*(.60+.05*h1(vec2(b.y,1.),97.))+.08*fbm(u,10.,5)-.05*S(.68,.80,fbm(u+.6,34.,3));}
@@ -122,14 +122,18 @@ const DEFS6 = {
 };
 export const ESCALA = Object.fromEntries(Object.entries({ ...DEFS, ...DEFS3, ...DEFS4, ...DEFS5, ...DEFS6 }).map(([k, d]) => [k, d.esc]));
 
-const YA = {}; // las de campo sirven a varios cantos: se pintan una vez
-export function pintaTexturas(renderer, tam, campo = false) {
-  if (campo && YA[campo]) return YA[campo];
+// Con la imagen nueva no se pinta nada de esto: cada textura es solo un nombre, y real.js pone en su sitio la fotografía
+export const NUEVA = { on: false }, DE = {}; for (const [c, D] of [['', DEFS], [true, DEFS3], ['isla', DEFS4], ['queso', DEFS5], ['palacio', DEFS6]]) for (const k in D) DE[k] = c;
+const YA = {}, NOM = {}, vacia = (k) => { const t = new THREE.Texture(); t.name = k; return t; }; // las de campo sirven a varios cantos: se pintan una vez
+const JUEGO = (campo) => (campo === 'isla' ? DEFS4 : campo === 'queso' ? DEFS5 : campo === 'palacio' ? DEFS6 : campo ? DEFS3 : DEFS);
+export function pintaTexturas(renderer, tam, campo = false, aqui = false) {
+  if (NUEVA.on && !aqui) return NOM[campo] ||= Object.fromEntries(Object.keys(JUEGO(campo)).map((k) => [k, { color: vacia(k), normal: vacia(k) }]));
+  if (YA[campo]) return YA[campo];
   const esc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; esc.add(q);
   const vs = 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}';
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), sal = {}, antes = renderer.getRenderTarget(), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
   let sem = campo === 'isla' ? 31 : campo ? 11 : 1;
-  for (const [k, d] of Object.entries(campo === 'isla' ? DEFS4 : campo === 'queso' ? DEFS5 : campo === 'palacio' ? DEFS6 : campo ? DEFS3 : DEFS)) {
+  for (const [k, d] of Object.entries(JUEGO(campo))) {
     const T = k === 'bronce' || k === 'tela' || k === 'plata' ? tam / 2 : tam;
     const hacer = (main, srgb) => {
       const rt = new THREE.WebGLRenderTarget(T, T, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso, depthBuffer: false });
@@ -140,8 +144,8 @@ export function pintaTexturas(renderer, tam, campo = false) {
     const color = hacer('void main(){vec4 c=A(vUv); gl_FragColor=vec4(sqrt(clamp(c.rgb,0.,1.)),c.a);}');
     const normal = hacer(`uniform float uPx; void main(){float e=uPx*1.5; float a=H(vUv+vec2(e,0.)),b=H(vUv-vec2(e,0.)),c=H(vUv+vec2(0.,e)),f=H(vUv-vec2(0.,e)),h=H(vUv);
       vec3 N=normalize(vec3((b-a),(f-c),e*2.*${(24 / d.fuerza).toFixed(3)})); float cav=clamp(.5+(h-.25*(a+b+c+f))*6.+.6*(h-.55),0.,1.); gl_FragColor=vec4(N*.5+.5,cav);}`);
-    sal[k] = { color, normal }; sem++;
+    color.name = normal.name = k; sal[k] = { color, normal }; sem++; /* el nombre dice qué fotografía le toca en la imagen nueva */
   }
-  renderer.setRenderTarget(antes); renderer.toneMapping = tm; q.geometry.dispose(); if (campo) YA[campo] = sal;
+  renderer.setRenderTarget(antes); renderer.toneMapping = tm; q.geometry.dispose(); YA[campo] = sal;
   return sal;
 }

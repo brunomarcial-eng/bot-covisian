@@ -3,7 +3,7 @@
 // de terreno para no dibujar lo que queda a la espalda.
 import * as THREE from '../../vendor/three.min.js';
 import { azar, mezcla, suave, TAU } from '../nucleo/mates.js';
-import { conNiebla } from '../graficos/materiales.js';
+import { conNiebla, VERDES } from '../graficos/materiales.js';
 import { uGlobal } from '../personajes/modelo.js';
 
 // Ocho recuadros pintados: frondas arriba (de la base a la punta), ramitas abajo
@@ -53,7 +53,7 @@ const FRONDA = { // lámina larga que nace en la base y se dobla; aDob: curvatur
     transformed=vec3(position.x*aDob.z+.014*s*s*sin(uTiempo*2.1+aDob.y*9.), cu.y+ab*aDob.w*cos(a1), cu.z+ab*aDob.w*sin(a1));`, nor: 'transformedNormal=normalize(normalMatrix*mix(normalize(mat3(instanceMatrix)*vec3(sign(position.x)*-.35,cos(aDob.x*position.y),sin(aDob.x*position.y))),aNor,.55));',
 };
 const HECHOS = new Map();
-function material(mapa, F, sombra) { const k = F.ver.length * 2 + (sombra ? 1 : 0); let m = HECHOS.get(k); if (!m) HECHOS.set(k, m = haz(mapa, F, sombra)); return m; }
+function material(mapa, F, sombra) { const k = F.ver.length * 2 + (sombra ? 1 : 0); let m = HECHOS.get(k); if (!m) { HECHOS.set(k, m = haz(mapa, F, sombra)); VERDES.add({ m, map: mapa, a: 'selva' }); } return m; }
 function haz(mapa, F, sombra) {
   const pars = '#include <common>\nattribute vec3 aNor; attribute vec4 aRec; attribute vec4 aDob; uniform float uTiempo;', uv = '#include <uv_vertex>\n vMapUv=aRec.xy+vec2(uv.x,1.-uv.y)*aRec.zw;';
   if (sombra) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: mapa, alphaTest: 0.42, side: THREE.DoubleSide }); m.onBeforeCompile = (h) => { h.uniforms.uTiempo = uGlobal.uTiempo; h.vertexShader = h.vertexShader.replace('#include <common>', pars).replace('#include <uv_vertex>', uv).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + F.ver); }; m.customProgramCacheKey = () => 'selvaS' + F.ver.length; return m; }

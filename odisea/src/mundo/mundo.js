@@ -13,7 +13,8 @@ import { pintaTexturas } from '../graficos/texturas.js';
 import { materialMundo, uMundo } from '../graficos/materiales.js';
 import { Cielo } from '../graficos/cielo.js';
 import { Fuego, Ceniza } from '../graficos/fuego.js';
-import { azar } from '../nucleo/mates.js';
+import { azar, suave } from '../nucleo/mates.js';
+import { mapaHierba } from './arboles.js';
 
 export const CABALLO = { x: 0, z: -61 };
 
@@ -49,7 +50,7 @@ export async function creaMundo(renderer, cal, avisa) {
   avisa(0.86, 'Botando las naves'); await pausa();
   // ventanas con luz dentro
   const gv = new THREE.PlaneGeometry(1, 1), vent = new THREE.InstancedMesh(gv, new THREE.ShaderMaterial({ uniforms: { uHorno: uMundo.uHorno }, vertexShader: 'varying vec2 vUv; varying float vI; void main(){vUv=uv; vI=fract(instanceMatrix[3].x*.37+instanceMatrix[3].z*.73); gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 vUv; varying float vI; uniform float uHorno; void main(){ float d=length((vUv-vec2(.5,.25))*vec2(1.,.8)); vec3 c=vec3(1.,.44,.12)*(1.5*exp(-d*3.2)+.18)*(.45+.9*vI); gl_FragColor=vec4(mix(vec3(.02),c,uHorno),1.); }' }), T.ventanas.length); { const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); T.ventanas.forEach((v, i) => vent.setMatrixAt(i, M.compose(new THREE.Vector3(v.x, v.y, v.z), q.setFromEuler(e.set(0, v.giro, 0)), new THREE.Vector3(v.w, v.h, 1)))); vent.frustumCulled = false; escena.add(vent); }
-  const cielo = new Cielo(escena, renderer, cal), agua = mar(); cielo.mar = agua; escena.add(agua); const mato = matojos(cal.matojos); escena.add(mato);
+  const cielo = new Cielo(escena, renderer, cal), agua = mar(); cielo.mar = agua; escena.add(agua); const mato = matojos(cal.matojos); escena.add(mato); { const caja = [-78, 78, 4, 160]; mato.userData = { caja, tonos: [[0.42, 0.36, 0.18], [0.27, 0.29, 0.12], [0.52, 0.44, 0.23]], alt: mapaHierba(altura, (x, z) => suave(4.4, 7.5, Math.abs(x)) * suave(5, 9, z) * suave(158, 150, z) * 0.85 * suave(-0.15, 0.55, Math.sin(x * 0.2) * Math.sin(z * 0.17 + 1) + 0.35 * Math.sin(x * 0.9 + z * 0.7)), caja) }; }
   // flota
   const CN = new Constructor({ caja() {} }); naves(CN); const flota = new THREE.Group(), R = azar(12), faroles = []; { const geos = CN.termina(); for (let i = 0; i < 9; i++) { const n = new THREE.Group(); for (const [k, g] of Object.entries(geos)) n.add(new THREE.Mesh(g, mats[k])); n.position.set(-150 + i * 36 + R.entre(-9, 9), -7.7, 330 + Math.abs(i - 4) * 16 + R.entre(-20, 25)); n.rotation.y = Math.PI + R.entre(-0.2, 0.2); n.userData.f = R() * 6; n.userData.y = -7.7; flota.add(n); faroles.push({ x: n.position.x, y: -4.4, z: n.position.z - 9, tam: 0.9, tipo: 'mano', halo: 2.2, luz: { on: false } }); } } escena.add(flota);
   const fuego = new Fuego(escena, 230, cal.chispas); const llamas = [...T.antorchas, ...faroles]; fuego.pon(llamas);

@@ -25,7 +25,7 @@ const HOLLIN = [0.36, 0.37, 0.40];
 
 // El mismo terreno de las islas, sin verdor: tierra de ceniza y farallones de piedra negra
 function ceniciento(m) {
-  const antes = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { antes(s, r); const f = s.fragmentShader; s.fragmentShader = f.replace('r1.rgb*=mix(vec3(1.),vec3(.86,.96,.72),mac);', 'vec3 rg=mix(texture2D(mRoc,vMun.xy*.061+.3),texture2D(mRoc,vMun.zy*.061+.3),lx).rgb; r1.rgb=mix(r1.rgb,rg,.45)*vec3(.62,.65,.70)*(.72+.5*mac);').replace('*vec3(1.,.93,.85+.15*(1.-vTinte.b))', '*mix(vec3(.80,.84,.90),vec3(.66,.72,.70),wh)'); if (s.fragmentShader === f) console.warn('terreno sin ceniza'); }; m.customProgramCacheKey = () => 'terrenoCeniza'; return m;
+  const antes = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { antes(s, r); const f = s.fragmentShader; s.fragmentShader = f.replace('r1.rgb*=mix(vec3(1.),vec3(.86,.96,.72),mac);', 'vec3 rg=mix(texture2D(mRoc,vMun.xy*.061+.3),texture2D(mRoc,vMun.zy*.061+.3),lx).rgb; r1.rgb=mix(r1.rgb,rg,.45)*vec3(.62,.65,.70)*(.72+.5*mac);').replace('*vec3(1.,.93,.85+.15*(1.-vTinte.b))', '*mix(vec3(.80,.84,.90),vec3(.66,.72,.70),wh)'); if (s.fragmentShader === f) console.warn('terreno sin ceniza'); }; m.customProgramCacheKey = () => 'terrenoCeniza'; m.userData.uCeniza.value.set(0.62, 0.66, 0.70, 0.72); /* lo mismo, para la imagen nueva */ return m;
 }
 // Un farallón: aguja de piedra con aristas, repisas y estrías, de una sola pieza
 export function farallon(C, x, z, r, h, op = {}) {
