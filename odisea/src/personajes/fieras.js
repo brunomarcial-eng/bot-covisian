@@ -2,6 +2,7 @@
 import * as THREE from '../../vendor/three.min.js';
 import { despliega, materialBestia, suave, TAU } from './bestia.js';
 import { Cuadrupedo } from './rebano.js';
+import { pelajeLeon } from './melena.js';
 const G = {}; // nombre → { geos, huesos }
 const pide = async (n, y, r) => { if (G[n]) return; const d = await import(`../datos/${n}.js`); G[n] = { h: d.HUESOS, o: d.OJO, g: await despliega(d.MALLA, d.BIN, y, r) }; };
 const TALLA = { lobo: [0.5, 1.1], leon: [0.5, 1.15], ciervo: [0.8, 1.5], vaca: [0.75, 1.5], rata: [0.55, 1.0], osa: [0.5, 1.15] };
@@ -64,10 +65,16 @@ export class Osa extends Fiera {
   orejas(i, a, tic, co) { this.hueso(i, -0.55 * this.ore, a * tic * 0.4, a * (-0.06 * co - 0.3 * this.ore)); }
 }
 // ---------------------------------------------------------------- león
-const LEONES = [{ man: '#b07f45', osc: '#3d2412', cla: '#dcc190', cri: '#9a6432' }, { man: '#a5774a', osc: '#2e1c11', cla: '#d3b88c', cri: '#553724' }, { man: '#bb8e55', osc: '#4b2f18', cla: '#e4cda0', cri: '#b17a3e' }];
+const LEONES = [{ man: '#a88763', osc: '#33241a', cla: '#dccdb2', cri: '#71523a', cro: '#1a130e', crc: '#bf9d6e' }, { man: '#977757', osc: '#2a1d14', cla: '#d2c2a6', cri: '#47301f', cro: '#0e0a08', crc: '#a68052' }, { man: '#b89a74', osc: '#3f2d1e', cla: '#e6d9c0', cri: '#946a40', cro: '#2f1f13', crc: '#d8b888' }]; // capa, melena (cri) y sus dos extremos: la raíz y el pecho (cro), el cerco de la cara (crc)
 const FE = { gal: [2.7, 3.8], zanca: 0.44, cabeceo: 0.10, lomo: 0.26, resp: 0.0046, fr: 2.6, echa: 0.36, tumba: 0.140, baja: 0.75, hombro: 0.55, cadera: 0.60, muerde: 0.66, dura: { muerde: 0.80, salta: 1.05, zarpa: 0.78, ruge: 2.2, grune: 1.4, sacude: 1.0, frota: 2.6, herido: 0.5 } };
 export class Leon extends Fiera {
-  constructor(tam = 1.45, capa = 0) { super(G.leon.g, G.leon.h, pelaje('fiera', { ...LEONES[capa % LEONES.length], iri: '#e8a930', ojo: G.leon.o, mira: [0.45, 0.06, 0.89], pup: 0.36, veta: 0.28 }), 0.5, 1.25); this.monta(tam, FE); }
+  constructor(tam = 1.45, capa = 0) { super(G.leon.g, G.leon.h, pelajeLeon({ ...LEONES[capa % LEONES.length], iri: '#a07a34', ojo: G.leon.o, mira: [0.50, 0.02, 0.87], pup: 0.34 }), 0.5, 1.25); this.monta(tam, FE); }
+  // La melena va detrás del cuerpo: un muelle blando recibe los tirones de la cabeza y del paso (en las medidas del animal sin escala)
+  paso(dt, v = 0, giro = 0) {
+    super.paso(dt, v, giro); const m = this.mece || (this.mece = { p: [0, 0, 0], v: [0, 0, 0], a: null }), G = this.g, q = [this.gira * 0.6 + G.gir * 0.7 + G.lad * 0.5, this.o.y - G.alz * 0.4 - (this.cab * 0.4 + G.cab) * 0.12, this.v * 0.05 + G.ade];
+    if (dt > 0 && m.a) { const n = Math.min(4, Math.ceil(dt / 0.02)), h = Math.min(dt, 0.08) / n, tira = [-0.10, -0.55, -0.40], ca = this.caido, meta = [-this.lado * 0.045 * ca - giro * 0.006, 0.012 * this.boca - 0.02 * ca, -0.0045 * this.v + 0.010 * this.boca]; for (let i = 0; i < 3; i++) { m.v[i] += Math.max(-1.2, Math.min(1.2, (q[i] - m.a[i]) * tira[i] * 9)); for (let k = 0; k < n; k++) { m.v[i] += ((meta[i] - m.p[i]) * 95 - m.v[i] * 7.5) * h; m.p[i] += m.v[i] * h; } m.p[i] = Math.max(-0.055, Math.min(0.055, m.p[i])); } }
+    m.a = q; this.mat.userData.u.uMece.value.set(...m.p);
+  }
   cola(t, mov, os, kg, w) { const ir = this.accion ? 1 : 0; this.hueso(5, -0.30 * mov * kg + 0.10 * Math.sin(w) * kg - 0.10, 0.16 * Math.sin(t * 1.4) * os + 0.3 * ir * Math.sin(t * 9), 0); this.hueso(6, -0.55 * mov * kg - 0.30 * os - 0.2, 0.40 * Math.sin(t * 1.4 - 1.1) + 0.3 * ir * Math.sin(t * 9 - 1), 0); }
 }
 // ---------------------------------------------------------------- ciervo

@@ -16,6 +16,9 @@ function vela(m, u, extra = '') { // envuelve el material de siempre: misma mall
   m.onBeforeCompile = (s, r) => { antes(s, r); Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uVida,uPres,uHerida,uPie; uniform vec3 uTono;').replace('#include <opaque_fragment>', SALIDA); if (extra) s.fragmentShader = s.fragmentShader.replace('void main() {', extra + '\nvoid main() {'); }; m.customProgramCacheKey = () => k + 'sombra'; return m;
 }
 const HUECO = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
+// Con pelo de tiras (la melena del león) por delante solo va el cuerpo: las tiras están recortadas por el dibujo y taparían lo de detrás
+const HUECO_PELO = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true }); HUECO_PELO.customProgramCacheKey = () => 'huecoPelo';
+HUECO_PELO.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aHeb;').replace('#include <begin_vertex>', '#include <begin_vertex>\nif(aHeb.w>.25) transformed=vec3(0.,.6,0.);'); };
 // per: lo que devuelve creaPersonaje (con sus armas ya colgadas)
 export function ensombrece(per, { tono = [0.10, 0.22, 0.20], vida = 0, presencia = 1 } = {}) {
   const u = { uVida: { value: vida }, uPres: { value: presencia }, uHerida: { value: 0 }, uPie: { value: 0 }, uTono: { value: new THREE.Color(...tono) } }, l = []; per.raiz.traverse((o) => { if (o.isMesh) l.push(o); });
@@ -27,6 +30,6 @@ export function ensombrece(per, { tono = [0.10, 0.22, 0.20], vida = 0, presencia
 // Lo mismo para un animal (Bestia): su material trae el ruido con otro nombre
 export function ensombreceBestia(cu, { tono = [0.10, 0.22, 0.20], presencia = 1 } = {}) {
   const u = { uVida: { value: 0 }, uPres: { value: presencia }, uHerida: { value: 0 }, uPie: { value: 0 }, uTono: { value: new THREE.Color(...tono) } }; vela(cu.mat, u, 'float n3(vec3 p){ return texture(uRuido,p/12.).a; }'); cu.raiz.traverse((o) => { if (o.isMesh) { o.renderOrder = 4; o.castShadow = false; } });
-  const h = new THREE.SkinnedMesh(cu.malla.geometry, HUECO); h.bindMode = 'detached'; h.bind(cu.esqueleto, new THREE.Matrix4()); h.boundingSphere = cu.malla.boundingSphere; h.computeBoundingSphere = () => {}; h.renderOrder = 3; cu.raiz.add(h); const det = cu.detalle; cu.detalle = (d) => { det.call(cu, d); h.geometry = cu.malla.geometry; };
+  const h = new THREE.SkinnedMesh(cu.malla.geometry, cu.malla.geometry.attributes.aHeb ? HUECO_PELO : HUECO); h.bindMode = 'detached'; h.bind(cu.esqueleto, new THREE.Matrix4()); h.boundingSphere = cu.malla.boundingSphere; h.computeBoundingSphere = () => {}; h.renderOrder = 3; cu.raiz.add(h); const det = cu.detalle; cu.detalle = (d) => { det.call(cu, d); h.geometry = cu.malla.geometry; };
   return { u, hueco: h, pon({ presencia: p, herida: q, pie: y } = {}) { if (p !== undefined) { u.uPres.value = p; cu.raiz.visible = p > 0.01; } if (q !== undefined) u.uHerida.value = q; if (y !== undefined) u.uPie.value = y; h.visible = u.uPres.value > 0.5 && u.uHerida.value < 0.05; }, quita() {} };
 }
